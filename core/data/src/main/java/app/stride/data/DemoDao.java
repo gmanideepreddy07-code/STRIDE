@@ -1,0 +1,35 @@
+package app.stride.data;
+import androidx.room.*;
+import java.util.List;
+@Dao public interface DemoDao {
+ @Query("SELECT * FROM demo_challenge_drafts ORDER BY title, id") List<DemoChallengeDraft> challengeDrafts();
+ @Insert(onConflict=OnConflictStrategy.REPLACE) void challengeDraft(DemoChallengeDraft row);
+ @Query("DELETE FROM demo_challenge_drafts WHERE id=:id") void deleteChallengeDraft(String id);
+ @Query("DELETE FROM demo_challenge_drafts") void clearChallengeDrafts();
+ @Query("SELECT * FROM demo_messages ORDER BY createdAt DESC, id DESC LIMIT :limit") List<DemoMessage> messages(int limit);
+ @Query("SELECT * FROM demo_messages WHERE id=:id") DemoMessage message(String id);
+ @Query("SELECT COUNT(*) FROM demo_messages") int messageCount();
+ @Query("SELECT COUNT(*) FROM demo_meta WHERE id='chat_seed_v1'") int chatSeeded();
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void message(DemoMessage row);
+ @Query("UPDATE demo_messages SET liked=NOT liked WHERE id=:id AND deleted=0") void reactMessage(String id);
+ @Query("UPDATE demo_messages SET body='', deleted=1, liked=0, replyTo=NULL WHERE id=:id AND owned=1") void deleteMessage(String id);
+ @Query("DELETE FROM demo_messages") void clearMessages();
+ @Query("SELECT * FROM demo_days ORDER BY dayIndex") List<DemoDay> days();
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void day(DemoDay row);
+ @Query("DELETE FROM demo_days") void clearDays();
+ @Query("SELECT * FROM demo_profiles ORDER BY id") List<DemoProfile> profiles();
+ @Query("SELECT * FROM demo_posts ORDER BY createdAt DESC, id") List<DemoPost> posts();
+ @Query("SELECT id FROM demo_enrollments ORDER BY id") List<String> enrollments();
+ @Query("DELETE FROM demo_enrollments WHERE id=:id") void leaveQuest(String id);
+ @Query("SELECT COUNT(*) FROM demo_meta WHERE id='seed_v1'") int seeded();
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void profile(DemoProfile row);
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void post(DemoPost row);
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void enroll(DemoEnrollment row);
+ @Insert(onConflict=OnConflictStrategy.IGNORE) void meta(DemoMeta row);
+ @Query("UPDATE demo_posts SET liked=NOT liked WHERE id=:id") void cheer(String id);
+ @Query("DELETE FROM demo_posts WHERE id=:id AND owned=1") void deletePost(String id);
+ @Query("DELETE FROM demo_posts") void clearPosts();
+ @Query("DELETE FROM demo_profiles") void clearProfiles();
+ @Query("DELETE FROM demo_enrollments") void clearEnrollments();
+ @Query("DELETE FROM demo_meta") void clearMeta();
+}

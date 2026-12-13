@@ -1,0 +1,36 @@
+# Privacy and data flow — draft, not deployment approval
+
+This M0 preview uses fictional profiles and fixed sample health values. It stores demo quest IDs, a cheer preference, onboarding state and a theme choice in the application's private storage. Reset clears those values. Android backup is disabled. No internet permission or cloud transmission is present.
+
+Production design: account information and explicitly shared social content may enter Supabase. Raw health histories stay private locally by default with Keystore-backed encryption. Do not log health values or tokens. Establish consent, export, deletion, retention and permission-revocation flows before collecting real data.
+
+Account eligibility, supervised accounts, provider terms and applicable legal requirements require verification before any real-user rollout. No public discoverability or unsolicited messaging for younger users. This draft is not a completed legal review.
+
+
+## 0.12.0 checkpoint — 2026-12-12
+
+0.12.0 supersedes memory-only history statements: owner may explicitly save a single encrypted daily steps/sleep aggregate snapshot on device. No raw records, other-type counts, health uploads or XP. Local snapshot removed on explicit delete/disconnect or detected revocation/expiry. Connected accounts store email credentials through Supabase Auth; profiles, request identities, friendship and block relationships live in the STRIDE backend. Exact-username discoverability defaults off; profiles are visible to self, friends and pending request counterparts. Sessions currently stay in memory. Main demo stays separate. No contact list upload.
+
+## 0.14.0-scorecards-preview (15) — 2026-12-13
+
+Profile → Account & friends now includes encrypted refresh-token persistence, retry/forget and renewal, a verified-XP board with opt-in friend visibility and tied ranks, private XP history, mutually accepted friend rooms, and shared weekly scorecards. The Home profile, feed and Squads tab remain the fictional demo. The online features are separate.
+
+Chat supports 2–8 mutual friends, up to five rooms per owner, explicit join/decline, latest 50 messages, 15-second polling while open, owner room deletion, leaving, author-only message deletion and report recording. Block or unfriend removes shared room access for nonowners in the affected pair. Historical messages can remain. Reports require human review. No push notifications or staffed moderation service.
+
+Activity and Sleep use explicit Health Connect import or opt-in foreground sync while Account & friends is open. The server sees the duel and qualifying 24-hour slot index, never step totals or sleep minutes. Both participants see totals. Accepted events allow one point per elapsed or current slot, up to seven. Missed windows have no penalty. Recovery is unscored. A modified client could falsely report participation. Treat points as unverified. The server-only 50 XP operation needs independently verified import evidence before invocation. No production verifier is connected, no client can award XP. The leaderboard shows verified awards only. Removing a friendship cascades to duels and day markers. Disconnecting Health Connect stops new reads but does not remove shared points.
+
+Applied Supabase migrations 20261213052055 and 20261213052452. All 55 pgTAP checks passed in a rolled-back transaction and the final security advisor had no findings. No personal health history, real invitations, emails or user chat messages were used in testing.
+
+Remaining priorities include SMTP for external addresses, real signup and two-phone acceptance, trusted provider integration, background sync, recovery eligibility, chat pagination/moderation, account recovery/export/deletion, team events, analytics and release QA. No claim of complete M2–M9 acceptance.
+
+## 0.15.0 — 2026-12-13
+
+People in a room, including members who join later, can see cup categories, usernames, event timing and scores. Syncing shares which 24-hour periods had qualifying records, which may reveal activity or sleep patterns. Raw counts and durations stay local. Revoking permission stops future reads. It does not undo shared points. Withdraw before the finish or leave the room to remove your entries. Room owners can delete the room.
+
+## 0.16.0 — 2026-12-13
+
+Keep my private XP stores qualifying dates in an AES-GCM encrypted file excluded from Android backup. The dates suggest when a person had recorded activity or sleep. Home displays the resulting total and level. The file belongs to this installation and persists across sign-out, snapshot deletion and external permission revocation. Reset private XP or disconnect inside STRIDE to erase it. A new import may count these dates again after reset. Never send this file with support reports.
+
+## 0.18.0 — 2026-12-13
+
+When private XP saving is enabled, the Home tab can reveal which of the last seven dates had eligible imported records. These markers do not show the activity category or measured values. The display is shared by anyone using this installation. Health → Privacy & storage → Reset private XP removes these dates.

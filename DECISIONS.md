@@ -1,0 +1,117 @@
+# Decisions
+
+2026-12-08 — Start M0 from an empty directory. Preserve the full specification and create a requirement checklist immediately.
+
+Use AGP 9.4.1, Gradle 9.6.0, compile/target SDK 37 and minimum SDK 29, matching the installed SDK/tooling. AGP uses built-in Kotlin; Compose compiler plugin is aligned with Kotlin 2.2.10. Pin dependencies through a version catalog. Build success, not documentation alone, determines compatibility.
+
+Begin with three meaningful modules. Full feature extraction, Hilt, Room and networking belong to subsequent milestones. SharedPreferences is a temporary synthetic-only store, not the planned production persistence solution.
+
+M0 shell has five destinations with local state navigation; Navigation Compose and deep links remain M1 work. Six palettes are selectable, but theme accessibility and visual acceptance are unverified. Use system fonts until licensed font assets are packaged in M1. No animation is added before reduced-motion behavior is designed.
+
+8,250 XP remains a named proposed milestone. It does not alter level thresholds or season requirements. Rewards never depend on physiological inputs or exercise volume.
+
+No backend, production API or device compatibility claims. Fitbit Air and Edge appear only as requested fictional labels. Verify their availability and supported APIs in M3.
+
+Official references checked 2026-12-08:
+- https://developer.android.com/build/releases/agp-9-4-0-release-notes
+- https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler
+- https://developer.android.com/jetpack/androidx/releases/activity
+- https://developer.android.com/jetpack/androidx/releases/lifecycle
+
+Compatibility correction: December 2026 Compose BOM requires SDK 37.1, which is not installed. Pin stable Compose BOM 2025.08.01 for the M0 build against SDK 37.0; reassess the latest compatible BOM in M1. Do not suppress dependency SDK validation.
+
+## XP correction — 2026-12-08
+
+The owner requires earned XP to come from imported Google Health statistics, not from tapping Join. Joining now only enrolls; existing click-based completions become enrollments with no reward. Removed the prefilled 1,250 XP. Current balance remains zero because no production health adapter exists. The UI keeps the existing layout/themes and identifies rewards as awaiting import. This correction does not implement or claim working Google Health integration.
+
+Future scoring must use consented, eligible imports, capped rewards, deduplicated records and server-authoritative transactions. No highest-score rankings, exercise-volume escalation or rest penalties. Recovery scoring and exact stat-to-XP rules remain pending; do not invent a clinical score or use sensitive measurements competitively. Historical references above describe the initial M0 checkpoint and are superseded by this correction.
+
+2026-12-09 — Native Canvas charts and custom navigation icons avoid adding a chart runtime dependency. Bundle requested OFL fonts from https://github.com/google/fonts (source paths ofl/spacegrotesk, ofl/inter, ofl/jetbrainsmono). No cloud font loading.
+
+Host screenshot rendering is opt-in with -PstrideScreenshots=true. The standalone 0.0.1-alpha16 screenshot plugin supports the pinned AGP 9.4, but is no longer maintained; it is test tooling only. Migrate to AGP 9.5+ test suites when upgrading the build system. Followed https://developer.android.com/studio/preview/compose-screenshot-testing for configuration. No production APK dependency on screenshot-validation-api/ui-tooling. Static renders are supplementary evidence, not animation or device-test results.
+
+
+## Navigation preview — 2026-12-09
+
+Use Navigation Compose 2.9.7 for independent main-tab state and nested settings. Keep order preferences synthetic-only until Room migration. Main routes expose stride://app/<route> deep links; no health payloads are accepted. DemoController separates preview fixtures from the Android ViewModel. Wide screens use a side rail; compact screens retain bottom navigation.
+
+
+## Offline and health preview — 2026-12-09
+
+After initial real-phone M1 inspection, the owner explicitly requested continuing app development and health permissions in specification order. Implemented the M2 Room foundation first, then a separate M3 foreground permission/reader slice. M1 regressions and broad accessibility coverage remain open. Room 2.8.5 uses Java annotation processing with Kotlin repository/coroutines; no KSP toolchain change. Real summaries never enter the synthetic database. Health Connect 1.1.0 is pinned stable. Google Health requires its separate OAuth setup; no connected-state simulation. Demo XP progression is intentionally excluded because the owner requires real imported statistics.
+
+
+## Daily health history — 2026-12-10
+
+Extracted a provider-neutral domain history importer and a Health Connect adapter. Reads are bounded to 7/30 local calendar days, use aggregate queries, preserve missing versus recorded zero, and never return partial history after revocation. UI shows provenance, record coverage and daily detail; imports remain in memory only. No background reads, encrypted persistent import store, cloud OAuth, or XP transaction ledger are claimed.
+
+
+## Expanded health access - 2026-12-10
+
+Owner requested all health data. Expose all 41 fitness/health record types available in the pinned 1.1.0 SDK with grouped granular read permissions and explicit select-all. Feature-gate optional provider APIs. Do not broaden to writes, background access, medical-resource APIs or cloud authorization. Provide bounded paginated record availability for all allowed types; keep steps/sleep daily aggregation separate. Counts do not represent measurements and never award XP. Full metric values, newer SDK types and protected persistence remain future work.
+
+
+## Offline squad conversation - 2026-12-10
+
+Continue the unfinished M2 interactive social experience before full backend work. Add one local squad thread with seeded fictional members; never simulate remote delivery or awards. Use schema v2 automatic migration to preserve existing offline records. Replies retain IDs and display deletion tombstones rather than copied deleted text. A stable composer UUID deduplicates retries; clear the draft only on exact-ID acknowledgement. Six isolated SQLite checks execute generated migration and DAO SQL; Android lifecycle verification remains separate.
+
+
+## Challenge participation preview — 2026-12-11
+
+Continue M2 by replacing the static Compete list with category filters, joined-only browsing and nested quest details. Explain pending verification without fabricated progress, eligibility thresholds, results or reward transactions. Enrollment removal is scoped to one quest and has no XP/health-permission side effects. No custom-challenge or multiplayer completion is claimed.
+
+
+## Collection preview — 2026-12-11
+
+M2 adds a proposed achievement catalogue with original Compose vector artwork and category filtering. All achievement rewards remain locked pending verified scoring. Three profile frames are explicitly free starter cosmetics, not achievements or XP rewards. Equipped starter frame is an appearance preference, persists locally and resets with the demo. Domain allow-list rejects unknown/locked frames, including stale saved values.
+
+
+## Update overview — 2026-12-12
+
+Owner requested a visible overview for every update, including minute visual/text changes. Implement a bundled offline release catalogue and full-page overview before the main app after onboarding/upgrades. Continue or Android Back acknowledges the installed version; process recreation without acknowledgement still shows it. Keep acknowledgement preferences separate from resettable demo preferences. Manual Profile history never changes progression. Version-match test requires new releases to include a catalogue entry. Retrospective entries describe recorded preview scope and explicitly separate limitations from completed work.
+
+
+## Friendly competition drafts — 2026-12-12
+
+Owner explicitly wants competition among friends. Add local planning for solo, one-versus-one and team-versus-team without pretending there are connected friends or live results. Fixed category-specific participation rules cannot be replaced with physiological/volume rankings. Daily cap is a proposed 1–10 game-point maximum, not an exercise target or implemented scoring policy. No XP rewards are configurable yet. Dates are planning dates, inclusive 1–90 days; past dates remain editable because these are unscheduled drafts. Team participants have explicit A/B assignments. Full cooperative/seasonal/custom formats, invitations, aggregation/ties and server scoring remain later work.
+
+
+## 0.12.0 checkpoint — 2026-12-12
+
+0.12.0: owner connected Supabase; inspected and used the empty active project in STRIDE organization. No new paid infrastructure. Only publishable configuration enters the client. Online account/friend data is explicitly separate from demo people/feed/chat/challenges. Local health saving is explicit, encrypted AES-256-GCM using AndroidKeyStore, at most one daily aggregate snapshot, no backup or upload. Main-tab exit now passes through the draft discard guard. Draft enum keeps stored Teams value for compatibility, with Squad vs squad label and three new formats.
+
+## 0.13.0-duels-preview (14) — 2026-12-13
+
+Profile → Account & friends now supports shared seven-day Activity, Sleep or Recovery invitations for accepted friends. The recipient can accept or decline. The host may withdraw a pending invitation. Either participant can end an accepted week. Refresh manually to see replies. History shows the latest 100 with local deadlines. Removing/blocking a friend clears shared challenges. One open week or invite per pair, one new invitation per sender per friendship per 24 hours. Week starts on server acceptance. No scores, XP, health uploads or automatic updates. Compete drafts remain local.
+
+The Supabase migration 20261213051309 was applied. All 33 transactional pgTAP checks passed, including invite deduplication, stranger denial, privacy, acceptance, leaving, cooldown, withdrawal, decline and blocking. No security findings from Supabase. Test accounts rolled back. No real invites sent.
+
+Next: verify email delivery and two signed-in phones, confirm Android Keystore and health lifecycle with owner consent, add persistent sessions, implement trustworthy import verification before awarding XP. Online team events, realtime messaging, full Google Health cloud integration, analytics and release QA remain open.
+
+## 0.14.0-scorecards-preview (15) — 2026-12-13
+
+Profile → Account & friends now includes encrypted refresh-token persistence, retry/forget and renewal, a verified-XP board with opt-in friend visibility and tied ranks, private XP history, mutually accepted friend rooms, and shared weekly scorecards. The Home profile, feed and Squads tab remain the fictional demo. The online features are separate.
+
+Chat supports 2–8 mutual friends, up to five rooms per owner, explicit join/decline, latest 50 messages, 15-second polling while open, owner room deletion, leaving, author-only message deletion and report recording. Block or unfriend removes shared room access for nonowners in the affected pair. Historical messages can remain. Reports require human review. No push notifications or staffed moderation service.
+
+Activity and Sleep use explicit Health Connect import or opt-in foreground sync while Account & friends is open. The server sees the duel and qualifying 24-hour slot index, never step totals or sleep minutes. Both participants see totals. Accepted events allow one point per elapsed or current slot, up to seven. Missed windows have no penalty. Recovery is unscored. A modified client could falsely report participation. Treat points as unverified. The server-only 50 XP operation needs independently verified import evidence before invocation. No production verifier is connected, no client can award XP. The leaderboard shows verified awards only. Removing a friendship cascades to duels and day markers. Disconnecting Health Connect stops new reads but does not remove shared points.
+
+Applied Supabase migrations 20261213052055 and 20261213052452. All 55 pgTAP checks passed in a rolled-back transaction and the final security advisor had no findings. No personal health history, real invitations, emails or user chat messages were used in testing.
+
+Remaining priorities include SMTP for external addresses, real signup and two-phone acceptance, trusted provider integration, background sync, recovery eligibility, chat pagination/moderation, account recovery/export/deletion, team events, analytics and release QA. No claim of complete M2–M9 acceptance.
+
+## 0.15.0 — 2026-12-13
+
+Use one shared scoring window for all room matchups to avoid extra data disclosure and activity incentives. Prioritize removal on membership loss over immutable historical standings. Require at least four recorded days per week for descriptive comparisons. This is a display threshold only.
+
+## 0.16.0 — 2026-12-13
+
+Use 50 XP once per qualifying date as a provisional personal participation rule. Keep the device ledger separate from server rewards, protected with its own Android Keystore key. No ranking by volume. Keep historical route IDs for compatibility. Separate demo entry points from the main tabs.
+
+## 0.17.0 — 2026-12-13
+
+Use one primary action on Home and the bottom bar for all other destinations. Keep navigation IDs stable. Move offline samples to Profile and separate account settings from online interactions. Make the full release notes accessible from a compact overview. Use the real account composable for the signed-out Friends screenshot. Health Connect remains unavailable in the host renderer.
+
+## 0.18.0 — 2026-12-13
+
+Use local original campaign art with native selectable controls and text drawn separately. No photos of actual users or remote image requests. Seven days use the same date ledger as the personal XP view. The Health graphic is decorative and conveys no physiological score.

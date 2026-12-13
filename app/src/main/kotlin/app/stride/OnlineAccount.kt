@@ -1,0 +1,301 @@
+package app.stride
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.*
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+
+data class OnlineSession(val userId: String, val token: String)
+data class OnlineProfile(val id: String, val username: String, val name: String, val discoverable: Boolean)
+data class OnlineRequest(val id: String, val sender: String, val receiver: String, val status: String)
+data class FriendDuel(val id:String,val host:String,val guest:String,val category:String,val status:String,val since:java.time.Instant)
+data class CircleRoom(val id:String,val title:String,val owner:String,val joined:Boolean,val members:String)
+data class CircleLine(val id:String,val username:String,val author:String,val body:String)
+class OnlineFailure(val status: Int): Exception()
+
+/** Uses only the project's publishable key. Only the rotating refresh credential is persisted, encrypted on device. */
+class OnlineAccount: ViewModel() {
+    var session by mutableStateOf<OnlineSession?>(null); private set
+    var profile by mutableStateOf<OnlineProfile?>(null); private set
+    var friends by mutableStateOf<List<String>>(emptyList()); private set
+    var requests by mutableStateOf<List<OnlineRequest>>(emptyList()); private set
+    var duels by mutableStateOf<List<FriendDuel>>(emptyList()); private set
+    var blocks by mutableStateOf<List<String>>(emptyList()); private set
+    var memberLabels by mutableStateOf<Map<String,String>>(emptyMap()); private set
+    var busy by mutableStateOf(false); private set
+    var message by mutableStateOf<String?>(null); private set
+    val configured get() = BuildConfig.SUPABASE_URL.startsWith("https://") && BuildConfig.SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_")
+
+    var cupRoom by mutableStateOf<String?>(null);private set
+    var cups by mutableStateOf<List<RoomCup>>(emptyList());private set
+    fun closeCups() { cupRoom=null;cups=emptyList() }
+    fun cupAction(op:String,room:String,id:String?=null,category:String?=null) = run {
+        if(cupRoom!=room) closeCups()
+        try { loadCups(op,room,id,category) } catch(e:Exception) { closeCups(); throw e }
+    }
+    private suspend fun loadCups(op:String,room:String,id:String?,category:String?,slot:Int?=null) {
+        val args=JSONObject().put("op",op).put("room_id",room).put("cup_id",id ?: JSONObject.NULL)
+            .put("category_name",category ?: JSONObject.NULL).put("day_index",slot ?: JSONObject.NULL)
+        val data=JSONArray(call("/rest/v1/rpc/room_cup","POST",args,session?.token ?: throw OnlineFailure(401)))
+        cups=List(data.length()) { index ->
+            val row=data.getJSONObject(index)
+            val players=row.getJSONArray("players")
+            RoomCup(row.getString("id"),row.getString("category"),if(row.isNull("started")) null else java.time.Instant.parse(row.getString("started")),
+                List(players.length()) { j -> players.getJSONObject(j).let { CupPlayer(it.getString("username"),it.getBoolean("self"),it.getInt("score")) } })
+        }
+        cupRoom=room
+    }
+    var rooms by mutableStateOf<List<CircleRoom>>(emptyList());private set
+    var activeRoom by mutableStateOf<String?>(null);private set
+    var chat by mutableStateOf<List<CircleLine>>(emptyList());private set
+    var board by mutableStateOf<List<Pair<String,Long>>>(emptyList());private set
+    var shareXp by mutableStateOf(false);private set
+    private suspend fun circle(op:String,id:String?=null,body:String?=null,people:List<String> = emptyList(),mid:String?=null):String {
+        val payload=JSONObject().put("op",op).put("rid",id ?: JSONObject.NULL).put("body_text",body ?: JSONObject.NULL)
+            .put("people",JSONArray(people)).put("mid",mid ?: JSONObject.NULL)
+        return call("/rest/v1/rpc/circle","POST",payload,session?.token ?: throw OnlineFailure(401))
+    }
+    private suspend fun refreshRooms() {
+        val data=JSONArray(circle("list"))
+        rooms=List(data.length()) { i ->
+            val row=data.getJSONObject(i)
+            val names=row.getJSONArray("members")
+            CircleRoom(row.getString("id"),row.getString("name"),row.getString("owner"),row.getBoolean("joined"),
+                (0 until names.length()).joinToString { "@"+names.getString(it) })
+        }
+        if(rooms.none { it.id==cupRoom && it.joined }) closeCups()
+        if(rooms.none { it.id==activeRoom && it.joined }) closeRoom()
+    }
+    fun changeSharing(value:Boolean)=run {
+        val user=session ?: return@run
+        call("/rest/v1/profiles?id=eq."+user.userId,"PATCH",JSONObject().put("share_xp",value),user.token)
+        refreshData()
+    }
+    fun createRoom(title:String,people:List<String>)=run {
+        circle("create",body=title.trim(),people=people)
+        refreshRooms()
+        message="Room created. Friends can join from Account & friends."
+    }
+    fun roomAction(op:String,id:String)=run {
+        circle(op,id)
+        if(op=="leave" && activeRoom==id) closeRoom()
+        refreshRooms()
+    }
+    fun closeRoom() { activeRoom=null;chat=emptyList() }
+    private suspend fun readChat(id:String) {
+        val lines=JSONArray(circle("read",id))
+        if(activeRoom==id) chat=List(lines.length()) { i ->
+            val row=lines.getJSONObject(i)
+            CircleLine(row.getString("id"),row.getString("username"),row.getString("author"),row.getString("body"))
+        }
+    }
+    fun openRoom(id:String)=run {
+        if(activeRoom!=id) chat=emptyList()
+        activeRoom=id
+        try { readChat(id) } catch(e:Exception) { closeRoom();throw e }
+    }
+    fun chatAction(op:String,id:String,mid:String,body:String?=null)=run {
+        if(activeRoom!=id) return@run
+        circle(op,id,body,mid=mid)
+        if(op=="report") message="Report recorded for review."
+        readChat(id)
+    }
+    private var vault:SessionStore?=null
+    private var renewAt=Long.MAX_VALUE
+    var scores by mutableStateOf<Map<String,Pair<Int,Int>>>(emptyMap()); private set
+    var rewards by mutableStateOf<List<Pair<String,Int>>>(emptyList()); private set
+    var retryRestore by mutableStateOf(false); private set
+    fun attach(context:android.content.Context) {
+        if(vault!=null || !configured) return
+        vault=SessionStore(context)
+        restore()
+    }
+    fun restore() = run {
+        retryRestore=true
+        val saved=vault?.read()
+        if(saved!=null) { renew(saved);refreshData() }
+        retryRestore=false
+    }
+    private suspend fun accept(data:JSONObject) {
+        val next=OnlineSession(data.getJSONObject("user").getString("id"),data.getString("access_token"))
+        check(session==null || session?.userId==next.userId)
+        vault?.save(data.getString("refresh_token"))
+        renewAt=System.currentTimeMillis()+((data.optLong("expires_in",3600)-120).coerceAtLeast(0)*1000)
+        session=next
+        retryRestore=false
+    }
+    private suspend fun renew(refresh:String) {
+        try {
+            accept(JSONObject(call("/auth/v1/token?grant_type=refresh_token","POST",JSONObject().put("refresh_token",refresh))))
+        } catch(e:OnlineFailure) {
+            if(e.status==400 || e.status==401) { clearSession();vault?.clear();throw OnlineFailure(401) }
+            throw e
+        }
+    }
+    private fun launchAction(renewFirst:Boolean=true,action: suspend () -> Unit):Job? {
+        if(busy) return null
+        busy=true; message=null
+        return viewModelScope.launch {
+            try {
+                if(renewFirst && session!=null && System.currentTimeMillis()>=renewAt)
+                    renew(vault?.read() ?: throw OnlineFailure(401))
+                action()
+            }
+            catch(e: CancellationException) { throw e }
+            catch(e: OnlineFailure) {
+                if(e.status==401) clearSession()
+                message=when(e.status) {
+                    401 -> "Sign in again to continue."
+                    429 -> "Too many requests. Wait before trying again."
+                    409 -> "That username or request already exists. Refresh and try again."
+                    else -> "The request was not accepted. Check your details, email confirmation and privacy settings, then try again."
+                }
+            }
+            catch(e: Exception) { message="Could not reach STRIDE. Check your connection and try again." }
+            finally { busy=false }
+        }
+    }
+
+    private fun run(renewFirst:Boolean=true,action:suspend () -> Unit) { launchAction(renewFirst,action) }
+    fun signIn(email: String,password: String) = run {
+        val data=JSONObject(call("/auth/v1/token?grant_type=password","POST",JSONObject().put("email",email.trim()).put("password",password)))
+        accept(data)
+        refreshData()
+    }
+    fun signUp(email: String,password: String) = run {
+        call("/auth/v1/signup","POST",JSONObject().put("email",email.trim()).put("password",password))
+        message="Check your email for confirmation, then sign in. If you already have an account, use Sign in."
+    }
+    fun signOut() = run(renewFirst=false) {
+        val token=session?.token
+        clearSession()
+        vault?.clear()
+        if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
+        message="Signed out on this device."
+    }
+    private fun clearSession() { session=null;closeRoom();closeCups();rooms=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    fun refresh() = run { refreshData() }
+    fun saveProfile(username: String,name: String,discoverable: Boolean) = run {
+        val user=session ?: return@run
+        val normalized=username.trim().lowercase(java.util.Locale.ROOT)
+        if(!Regex("[a-z0-9_]{3,24}").matches(normalized) || name.trim().length !in 1..60) {
+            message="Use a 3–24 character username (a–z, 0–9, _) and a name of 1–60 characters.";return@run
+        }
+        val data=JSONObject().put("username",normalized).put("display_name",name.trim()).put("discoverable",discoverable)
+        if(profile==null) { data.put("id",user.userId);call("/rest/v1/profiles","POST",data,user.token) }
+        else call("/rest/v1/profiles?id=eq.${user.userId}","PATCH",data,user.token)
+        refreshData();message="Profile saved."
+    }
+    fun sendRequest(username: String) = run {
+        rpc("send_friend_request",JSONObject().put("target_username",username.trim().lowercase(java.util.Locale.ROOT)))
+        refreshData();message="Friend request sent. Your friend chooses whether to accept."
+    }
+    fun resolve(id: String,decision: String) = run {
+        rpc("resolve_friend_request",JSONObject().put("request_id",id).put("decision",decision))
+        refreshData();message="Request updated."
+    }
+    fun block(id: String,value: Boolean) = run {
+        rpc("set_friend_block",JSONObject().put("target_id",id).put("blocked",value))
+        refreshData();message=if(value) "Blocked. Any friendship was removed." else "Unblocked. Friendship is not restored automatically."
+    }
+    fun removeFriend(id: String) = run {
+        rpc("remove_friend",JSONObject().put("target_id",id));refreshData();message="Friend removed."
+    }
+    fun duel(action:String,target:String,category:String="") = run {
+        try {
+            rpc("duel_action",JSONObject().put("action_name",action).put("target",target).put("pillar",category))
+        } catch(e:OnlineFailure) {
+            if(e.status!=400) throw e
+            message="That invitation is unavailable. Refresh to check for an open challenge or try again after 24 hours."
+            return@run
+        }
+        refreshData()
+        message=if(action=="invite") "Invitation saved. Your friend can respond in Account & friends." else "Challenge updated."
+    }
+    fun syncParticipation(context:android.content.Context,event:FriendDuel) =
+        syncDays(context,event.since,event.category,event.id,null)
+    fun syncCup(context:android.content.Context,room:String,cup:RoomCup) =
+        syncDays(context,requireNotNull(cup.start),cup.category,cup.id,room)
+    private fun syncDays(context:android.content.Context,start:java.time.Instant,category:String,eventId:String,room:String?) = launchAction {
+        if(androidx.health.connect.client.HealthConnectClient.getSdkStatus(context)!=androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE) {
+            message="Health Connect is unavailable. Check Health connections."
+            return@launchAction
+        }
+        val provider=androidx.health.connect.client.HealthConnectClient.getOrCreate(context.applicationContext)
+        val source=HealthConnectHistorySource(provider)
+        val metric=when(category) {
+            "Activity" -> app.stride.domain.HealthMetric.Steps
+            "Sleep" -> app.stride.domain.HealthMetric.SleepMinutes
+            else -> return@launchAction
+        }
+        val now=java.time.Instant.now()
+        val windows=app.stride.domain.DuelWindows.available(start,now)
+        var matched=0
+        for((index,window) in windows.withIndex()) {
+            if(metric !in source.grantedMetrics()) { message="Allow this category in Health connections first.";return@launchAction }
+            val value=source.aggregate(metric,window.first,window.second)
+            if(value==null || value<=0) continue
+            if(metric !in source.grantedMetrics()) { message="Read permission changed. Sync stopped.";return@launchAction }
+            currentCoroutineContext().ensureActive()
+            if(room==null) rpc("record_day",JSONObject().put("event_id",eventId).put("day_index",index))
+            else loadCups("record",room,eventId,null,index)
+            matched++
+        }
+        if(room==null) refreshData() else loadCups("list",room,null,null)
+        message="Matched $matched participation days. Repeated imports count once."
+    }
+    private suspend fun rpc(name: String,data: JSONObject) { call("/rest/v1/rpc/$name","POST",data,session?.token ?: throw OnlineFailure(401)) }
+    private suspend fun refreshData() {
+        val user=session ?: return
+        val profiles=JSONArray(call("/rest/v1/profiles?id=eq.${user.userId}&select=id,username,display_name,discoverable,share_xp","GET",token=user.token))
+        profile=if(profiles.length()==0) null else profiles.getJSONObject(0).let { OnlineProfile(it.getString("id"),it.getString("username"),it.getString("display_name"),it.getBoolean("discoverable")) }
+        shareXp=profiles.optJSONObject(0)?.optBoolean("share_xp")==true
+        val incoming=JSONArray(call("/rest/v1/friend_requests?status=eq.pending&select=id,sender_id,receiver_id,status&order=created_at.desc&limit=100","GET",token=user.token))
+        requests=List(incoming.length()) { incoming.getJSONObject(it).let { row -> OnlineRequest(row.getString("id"),row.getString("sender_id"),row.getString("receiver_id"),row.getString("status")) } }
+        val connected=JSONArray(call("/rest/v1/friendships?select=user_a_id,user_b_id&limit=100","GET",token=user.token))
+        friends=List(connected.length()) { connected.getJSONObject(it).let { row -> if(row.getString("user_a_id")==user.userId) row.getString("user_b_id") else row.getString("user_a_id") } }
+        val visible=JSONArray(call("/rest/v1/profiles?select=id,username,display_name&limit=300","GET",token=user.token))
+        memberLabels=(0 until visible.length()).associate { index -> visible.getJSONObject(index).let { it.getString("id") to "${it.getString("display_name")} · @${it.getString("username")}" } }
+        val events=JSONArray(call("/rest/v1/friend_duels?select=id,host_id,guest_id,category,status,created_at,accepted_at&order=created_at.desc&limit=100","GET",token=user.token))
+        duels=List(events.length()) { index ->
+            val row=events.getJSONObject(index)
+            val state=row.getString("status")
+            FriendDuel(row.getString("id"),row.getString("host_id"),row.getString("guest_id"),row.getString("category"),state,
+                java.time.Instant.parse(row.getString(if(state=="accepted") "accepted_at" else "created_at")))
+        }
+        val totals=JSONArray(call("/rest/v1/rpc/my_scores","POST",JSONObject(),user.token))
+        scores=(0 until totals.length()).associate { i -> totals.getJSONObject(i).let { it.getString("event_id") to (it.getInt("mine") to it.getInt("theirs")) } }
+        val ledger=JSONArray(call("/rest/v1/xp_history?select=awarded_at,amount&order=awarded_at.desc&limit=100","GET",token=user.token))
+        rewards=List(ledger.length()) { i -> ledger.getJSONObject(i).let { it.getString("awarded_at").take(10) to it.getInt("amount") } }
+        val leaders=JSONArray(call("/rest/v1/rpc/friend_board","POST",JSONObject(),user.token))
+        board=List(leaders.length()) { i -> leaders.getJSONObject(i).let { it.getString("member") to it.getLong("points") } }
+        refreshRooms()
+        val blocked=JSONArray(call("/rest/v1/blocked_users?select=blocked_id&limit=100","GET",token=user.token))
+        blocks=List(blocked.length()) { blocked.getJSONObject(it).getString("blocked_id") }
+    }
+
+    private suspend fun call(path: String,method: String,data: JSONObject?=null,token: String?=null): String = withContext(Dispatchers.IO) {
+        check(configured)
+        val connection=URL(BuildConfig.SUPABASE_URL.trimEnd('/')+path).openConnection() as HttpsURLConnection
+        try {
+            connection.requestMethod=method;connection.connectTimeout=15000;connection.readTimeout=15000;connection.instanceFollowRedirects=false
+            connection.setRequestProperty("apikey",BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+            connection.setRequestProperty("Content-Type","application/json")
+            token?.let { connection.setRequestProperty("Authorization","Bearer $it") }
+            if(data!=null) { connection.doOutput=true;connection.outputStream.use { it.write(data.toString().toByteArray(Charsets.UTF_8)) } }
+            val status=connection.responseCode
+            if(status !in 200..299) throw OnlineFailure(status)
+            val text=connection.inputStream.bufferedReader().use { reader ->
+                val result=StringBuilder();val buffer=CharArray(4096)
+                while(true) { val count=reader.read(buffer);if(count<0) break;check(result.length+count<=1_000_000);result.append(buffer,0,count) }
+                result.toString()
+            }
+            currentCoroutineContext().ensureActive()
+            text
+        } finally { connection.disconnect() }
+    }
+}

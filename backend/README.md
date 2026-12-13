@@ -1,0 +1,43 @@
+# STRIDE backend foundation — 0.14.0
+
+Connected project: vlahpafdiflnaoxjcsiv in the STRIDE organization. Existing project was ACTIVE_HEALTHY; no paid project or branch was created. Public API: https://vlahpafdiflnaoxjcsiv.supabase.co.
+
+Applied migrations in this directory create profiles, friend requests, friendships and blocks, followed by pending-request profile visibility and a combined profile policy. The project also has pgTAP enabled in extensions for tests. All exposed tables enforce RLS. Anonymous reads/writes are denied. Profile discovery is off by default; requests require an exact opted-in username. Friends and pending request participants can read each other's profile fields. Do not store health values in a profile/bio.
+
+Client mutations of requests/friendships/blocks are RPC-only. Private definer functions pin search_path, require auth.uid, serialize each member pair, and recheck blocks. Friend-request sends also lock the sender, cap at 20 in 24 hours and deduplicate pending retries. Accept/decline are receiver-only; cancel is sender-only. Blocking removes friendship and cancels pending requests. Unblock does not restore friendship. The new XP ledger is private and the client cannot issue awards.
+
+Tests: backend/tests/identity_friends.sql runs 55 pgTAP checks in a transaction and rolls back synthetic auth/profile fixtures. It covers anonymous denial, unrelated profile/request privacy, own-profile scope, no direct friendship insert, opt-in discovery, deduplication, request participant visibility, receiver-only accept, atomic friendship creation, blocking and private block lists. Additional concurrent/load/malicious-input coverage is still needed.
+
+Android configuration: copy stride.properties.example to stride.properties at repo root; fill the project's URL and PUBLISHABLE key from Supabase Connect. The real local file is ignored by Git and excluded from source archives. The compiled APK necessarily includes the publishable key, which is a public client credential, protected by RLS. NEVER use a secret or service-role key in the Android app. No privileged key was retrieved.
+
+Profile → Account & friends connects to real Supabase email/password auth and these APIs. Email signup is enabled; email auto-confirm is disabled. Owner completes signup/confirmation on their own device. No test signup email was sent. Password fields clear on submission/background; passwords stay out of storage. Android Keystore protects the rotating refresh credential in noBackupFilesDir. An access token is held in memory and renewed before the next action near expiry. No recovery flow, deletion/export flow, MFA, realtime subscription or OAuth yet. Initial lists are bounded to 100 entries without pagination. Main feed, squads, messages and challenge drafts remain independent fictional local data.
+
+Next: end-to-end owner signup/sign-in/profile/friend acceptance on two devices; account recovery/deletion and session lifecycle testing; live team synchronization; abuse/moderation; server-verified rewards. Do not call this a complete backend or multiplayer engine.
+
+References: https://supabase.com/docs/guides/database/postgres/row-level-security and https://supabase.com/docs/guides/local-development/testing/overview.
+
+Email delivery gate: Supabase default SMTP only delivers to project-team addresses. Custom SMTP is required for ordinary friends to confirm accounts unless already configured; this setting has not been verified through the connector. Never solve this by granting friends project-admin access or disabling confirmation. See https://supabase.com/docs/guides/auth/auth-smtp.
+
+## 0.13.0-duels-preview (14) — 2026-12-13
+
+Profile → Account & friends now supports shared seven-day Activity, Sleep or Recovery invitations for accepted friends. The recipient can accept or decline. The host may withdraw a pending invitation. Either participant can end an accepted week. Refresh manually to see replies. History shows the latest 100 with local deadlines. Removing/blocking a friend clears shared challenges. One open week or invite per pair, one new invitation per sender per friendship per 24 hours. Week starts on server acceptance. No scores, XP, health uploads or automatic updates. Compete drafts remain local.
+
+The Supabase migration 20261213051309 was applied. All 33 transactional pgTAP checks passed, including invite deduplication, stranger denial, privacy, acceptance, leaving, cooldown, withdrawal, decline and blocking. No security findings from Supabase. Test accounts rolled back. No real invites sent.
+
+Next: verify email delivery and two signed-in phones, confirm Android Keystore and health lifecycle with owner consent, add persistent sessions, implement trustworthy import verification before awarding XP. Online team events, realtime messaging, full Google Health cloud integration, analytics and release QA remain open.
+
+## 0.14.0-scorecards-preview (15) — 2026-12-13
+
+Profile → Account & friends now includes encrypted refresh-token persistence, retry/forget and renewal, a verified-XP board with opt-in friend visibility and tied ranks, private XP history, mutually accepted friend rooms, and shared weekly scorecards. The Home profile, feed and Squads tab remain the fictional demo. The online features are separate.
+
+Chat supports 2–8 mutual friends, up to five rooms per owner, explicit join/decline, latest 50 messages, 15-second polling while open, owner room deletion, leaving, author-only message deletion and report recording. Block or unfriend removes shared room access for nonowners in the affected pair. Historical messages can remain. Reports require human review. No push notifications or staffed moderation service.
+
+Activity and Sleep use explicit Health Connect import or opt-in foreground sync while Account & friends is open. The server sees the duel and qualifying 24-hour slot index, never step totals or sleep minutes. Both participants see totals. Accepted events allow one point per elapsed or current slot, up to seven. Missed windows have no penalty. Recovery is unscored. A modified client could falsely report participation. Treat points as unverified. The server-only 50 XP operation needs independently verified import evidence before invocation. No production verifier is connected, no client can award XP. The leaderboard shows verified awards only. Removing a friendship cascades to duels and day markers. Disconnecting Health Connect stops new reads but does not remove shared points.
+
+Applied Supabase migrations 20261213052055 and 20261213052452. All 55 pgTAP checks passed in a rolled-back transaction and the final security advisor had no findings. No personal health history, real invitations, emails or user chat messages were used in testing.
+
+Remaining priorities include SMTP for external addresses, real signup and two-phone acceptance, trusted provider integration, background sync, recovery eligibility, chat pagination/moderation, account recovery/export/deletion, team events, analytics and release QA. No claim of complete M2–M9 acceptance.
+
+## 0.15.0 — 2026-12-13
+
+Migration 20261213053705_stride_room_cups.sql is deployed. Do not reapply. The authenticated room_cup RPC accepts op, room_id, cup_id, category_name and day_index (pass null for unused arguments). Operations are list, create, join, start, cancel, leave and record. The private tables cups, cup_players and cup_days deny direct client access. Server time governs the seven 24-hour slots. A room lock serializes changes. A membership deletion trigger removes entries. History reflects current membership. No XP calls. All 64 pgTAP checks passed with rollback. Supabase security advisor returned zero issues.
