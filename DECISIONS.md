@@ -115,3 +115,15 @@ Use one primary action on Home and the bottom bar for all other destinations. Ke
 ## 0.18.0 — 2026-12-13
 
 Use local original campaign art with native selectable controls and text drawn separately. No photos of actual users or remote image requests. Seven days use the same date ledger as the personal XP view. The Health graphic is decorative and conveys no physiological score.
+
+## 0.19.0 — 2026-12-13
+
+Kept the sports design. Authentication now distinguishes invalid credentials, unconfirmed email, delivery restrictions, validation, disabled signups and rate limits. Unknown server text stays hidden. Registration switches to Sign in if email confirmation is needed. Confirmation links still require a return to Friends. Signup responses containing a valid session follow the existing secure session path. Email and password keyboards, overview, unit tests, README and handoff updated.
+
+Private GitHub repository https://github.com/gmanideepreddy07-code/STRIDE uses remote main. Local master retains full history. Local github-main publishes a snapshot and follow-up commits with the workflow saved at docs/android.yml.example because the Git credential cannot publish active workflows. Never force-push master over main. Keep local stride.properties private. Backend credentials and signing keys excluded.
+
+Production work still open includes external email delivery setup and owner login testing, real two-device acceptance, trusted provider verification for competitive XP, background sync, full social feed and squads, seasons, remaining tournament formats, release signing and QA.
+
+## 0.20.0
+
+Use averages across recorded dates only. Compare XP totals independently. Do not infer proprietary readiness or cardio load from other measurements. Share one selected summary through the accepted friendship with explicit confirmation.

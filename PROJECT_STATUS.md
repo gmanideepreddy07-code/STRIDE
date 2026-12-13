@@ -1,5 +1,23 @@
 # Project status
 
+## 0.20.0-compare-preview (21) — 2026-12-13
+
+Compete now compares one accepted friend at a time. Select Day (yesterday), Week (seven days) or Month (30 days), all ending yesterday in local time. Read a private preview and confirm before sharing a specific metric and time window. The other friend shares independently. The glass-style panel uses a layered photograph, gradient and animated bars, with a reduced motion option. It compares only matching dates and spans. Swipe the metric row for XP. Refresh manually. Remove all your summaries for that friend with Stop sharing.
+
+Sleep minutes, exercise session minutes and resting heart rate use daily Health Connect aggregates. Missing days are excluded. Native provider Cardio Load and Recovery scores are unavailable, so exercise and resting HR are labeled separately. Only XP has a leader. Saved private XP counts 50 once per eligible local date imported and saved via Health, with no volume bonus. No automatic background award. Totals are self-reported and do not change verified XP. On-device sign-in, health reads and two-friend acceptance still need owner testing.
+
+Supabase migration 20261213105419 applied. Public compare_friend delegates to a guarded function with private tables and no direct client writes. Each friendship has at most one summary per sender, metric and span. The value, observed day count, end date and span persist until replaced, removed or friendship deletion. Revoking Android permissions, resetting private XP or clearing a local snapshot does not erase a shared summary. No automatic sharing or raw session uploads. All 70 pgTAP checks passed with rollback. The advisor flagged disabled leaked-password protection. No setting changes made.
+
+Kept the sports design. Authentication now distinguishes invalid credentials, unconfirmed email, delivery restrictions, validation, disabled signups and rate limits. Unknown server text stays hidden. Registration switches to Sign in if email confirmation is needed. Confirmation links still require a return to Friends. Signup responses containing a valid session follow the existing secure session path. Email and password keyboards, overview, unit tests, README and handoff updated.
+
+Private GitHub repository https://github.com/gmanideepreddy07-code/STRIDE uses remote main. Local master retains full history. Local github-main publishes a snapshot and follow-up commits with the workflow saved at docs/android.yml.example because the Git credential cannot publish active workflows. Never force-push master over main. Keep local stride.properties private. Backend credentials and signing keys excluded.
+
+Production work still open includes external email delivery setup and owner login testing, real two-device acceptance, trusted provider verification for competitive XP, background sync, full social feed and squads, seasons, remaining tournament formats, release signing and QA.
+
+Build, JVM tests, lint and screenshot generation passed in 2m48s. 56 JVM tests passed, 0 lint errors and 14 warnings. 70 pgTAP tests passed with rollback. Signature verified. Installed preserving data on A001T, Android confirmed 0.20.0-compare-preview (21) and cold launch OK in 950 ms. 0.19 was built but superseded before installation. No live sign-in or two-phone sharing test.
+
+## Previous checkpoint 0.18.0
+
 ## 0.18.0-track-preview (19) — 2026-12-13
 
 The Home ring was replaced with an edge-to-edge running cover, rank, saved private XP and a seven-date strip. The strip includes today in local time, dots for dates with saved XP and a subtotal if a ledger exists. Zero XP and level one are the starting display without saved progress. Import steps & sleep opens Health. Unsaved imports remain temporary and no server scores are included.

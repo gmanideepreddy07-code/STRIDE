@@ -2,7 +2,7 @@ begin;
 set local search_path=public,extensions;
 create temporary table stride_test_results(line text);
 grant all on stride_test_results to anon,authenticated;
-insert into stride_test_results select plan(64);
+insert into stride_test_results select plan(70);
 insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000001','stride-test-a@example.invalid'),
  ('10000000-0000-4000-8000-000000000002','stride-test-b@example.invalid'),
@@ -29,6 +29,14 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 insert into stride_test_results select is((select count(*) from public.friend_requests),0::bigint,'Third party cannot read request');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 insert into stride_test_results select lives_ok($$select public.resolve_friend_request((select id from public.friend_requests limit 1),'accepted')$$,'Receiver can accept');
+insert into stride_test_results select is(jsonb_array_length(public.compare_friend('share','10000000-0000-4000-8000-000000000001','sleep',7,current_date-1,455,6)),1,'Share one summary');
+insert into stride_test_results select is(jsonb_array_length(public.compare_friend('share','10000000-0000-4000-8000-000000000001','sleep',7,current_date-1,460,6)),1,'Replace on same period');
+insert into stride_test_results select throws_ok($$select public.compare_friend('list','10000000-0000-4000-8000-000000000003',null,null,null,null,null)$$,'P0001','Friends only','No third party');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+insert into stride_test_results select is(public.compare_friend('list','10000000-0000-4000-8000-000000000002',null,null,null,null,null)->0->>'value','460','Recipient reads summary');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+insert into stride_test_results select is(jsonb_array_length(public.compare_friend('remove','10000000-0000-4000-8000-000000000001',null,null,null,null,null)),0,'Remove summaries');
+
 insert into stride_test_results select is((select count(*) from public.friendships),1::bigint,'Friendship created transactionally');
 insert into stride_test_results select throws_ok($$select public.duel_action('invite','10000000-0000-4000-8000-000000000003','Activity')$$,'P0001','Friends only','Cannot invite stranger');
 insert into stride_test_results select lives_ok($$select public.duel_action('invite','10000000-0000-4000-8000-000000000001','Activity')$$,'Invite friend');
@@ -107,6 +115,7 @@ insert into stride_test_results select is((select count(*) from public.blocked_u
 insert into stride_test_results select is((select count(*) from public.friend_duels),0::bigint,'Blocking clears shared duels');
 insert into stride_test_results select throws_ok($$select public.circle('read',current_setting('stride.room')::uuid,null,null,null)$$,'P0001','Unavailable','Blocked access removed');
 insert into stride_test_results select is((select count(*) from public.friend_board()),1::bigint,'No blocked leaderboard visibility');
+insert into stride_test_results select throws_ok($$select public.compare_friend('list','10000000-0000-4000-8000-000000000001',null,null,null,null,null)$$,'P0001','Friends only','No access after block');
 insert into stride_test_results select * from finish();
 select json_agg(line) as test_results from stride_test_results;
 rollback;

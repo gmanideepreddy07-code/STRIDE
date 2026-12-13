@@ -9,7 +9,7 @@ fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, 
 android {
     namespace = "app.stride"
     compileSdk = 37
-    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 19; versionName = "0.18.0-track-preview" }
+    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 21; versionName = "0.20.0-compare-preview" }
     defaultConfig {
         buildConfigField("String", "SUPABASE_URL", configLiteral("supabase.url"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", configLiteral("supabase.publishableKey"))

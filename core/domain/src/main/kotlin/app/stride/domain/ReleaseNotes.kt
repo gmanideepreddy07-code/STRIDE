@@ -11,6 +11,17 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(21,"0.20.0","Compare",listOf(
+            "Compete now has animated glass-style comparisons for yesterday, seven days and thirty days through yesterday.",
+            "View average sleep, exercise minutes and resting heart rate on recorded days. Compare private XP totals and see who leads.",
+            "Share one summary with one friend by confirmation. Refresh or remove shared summaries. Room cups and duels remain below.",
+            "Updated server permissions, tests, overview, preview and handoff."
+        ),"Provider Cardio Load and Recovery scores are unavailable. Only XP has a winner. Private XP totals are device-reported."),
+        ReleaseNote(20,"0.19.0","Sign in",listOf(
+            "Creating an account now returns you to Sign in if confirmation is needed. A valid signup session opens directly.",
+            "Email and password fields use dedicated keyboards. New messages distinguish credentials, confirmation, delivery restrictions and retry limits.",
+            "Kept the sports design. Updated help, tests and project handoff. The private GitHub copy includes a disabled build workflow example."
+        ),"Email links still require a return to the app. Private XP stays local. Online scoring verification and two-device acceptance remain pending."),
         ReleaseNote(19,"0.18.0","Your week",listOf(
             "Home now pairs original running artwork with your saved XP, rank, level and progress. The last seven dates show saved awards with a dot and your weekly total. Today is highlighted.",
             "The import button opens Health. Its new animated illustration is decorative. No health reading is implied.",

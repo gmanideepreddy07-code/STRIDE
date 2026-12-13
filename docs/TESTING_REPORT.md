@@ -120,3 +120,7 @@ Build, unit tests, lint and host rendering succeeded in 3m24s. 50 JVM tests pass
 ## 0.18.0 — 2026-12-13
 
 Build, test, lint and host screenshot generation succeeded in 3m08s. 50 JVM tests passed. Lint had zero errors and 14 warnings. APK v2 verified. Installed preserving data on A001T, confirmed 0.18.0-track-preview (19) and cold launch OK in 1230 ms. No live password submission, real import or two-device test performed.
+
+## 0.20.0 — 2026-12-13
+
+Build, JVM tests, lint and screenshot generation passed in 2m48s. 56 JVM tests passed, 0 lint errors and 14 warnings. 70 pgTAP tests passed with rollback. Signature verified. Installed preserving data on A001T, Android confirmed 0.20.0-compare-preview (21) and cold launch OK in 950 ms. 0.19 was built but superseded before installation. No live sign-in or two-phone sharing test.

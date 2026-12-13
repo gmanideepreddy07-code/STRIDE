@@ -64,3 +64,7 @@ Inspected phone renders for Home in Midnight, Light and Aurora, Friends, Health,
 ## 0.18.0 — 2026-12-13
 
 Reviewed Midnight and Aurora Home, tablet, Friends, Profile, Compete, unavailable Health, and the update overview host renders. No device screenshot of private data was taken.
+
+## 0.20.0 — 2026-12-13
+
+Inspected host comparison with synthetic weekly sleep averages and release overview. The fixture illustrates the glass-style card. Real device consent and multi-user screens need interactive testing.

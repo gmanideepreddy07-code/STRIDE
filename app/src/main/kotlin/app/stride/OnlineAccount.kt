@@ -15,7 +15,7 @@ data class OnlineRequest(val id: String, val sender: String, val receiver: Strin
 data class FriendDuel(val id:String,val host:String,val guest:String,val category:String,val status:String,val since:java.time.Instant)
 data class CircleRoom(val id:String,val title:String,val owner:String,val joined:Boolean,val members:String)
 data class CircleLine(val id:String,val username:String,val author:String,val body:String)
-class OnlineFailure(val status: Int): Exception()
+class OnlineFailure(val status: Int,val feedback:String?=null): Exception()
 
 /** Uses only the project's publishable key. Only the rotating refresh credential is persisted, encrypted on device. */
 class OnlineAccount: ViewModel() {
@@ -148,7 +148,7 @@ class OnlineAccount: ViewModel() {
             catch(e: CancellationException) { throw e }
             catch(e: OnlineFailure) {
                 if(e.status==401) clearSession()
-                message=when(e.status) {
+                message=e.feedback ?: when(e.status) {
                     401 -> "Sign in again to continue."
                     429 -> "Too many requests. Wait before trying again."
                     409 -> "That username or request already exists. Refresh and try again."
@@ -161,14 +161,38 @@ class OnlineAccount: ViewModel() {
     }
 
     private fun run(renewFirst:Boolean=true,action:suspend () -> Unit) { launchAction(renewFirst,action) }
+    var comparisonPeer by mutableStateOf<String?>(null);private set
+    var comparisons by mutableStateOf<List<SharedAverage>>(emptyList());private set
+    fun compare(peer:String,op:String="list",sample:SharedAverage?=null) = run {
+        comparisonPeer=null
+        comparisons=emptyList()
+        val args=JSONObject().put("op",op).put("peer",peer).put("metric_key",sample?.metric ?: JSONObject.NULL)
+            .put("days_count",sample?.days ?: JSONObject.NULL).put("last_day",sample?.date ?: JSONObject.NULL)
+            .put("val",sample?.value ?: JSONObject.NULL).put("n",sample?.samples ?: JSONObject.NULL)
+        val rows=JSONArray(call("/rest/v1/rpc/compare_friend","POST",args,session?.token ?: throw OnlineFailure(401)))
+        comparisons=List(rows.length()) { i ->
+            val r=rows.getJSONObject(i)
+            SharedAverage(r.getString("metric"),r.getInt("days"),r.getString("date"),r.getInt("value"),r.getInt("samples"),r.getBoolean("self"))
+        }
+        comparisonPeer=peer
+        message=when(op) { "share" -> "Shared with this friend."; "remove" -> "Your shared summaries were removed.";else -> null }
+    }
     fun signIn(email: String,password: String) = run {
         val data=JSONObject(call("/auth/v1/token?grant_type=password","POST",JSONObject().put("email",email.trim()).put("password",password)))
         accept(data)
         refreshData()
     }
+    var signupSuccess by mutableStateOf(0)
+        private set
     fun signUp(email: String,password: String) = run {
-        call("/auth/v1/signup","POST",JSONObject().put("email",email.trim()).put("password",password))
-        message="Check your email for confirmation, then sign in. If you already have an account, use Sign in."
+        val response=JSONObject(call("/auth/v1/signup","POST",JSONObject().put("email",email.trim()).put("password",password)))
+        if(response.optString("access_token").isNotBlank() && response.optString("refresh_token").isNotBlank()) {
+            accept(response)
+            refreshData()
+        } else {
+            signupSuccess++
+            message="Check your email for a confirmation link. After confirming, return here and sign in. Already confirmed? Enter your password."
+        }
     }
     fun signOut() = run(renewFirst=false) {
         val token=session?.token
@@ -177,7 +201,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { session=null;closeRoom();closeCups();rooms=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { session=null;comparisonPeer=null;comparisons=emptyList();closeRoom();closeCups();rooms=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     fun saveProfile(username: String,name: String,discoverable: Boolean) = run {
         val user=session ?: return@run
@@ -288,7 +312,23 @@ class OnlineAccount: ViewModel() {
             token?.let { connection.setRequestProperty("Authorization","Bearer $it") }
             if(data!=null) { connection.doOutput=true;connection.outputStream.use { it.write(data.toString().toByteArray(Charsets.UTF_8)) } }
             val status=connection.responseCode
-            if(status !in 200..299) throw OnlineFailure(status)
+            if(status !in 200..299) {
+                val feedback=if(path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
+                    runCatching {
+                        connection.errorStream?.bufferedReader()?.use { reader ->
+                            val buffer=CharArray(8192)
+                            var length=0
+                            while(length<buffer.size) {
+                                val n=reader.read(buffer,length,buffer.size-length)
+                                if(n<=0) break
+                                length+=n
+                            }
+                            app.stride.domain.AuthFeedback.explain(JSONObject(String(buffer,0,length)).optString("error_code"))
+                        }
+                    }.getOrNull()
+                } else null
+                throw OnlineFailure(status,feedback)
+            }
             val text=connection.inputStream.bufferedReader().use { reader ->
                 val result=StringBuilder();val buffer=CharArray(4096)
                 while(true) { val count=reader.read(buffer);if(count<0) break;check(result.length+count<=1_000_000);result.append(buffer,0,count) }

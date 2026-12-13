@@ -45,7 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             OutlinedButton(onClick=model::restore) { Text("Retry saved sign-in") }
             TextButton(onClick=model::signOut) { Text("Forget saved sign-in") }
         }
-        var create by remember { mutableStateOf(false) }
+        var create by remember(model.signupSuccess) { mutableStateOf(false) }
         Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(26.dp),color=MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -53,8 +53,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                         FilterChip(selected=create==(i==1),onClick={create=i==1;password=""},enabled=!model.busy,label={Text(label)})
                     }
                 }
-                OutlinedTextField(email,{email=it.take(254)},label={Text("Email")},singleLine=true,enabled=!model.busy,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large)
-                OutlinedTextField(password,{password=it.take(128)},label={Text("Password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!model.busy,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large)
+                OutlinedTextField(email,{email=it.take(254)},keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Email),label={Text("Email")},singleLine=true,enabled=!model.busy,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large)
+                OutlinedTextField(password,{password=it.take(128)},keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Password),label={Text("Password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!model.busy,modifier=Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large)
                 if(create) Text("Use at least 8 characters. Check your email for confirmation.",style=MaterialTheme.typography.bodySmall)
                 Button(modifier=Modifier.fillMaxWidth().heightIn(min=52.dp),onClick={
                     if(create) model.signUp(email.trim(),password) else model.signIn(email.trim(),password)

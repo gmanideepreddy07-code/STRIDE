@@ -115,12 +115,12 @@ class MainActivity : ComponentActivity() {
 
                                         }
                                         Destination.Compete -> {
-                                            PhotoHeader("RACE WEEK",tall=true)
-                                            Text("Play a friend in a duel or join a room for a group cup.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Button(onClick={navigate(Destination.Squads)},modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Find friends & rooms   →") }
+                                            if(online!=null) FriendComparison(online) { navigate(Destination.Squads) }
+                                            else ComparisonPreview()
                                             if(online?.profile!=null && online.session!=null) {
                                                 ActionTile(3,"Your duels","Invitations and results") { navController.navigate("challengeDuels") }
                                             }
+                                            ActionTile(2,"Room cups","Seven days with your group") { navigate(Destination.Squads) }
                                             Fold("Challenge studio") {
                                                 ActionTile(1,"New draft","Saved on this phone") { navController.navigate("challenge/new") }
                                                 ChallengeLibrary(model,{ id -> navController.navigate("challenge/$id") { launchSingleTop=true } }) { id -> navController.navigate("quest/$id") { launchSingleTop=true } }

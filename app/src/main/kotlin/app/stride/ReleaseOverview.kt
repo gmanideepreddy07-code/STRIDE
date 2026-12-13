@@ -18,7 +18,7 @@ import app.stride.domain.ReleaseNotes
     Text("WHAT'S NEW",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     PhotoHeader(current.title.uppercase(),track=false,tall=true)
     Text("STRIDE ${current.version}",style=MaterialTheme.typography.titleMedium)
-    Text("See seven days of private XP on Home. Import steps or sleep in Health and choose Keep my private XP to fill in your week.")
+    Text("Open Compete and choose a friend. Preview a summary before deciding whether to share it.")
     Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(automatic) "Open STRIDE   →" else "Back to profile") }
     Fold("All changes in "+current.version) { ReleaseChanges(current) }
     Fold("Earlier updates") {
