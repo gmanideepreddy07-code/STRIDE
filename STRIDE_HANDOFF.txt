@@ -1,8 +1,10 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
-Prepared 2026-12-15 (Asia/Calcutta)
+Prepared 2026-12-16 (Asia/Calcutta)
 Latest application 0.37.0
 READ THIS FIRST
 # Project status
+
+16 December 2026 · Documentation only. Refreshed README for 0.37.0 with an app introduction, three synthetic previews, installation and comparison walkthrough, daily recaps, XP, Google account and sharing boundaries, known limitations and developer links. Checked relative links and images. No APK change.
 
 ## 0.37.0-github (40) | 15 December 2026
 
