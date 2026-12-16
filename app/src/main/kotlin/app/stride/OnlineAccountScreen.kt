@@ -168,11 +168,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     else {
         Text("Choose a friend",style=MaterialTheme.typography.titleMedium)
         model.friends.forEach { id ->
-            FilterChip(selected=chosen==id,onClick={chosen=id},label={Text(label(id))})
+            FilterChip(colors=chipColors(),selected=chosen==id,onClick={chosen=id},label={Text(label(id))})
         }
         if(chosen?.let { it in model.friends }==true) {
             app.stride.domain.Pillar.entries.forEach { pillar ->
-                FilterChip(selected=category==pillar.name,onClick={category=pillar.name},label={Text(pillar.name)})
+                FilterChip(colors=chipColors(),selected=category==pillar.name,onClick={category=pillar.name},label={Text(pillar.name)})
             }
             Button(enabled=!model.busy,onClick={
                 val id=chosen ?: return@Button

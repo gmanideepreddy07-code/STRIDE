@@ -36,6 +36,9 @@ private suspend fun <T:Record> HealthConnectClient.recordsFor(type:KClass<T>,ran
     } while(token!=null)
     return all
 }
+/** A night belongs in full to the day you wake up, so midnight never splits it. */
+internal suspend fun HealthConnectClient.nightsEnding(start:Instant,end:Instant)=
+    recordsFor(SleepSessionRecord::class,TimeRangeFilter.between(start.minusSeconds(86400),end)).filter { it.endTime>start && it.endTime<=end }
 private fun List<Double>.daily()=if(isEmpty()) null else average().roundToLong()
 
 internal suspend fun HealthConnectClient.extraValue(key:String,date:LocalDate,zone:ZoneId):Long? {
@@ -44,9 +47,9 @@ internal suspend fun HealthConnectClient.extraValue(key:String,date:LocalDate,zo
     val range=TimeRangeFilter.between(start,end)
     return when(key) {
         in stages -> {
-            val sessions=recordsFor(SleepSessionRecord::class,TimeRangeFilter.between(start.minusSeconds(86400),end))
+            val sessions=nightsEnding(start,end)
             val intervals=sessions.flatMap { it.stages }.filter { it.stage==stages[key] }.map { it.startTime.toEpochMilli() to it.endTime.toEpochMilli() }
-            ComparisonMath.stageMinutes(intervals,start.toEpochMilli(),end.toEpochMilli())
+            ComparisonMath.stageMinutes(intervals,(sessions.minOfOrNull { it.startTime } ?: start).toEpochMilli(),end.toEpochMilli())
         }
         in zones -> {
             val samples=recordsFor(HeartRateRecord::class,range).flatMap { it.samples }.filter { it.time>=start && it.time<end }

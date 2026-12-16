@@ -24,7 +24,7 @@ import kotlin.math.*
 internal fun chartValue(code:String,value:Long?):String=when {
     value==null -> "No records"
     code=="steps" -> "%,d".format(value)
-    code=="sleep" || code in stages -> "${value/60}h ${value%60}m"
+    inHours(code) -> "${value/60}h ${value%60}m"
     else -> label(code,value.toInt())
 }
 

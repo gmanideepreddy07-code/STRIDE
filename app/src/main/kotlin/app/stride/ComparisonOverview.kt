@@ -67,7 +67,7 @@ internal fun partly(row:SharedAverage)=if(row.metric!="xp" && row.days>1 && row.
 internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
     val code=metrics[i].first
     val delta=WeeklyRhythm.gap(mine,other) ?: return null
-    return if(delta==0) "Same result" else (if(code=="steps") "%,d steps".format(abs(delta)) else label(code,abs(delta)))+" apart"
+    return if(delta==0) "Same result" else label(code,abs(delta))+" apart"
 }
 
 /** You against one friend, or against the average of everyone. [focus] 0 means everyone. */

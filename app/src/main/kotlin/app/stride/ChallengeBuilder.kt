@@ -23,7 +23,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
 @Composable fun ChallengeBuilder(model: DemoController,id: String,back: () -> Unit) {
     if(!model.storageReady) { Text("Loading local drafts…");return }
     val existing=model.challengeDrafts.firstOrNull { it.id==id }
-    if(id!="new" && existing==null) { Text("Draft unavailable");TextButton(onClick=back) { Text("Back to challenges") };return }
+    if(id!="new" && existing==null) { Text("Draft unavailable");TextButton(onClick=back) { Text("Back") };return }
     val newId=rememberSaveable(id) { UUID.randomUUID().toString() }
     val initial=remember(id) { existing ?: ChallengeDraft(newId,"","",Pillar.Activity,DraftFormat.Friends,listOf("Alex","Maya"),emptySet(),LocalDate.now().toString(),LocalDate.now().plusDays(6).toString(),5,"Orbit") }
     key(initial.id) { ChallengeEditor(model,initial,back) }
@@ -61,7 +61,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
     LaunchedEffect(model.challengeDrafts,submitted) {
         if(submitted!=null && model.challengeDrafts.any { it==submitted }) { saveConfirmed=true;submitted=null }
     }
-    TextButton(onClick={exit()},enabled=!model.storageBusy) { Text("Back to challenges") }
+    TextButton(onClick={exit()},enabled=!model.storageBusy) { Text("Back") }
     Text("FRIENDLY COMPETITION",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text(if(review) "Review your challenge." else "Make it your own.",style=MaterialTheme.typography.headlineLarge)
     Text("Local planning preview · Names are placeholders, not connected accounts. Saving never sends invitations or starts scoring.",color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -78,16 +78,16 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
         OutlinedTextField(description,{if(it.length<=500) description=it},label={Text("Description")},supportingText={Text("${description.length}/500")},modifier=Modifier.fillMaxWidth(),minLines=2,maxLines=5,enabled=!model.storageBusy)
         Text("Format",style=MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            DraftFormat.entries.forEach { choice -> FilterChip(selected=format==choice,onClick={formatName=choice.name},enabled=!model.storageBusy,label={Text(choice.label)}) }
+            DraftFormat.entries.forEach { choice -> FilterChip(colors=chipColors(),selected=format==choice,onClick={formatName=choice.name},enabled=!model.storageBusy,label={Text(choice.label)}) }
         }
         Text(format.explanation,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Category",style=MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Pillar.entries.forEach { choice -> FilterChip(selected=pillarName==choice.name,onClick={pillarName=choice.name},enabled=!model.storageBusy,label={Text(choice.name)}) }
+            Pillar.entries.forEach { choice -> FilterChip(colors=chipColors(),selected=pillarName==choice.name,onClick={pillarName=choice.name},enabled=!model.storageBusy,label={Text(choice.name)}) }
         }
         Text("Banner",style=MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("Orbit","Horizon","Pulse").forEach { choice -> FilterChip(selected=banner==choice,onClick={banner=choice},enabled=!model.storageBusy,label={Text(choice)}) }
+            listOf("Orbit","Horizon","Pulse").forEach { choice -> FilterChip(colors=chipColors(),selected=banner==choice,onClick={banner=choice},enabled=!model.storageBusy,label={Text(choice)}) }
         }
         OutlinedTextField(participantsText,{if(it.length<=650) participantsText=it},label={Text("Participant names · one per line")},supportingText={Text("Solo: 1 · Duel: 2 · Teams: 2–20 · Seasonal/custom: 1–20. Names must be unique.")},modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=7,enabled=!model.storageBusy)
         if(format==DraftFormat.Teams) {
@@ -97,8 +97,8 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
                 Column {
                     Text(name)
                     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected=name in team,onClick={teamText=(team+name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team A")})
-                        FilterChip(selected=name !in team,onClick={teamText=(team-name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team B")})
+                        FilterChip(colors=chipColors(),selected=name in team,onClick={teamText=(team+name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team A")})
+                        FilterChip(colors=chipColors(),selected=name !in team,onClick={teamText=(team-name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team B")})
                     }
                 }
             }

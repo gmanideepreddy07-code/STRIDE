@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
         Text("Choose up to seven mutual friends. Invitees can see the group name and usernames.")
         OutlinedTextField(title,{title=it.take(40)},label={Text("Group name")},singleLine=true,modifier=Modifier.fillMaxWidth())
         model.friends.forEach { id ->
-            FilterChip(selected=id in selected,onClick={selected=if(id in selected) selected-id else selected+id},
+            FilterChip(colors=chipColors(),selected=id in selected,onClick={selected=if(id in selected) selected-id else selected+id},
                 enabled=id in selected || selected.size<7,label={Text(model.memberLabels[id] ?: "Friend")})
         }
         Button(enabled=!model.busy && title.isNotBlank() && selected.isNotEmpty() && model.friends.containsAll(selected),onClick={

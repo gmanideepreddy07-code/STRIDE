@@ -34,12 +34,11 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
     var details by rememberSaveable { mutableStateOf(false) }
     val reduced=LocalReducedMotion.current
     val dateScroll=rememberLazyListState(initialFirstVisibleItemIndex=day)
-    val chipColors=FilterChipDefaults.filterChipColors(selectedContainerColor=MaterialTheme.colorScheme.primary.copy(alpha=.14f),selectedLabelColor=MaterialTheme.colorScheme.primary,labelColor=MaterialTheme.colorScheme.onSurfaceVariant)
     Text("YOUR PRIVATE PICTURE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("Find your rhythm.",style=MaterialTheme.typography.headlineLarge)
     Text("A week in moments, not a score to chase.",color=MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        Pillar.entries.forEach { item -> FilterChip(colors=chipColors,selected=pillar==item,onClick={pillar=item},label={Text(item.name)}) }
+        Pillar.entries.forEach { item -> FilterChip(colors=chipColors(),selected=pillar==item,onClick={pillar=item},label={Text(item.name)}) }
     }
     AnimatedContent(targetState=pillar,transitionSpec={ (fadeIn(tween(if(reduced) 0 else 240)) togetherWith fadeOut(tween(if(reduced) 0 else 120))).using(null) },label="wellness pillar") { current ->
         Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
@@ -54,7 +53,7 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
         LazyRow(Modifier.fillMaxWidth(),state=dateScroll,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             items(dayNames.size) { i ->
                 val name=dayNames[i]
-                FilterChip(colors=chipColors,selected=day==i,onClick={day=i},label={Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(name);Text("${i+2}",style=MaterialTheme.typography.labelSmall) }},modifier=Modifier.semantics { contentDescription="December ${i+2}, 2026. ${sampleSteps[i]} demo steps; ${duration(sampleSleep[i])} demo sleep." })
+                FilterChip(colors=chipColors(),selected=day==i,onClick={day=i},label={Column(horizontalAlignment=Alignment.CenterHorizontally) { Text(name);Text("${i+2}",style=MaterialTheme.typography.labelSmall) }},modifier=Modifier.semantics { contentDescription="December ${i+2}, 2026. ${sampleSteps[i]} demo steps; ${duration(sampleSleep[i])} demo sleep." })
             }
         }
         Text("2–8 DEC 2026  ·  SYNTHETIC DEMO",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)

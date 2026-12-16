@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.*
     var open by remember { mutableStateOf(false) }
     TextButton(onClick={open=!open}) { Text(if(open) "Close sample content" else "Preview "+title+" · Demo") }
     if(open) {
+        androidx.activity.compose.BackHandler { open=false }
         Text("OFFLINE DEMO · FICTIONAL DATA",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
         content()
     }

@@ -23,7 +23,11 @@ class HealthConnectHistorySource(private val client: HealthConnectClient): Healt
         val filter=TimeRangeFilter.between(start,end)
         return when(metric) {
             HealthMetric.Steps -> client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL),filter))[StepsRecord.COUNT_TOTAL]
-            HealthMetric.SleepMinutes -> client.aggregate(AggregateRequest(setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),filter))[SleepSessionRecord.SLEEP_DURATION_TOTAL]?.toMinutes()
+            HealthMetric.SleepMinutes -> {
+                val nights=client.nightsEnding(start,end)
+                if(nights.isEmpty()) null else client.aggregate(AggregateRequest(setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),
+                    TimeRangeFilter.between(nights.minOf { it.startTime },nights.maxOf { it.endTime })))[SleepSessionRecord.SLEEP_DURATION_TOTAL]?.toMinutes()
+            }
         }
     }
 }

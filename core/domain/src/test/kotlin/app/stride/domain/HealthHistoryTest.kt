@@ -48,6 +48,16 @@ class HealthHistoryTest {
         try { HealthHistoryImporter(source).read(7,now,ZoneOffset.UTC);fail("Expected access change") }
         catch(expected: HealthAccessChanged) { assertEquals(1,source.calls.size) }
     }
+    @Test fun secondSourceFillsMissingDaysAndIsNeverAdded() {
+        val days=List(3) { LocalDate.of(2026,3,7+it) }
+        fun history(metric:HealthMetric,vararg values:Long?)=HealthHistory(values.mapIndexed { i,v -> HealthDay(days[i],mapOf(metric to v)) },setOf(metric),now,ZoneOffset.UTC)
+        val merged=history(HealthMetric.SleepMinutes,540,null,0).fillFrom(history(HealthMetric.SleepMinutes,450,420,60),days)
+        assertEquals(listOf(540L,420L,0L),merged.points(HealthMetric.SleepMinutes).map { it.second })
+        val both=history(HealthMetric.SleepMinutes,540,null,null).fillFrom(history(HealthMetric.Steps,1,2,3),days.drop(1))
+        assertEquals(HealthMetric.entries.toSet(),both.allowed)
+        assertEquals(listOf(days[1] to 2L,days[2] to 3L),both.points(HealthMetric.Steps))
+        assertEquals(0,both.daysWithRecords(HealthMetric.SleepMinutes))
+    }
     @Test fun providerCancellationIsPropagated()=runBlocking {
         val source=Source();source.afterRead={throw CancellationException("cancel")}
         try { HealthHistoryImporter(source).read(7,now,ZoneOffset.UTC);fail("Expected cancellation") }

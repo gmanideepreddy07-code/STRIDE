@@ -31,6 +31,24 @@ internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,en
         val ledger=PrivateHealthStore(ctx).progress() ?: return null
         return FriendBoard.xpSummary(ledger,span,end)
     }
+    val metric=when(key) { "steps"->HealthMetric.Steps;"sleep"->HealthMetric.SleepMinutes;else->null }
+    if(metric!=null && GoogleHealth.readsDays(ctx)) {
+        // readDays covers 30 days up to a moment, so end at the last instant of the period.
+        val history=readDays(ctx,span,end.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1))
+        if(metric !in history.allowed) throw SecurityException()
+        series?.invoke(history.points(metric))
+        val (value,n)=CompareStats.average(history.points(metric).map { it.second }) ?: return null
+        return SharedAverage(key,span,end.toString(),value,n)
+    }
+    // One source per stat: Google when it has any of these days, otherwise Health Connect.
+    if(GoogleHealth.connected(ctx)) {
+        GoogleHealth.load(ctx,listOf(key))
+        val days=dates.map { it to GoogleHealth.more[key]?.get(it) }
+        CompareStats.average(days.map { it.second })?.let { (value,n) ->
+            series?.invoke(days.asReversed())
+            return SharedAverage(key,span,end.toString(),value,n)
+        }
+    }
     val client=HealthConnectClient.getOrCreate(ctx)
     val permission=HealthPermission.getReadPermission(recordFor(key))
     suspend fun checkAccess() {
@@ -41,7 +59,7 @@ internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,en
         currentCoroutineContext().ensureActive()
         val range=TimeRangeFilter.between(date.atStartOfDay(zone).toInstant(),date.plusDays(1).atStartOfDay(zone).toInstant())
         when(key) {
-            "sleep" -> client.aggregate(AggregateRequest(setOf(SleepSessionRecord.SLEEP_DURATION_TOTAL),range))[SleepSessionRecord.SLEEP_DURATION_TOTAL]?.toMinutes()
+            "sleep" -> HealthConnectHistorySource(client).aggregate(HealthMetric.SleepMinutes,date.atStartOfDay(zone).toInstant(),date.plusDays(1).atStartOfDay(zone).toInstant())
             "exercise" -> client.aggregate(AggregateRequest(setOf(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL),range))[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]?.toMinutes()
             "pulse" -> client.aggregate(AggregateRequest(setOf(RestingHeartRateRecord.BPM_AVG),range))[RestingHeartRateRecord.BPM_AVG]?.toLong()
             else -> client.extraValue(key,date,zone)
@@ -57,15 +75,24 @@ internal fun label(key:String,n:Int)=when(key) {
     "sleep",in stages->CompareStats.sleepLabel(n)
     "exercise"->"$n min"
     "pulse","bpm"->"$n bpm"
-    "steps"->"%,d steps".format(n)
+    "steps"->if(n==1) "1 step" else "%,d steps".format(n)
     "distance"->"%.2f km".format(n/1000.0)
-    "floors"->"$n floors"
+    "floors"->if(n==1) "1 floor" else "$n floors"
     "oxygen"->"$n%"
     "hrv"->"$n ms"
     "resp"->"$n breaths/min"
     "vo2"->"$n mL/kg/min"
     "load"->"$n pts"
-    in zones->"$n min"
+    in zones,"azm","moving"->"$n min"
+    "weight"->"%.1f kg".format(n/1000.0)
+    "fat"->"%.1f%%".format(n/10.0)
+    "skin","temp"->"%.1f °C".format(n/10.0)
+    "glucose"->"$n mg/dL"
+    "calories","burned"->"%,d kcal".format(n)
+    "climb"->"$n m"
+    "runvo2"->"$n mL/kg/min"
+    "sitting"->CompareStats.sleepLabel(n)
+    "swim"->if(n==1) "1 stroke" else "%,d strokes".format(n)
     else->"$n XP"
 }
 
@@ -215,7 +242,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 }
             }
         }
-        LaunchedEffect(span,end,pins,refresh,ids,sendPins) {
+        LaunchedEffect(span,end,pins,refresh,HealthGlance.pulls,ids,sendPins) {
             syncing=true
             try {
                 val pending=mutableListOf<SharedAverage>()
@@ -302,7 +329,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 Text("${pins.size} of 6 pinned. Pinned stats are read from this phone when you open Compare. Sleep, steps and saved days always are.")
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     metrics.forEach { (code,title) ->
-                        FilterChip(selected=code in pins,onClick={
+                        FilterChip(colors=chipColors(),selected=code in pins,onClick={
                             updatePins(if(code in pins) pins-code else pins+code)
                         },enabled=code in pins || pins.size<6,label={Text(title)})
                     }
@@ -434,7 +461,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             }
             HorizontalDivider()
             if(metric in zones) Text("Estimated load uses minutes in five heart-rate bands. Gaps over 60 seconds are skipped.",style=MaterialTheme.typography.bodySmall)
-            if(metric in stages) Text("Calendar-day minutes from recorded stages. Missing days stay blank.",style=MaterialTheme.typography.bodySmall)
+            if(metric in stages) Text("Minutes from recorded stages, counted on the day you wake up. Missing days stay blank.",style=MaterialTheme.typography.bodySmall)
             if(metric=="xp") Text("50 XP per saved day with steps or sleep. Device scores are unverified. Ties share a place.",style=MaterialTheme.typography.bodySmall)
             if(model.busy || loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if(note.isNotEmpty()) Text(note,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
@@ -445,13 +472,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     loading=true;note="";local=null;series=emptyList()
                     try {
                         if(sync && metric=="xp") {
-                            val source=HealthConnectHistorySource(HealthConnectClient.getOrCreate(ctx))
-                            val zone=ZoneId.systemDefault()
-                            val until=end.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)
-                            val history=HealthHistoryImporter(source).read(span,until,zone)
-                            currentCoroutineContext().ensureActive()
-                            if(!source.grantedMetrics().containsAll(history.allowed)) throw SecurityException()
-                            PrivateHealthStore(ctx).progress(history)
+                            PrivateHealthStore(ctx).progress(readDays(ctx,span,end.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusMillis(1)))
                         }
                         mineByStat.remove(metric to span)
                         statuses.remove(metric to span)
@@ -465,7 +486,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                         if(local==null) note="No records for these dates. Check Health access or saved XP."
                     } catch(e:CancellationException) {throw e}
                     catch(e:SecurityException){ note="Allow this measurement in Health, under Data and permissions." }
-                    catch(e:Exception){ note="Could not read this measurement. Check Health Connect." }
+                    catch(e:Exception){ note="Could not read this measurement. Check Health, under Data and permissions." }
                     finally { loading=false;if(local==null) statuses[metric to span]=if(note.startsWith("Allow")) "Allow access" else if(note.startsWith("No records")) "No records" else "Check Health" }
                 }
             }
