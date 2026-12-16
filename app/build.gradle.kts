@@ -9,17 +9,29 @@ fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, 
 android {
     namespace = "app.stride"
     compileSdk = 37
-    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 21; versionName = "0.20.0-compare-preview" }
+    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 40; versionName = "0.37.0-github" }
     defaultConfig {
         buildConfigField("String", "SUPABASE_URL", configLiteral("supabase.url"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", configLiteral("supabase.publishableKey"))
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        release { isMinifyEnabled = false }
+        create("legacy") {
+            initWith(getByName("release"))
+            signingConfig=signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+    }
+    if(providers.gradleProperty("strideGithub").orNull=="true") {
+        sourceSets.getByName("release").manifest.srcFile("src/github/AndroidManifest.xml")
+    }
 }
 dependencies {
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation(project(":core:domain"))
     implementation(project(":core:data"))

@@ -11,6 +11,124 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(40,"0.37.0","Yesterday at a glance",listOf(
+            "Pin steps and sleep together on an empty pin list, or pin one result from its chart. Changing pins pauses pinned sharing.",
+            "On 7 and 30 day boards, pinned health cards compare your yesterday with up to seven earlier days in that period. At least three earlier readings are needed.",
+            "Tap a completed day in a private chart to see the same comparison. Missing or partial days are never treated as zero.",
+            "Everyone shows your difference from friends with complete matching periods across pages. Choose a friend for a direct comparison.",
+            "Clearer sign-in copy explains what your account restores. No new permissions, automatic sharing or XP changes."
+        ),"The daily recap uses existing readings on this phone. Friends share summaries only. Google Health cloud verification remains pending."),
+        ReleaseNote(39,"0.36.0","Friends first",listOf(
+            "Home opens with a shorter photo, today’s date and shortcuts to Compare and Health. Weekly goals stay visible. Expand Saved days and XP for levels and the seven-day log.",
+            "Choose Everyone or a friend directly on the board. The group stays visible. Save or clear a favourite here.",
+            "Open XP and standings for rings and milestones. Steps, sleep, exercise and estimated load have quick shortcuts when absent. Other choices are grouped by topic.",
+            "Pinned XP stays visible. Clarified how days count, single-day labels and the cardio load estimate. Removed repeated hints. No changes to scoring or sharing."
+        ),"XP is device reported. Google Health verification remains pending."),
+        ReleaseNote(38,"0.35.0","Make every week count",listOf(
+            "Set a recurring goal on Home. It starts at three saved days, resets on Mondays and keeps six weeks of recaps. Tap a week to revisit it. No bonus XP or penalties.",
+            "Steps use daily columns. Sleep uses a duration curve with gaps for missing days. Tap a date to see its value or move through earlier weeks. Totals moved to Daily details.",
+            "Compare now plots your daily readings for multi-day stats without sharing additional data. Step bars have segments and sleep bars have end markers.",
+            "Tap a name and choose Always compare to remember a favourite. See the gap on complete matching periods. Other friends stay visible.",
+            "Home updates as saved XP changes. Your goal and favourite stay on this device."
+        ),"The weekly goal uses saved dates on this phone. Friend values are shared summaries. Google Health verification remains pending."),
+        ReleaseNote(37,"0.34.0","Catch up with your group",listOf(
+            "Compare shows updated friend results since your last check for that period. Changes appear from your second check. STRIDE compares results on this phone without saving a copy of your friends’ readings.",
+            "The weekly XP card marks every seven saved days combined across people with scores. No extra XP is awarded. The milestone reflects this board only.",
+            "Named bars show exact results and partial coverage. Matching names use friend IDs across all pages. Empty stats become shortcuts. Refresh, Choose stats and Sharing now share a single toolbar.",
+            "Home shows all seven days without sideways scrolling. Activity, challenge and collection choices wrap to fit. Sign-in previews render without a live device.",
+            "The update checker now skips unavailable package information so the rest of STRIDE can still open.",
+            "The example group includes a weekly recap. Larger text stacks names and values. Already enabled automatic sharing also applies when opening an updated stat."
+        ),"Milestones use rolling, device-reported XP. No background updates, friend history or Google Health verification yet."),
+        ReleaseNote(36,"0.33.0","Your group at a glance",listOf(
+            "Compare shows the date range, last friend check, XP gaps, ties and your previous seven days when available. Missing saved days no longer create new zero scores.",
+            "Choose up to six stats to refresh together when Compare opens. XP reads saved days. Pinned charts appear first. Refresh all checks your selection and your friends.",
+            "Sharing settings include separate opt-in sharing of pinned results, a pause button and removal controls. Changing pins pauses pinned sharing.",
+            "Invite a friend by link or paste an ID. Review requests first. Example charts are collapsed. Cards use readable values, day counts, missing-data labels and richer screen reader descriptions."
+        ),"Device XP remains unverified. A friend check is not a device sync time. Links need STRIDE installed and a compatible messaging app. Cloud approval is pending."),
+        ReleaseNote(35,"0.32.0","Updates come to you",listOf(
+            "STRIDE checks GitHub for updates when opened. Review what changed and choose Update now. Profile also has a manual check.",
+            "The installer checks the download, version, package and signing certificate. Android still asks you to approve installation. Existing testers use a compatible build.",
+            "Health now offers separate Google Health cloud consent for seven days of steps and sleep. Review results privately and optionally save eligible XP dates. Phone Health Connect remains separate."
+        ),"Google Health requires an eligible account and API access. Cloud imports do not automatically publish results to friends."),
+        ReleaseNote(34,"0.31.1","Steps in one tap",listOf(
+            "Tap Steps to see your chart immediately. Turn on Auto-share in Compare once to send each stat you open to all accepted friends, including future friends.",
+            "Manage sharing now opens directly on the board or below a chart. Turning off automatic sharing stops future sends. Remove previous summaries separately.",
+            "What’s New now shows the latest changes and limitations without opening another menu. The old theme tip is gone."
+        ),"Google sign-in is in testing. Health Connect reads allowed data on this phone. No background sharing or direct Google Health cloud sync."),
+        ReleaseNote(33,"0.31.0","One tap to your stats",listOf(
+            "Tap Steps or any comparison card to open its chart and read available data immediately. Period controls sit below the chart. Back restores your place.",
+            "Turn on Auto-share once per account on this phone. Open a stat, change its period or refresh it to send your summary to all accepted friends, including new friends.",
+            "Identical shares are skipped. Manual sharing remains available when off. Removing a friend’s shares switches off automatic sharing. Updated privacy text and XP controls."
+        ),"No background sharing. Health Connect permission is required for device readings. Google sign-in remains in testing."),
+        ReleaseNote(32,"0.30.0","Straight to friends",listOf(
+            "Continue with Google directly in Compare. Email sign-in and registration are grouped under one option.",
+            "New profiles get an editable friend ID and nickname automatically. Existing profiles keep their names. Retry setup if the connection drops.",
+            "Allow requests and share your ID from Compare when adding your first friend, Friends or Account. Requests start off for new profiles.",
+            "Account and Health Connect now explain the separate phone permission. Profile editing is tucked under your friend ID."
+        ),"Google sign-in is in testing. Health Connect stays on this device. Google Health cloud sync is unavailable."),
+        ReleaseNote(31,"0.29.0","New themes",listOf(
+            "Apple Glass adds a pearl background, translucent navigation, blue controls, softer corners and a coordinated chart palette.",
+            "Afterglow, Volt, Lagoon, Ultraviolet and Citrus refresh the five color themes. Your saved choice stays selected.",
+            "Nothing Mono retains its base colors. Rings, charts and photos use grayscale. Charts and details follow each theme.",
+            "Preview chart colors in Themes and motion. Updated overview, motion artwork, demo charts and screen previews."
+        ),"Google sign-in still requires provider configuration. Cardio load is estimated."),
+        ReleaseNote(30,"0.28.0","Group rings",listOf(
+            "Compare now shows animated XP rings, a person selector and charts grouped by activity, sleep, heart rate and breathing. No horizontal table.",
+            "Choose one person to update every card. See up to four people together and page through larger groups. XP places cover the whole group.",
+            "Fictional examples are visible before your first connection. Updated empty screen, sharing shortcut, overview, adaptive layouts and chart descriptions."
+        ),"Only shared or locally previewed results appear. Estimated load is separate from Fitbit. Google sign-in still needs provider setup."),
+        ReleaseNote(29,"0.27.0","Five tabs",listOf(
+            "One comparison table groups all 22 stats. Swipe across friends, change dates once, and tap a row for details. Updated sample values and search terms.",
+            "Home, Health, Friends, Compare and Profile are all one tap away. Your saved order stays in place. Compare opens first.",
+            "Updated sports photos on sign-in, first comparison and challenges. New rounded tab bar, Find button, profile icons, grouped measurement menu and motion-aware expanding sections.",
+            "Updated typography, spacing, segmented controls, blue Midnight and Light accents, sheets, dialogs, grouped Profile lists, photo titles and large-text layouts. All six themes and 22 comparison choices remain.",
+            "Includes the Google access preview. Health → Sync on app open is optional. Email works independently of Google provider configuration."
+        ),"Google login requires provider setup. Live group sharing, foreground health sync and accessibility still need device testing. Cardio load is an estimate."),
+        ReleaseNote(28,"0.26.0","Google access",listOf(
+            "Continue with Google uses your browser and a single sign-in exchange. Email remains available while provider setup is pending.",
+            "Profile → Health has optional sync on app open for permitted steps and sleep. Qualifying dates add private XP once.",
+            "Updated Health labels, last sync feedback, overview and account preview."
+        ),"Google login requires Supabase provider configuration. Health Connect only reads data other apps write on this phone. No background sharing."),
+        ReleaseNote(27,"0.25.0","Choose your stats",listOf(
+            "The measurement menu now has 22 options including deep, light, REM and awake minutes, steps, distance and floors.",
+            "Compare five fixed heart-rate bands, STRIDE estimated cardio load, mean heart rate, HRV, oxygen saturation, breathing rate and VO₂ max.",
+            "Updated chart units, explanations, sharing validation, previews, calculation tests and deployment notes."
+        ),"Requires data from your source app and read access. STRIDE load is an estimate. Personal Fitbit zones, native Cardio Load and Recovery are unavailable."),
+        ReleaseNote(26,"0.24.0","Weekly XP",listOf(
+            "Three tabs keep Compare, Friends and Profile within reach. Reorder them in Profile. Health and My week moved there. Challenges opens directly to event choices.",
+            "Compare remembers your measurement and period for this account. XP scores show places, including ties. Missing results stay unranked.",
+            "Optional private refresh reads the selected measurement on opening. Auto-save XP imports allowed steps and sleep when viewing XP and stores qualifying dates locally.",
+            "Resetting XP or disconnecting clears automatic refresh selections. Sharing still requires confirmation.",
+            "Updated labels, overview, previews, comparison guide and ranking tests."
+        ),"XP is device-reported. Standings use the selected rolling period. No background uploads or permanent weekly awards. Live multi-account testing is pending."),
+        ReleaseNote(25,"0.23.0","Compare friends",listOf(
+            "STRIDE opens on Compare. Choose Sleep, Exercise, Pulse or XP and yesterday, 7 days or 30 days for everyone together.",
+            "Animated bars show matching dates. Missing, older and unavailable results have separate labels. Examples use fictional friends.",
+            "Add your result privately. Select multiple friends to share with in one confirmation. Review and remove shares per friend.",
+            "Send a first request from Compare or go straight to incoming requests. Challenges moved to the top right.",
+            "Updated welcome, Find, overview, Health privacy text, compact filters, previews, comparison tests and documentation."
+        ),"Only summaries shared with you are visible. Sharing is per friend and can partially succeed. Live multi-account testing is pending. Pulse and exercise are not Recovery or Cardio Load."),
+        ReleaseNote(24,"0.22.1","Account access",listOf(
+            "Sign in and Create account now use larger tabs that stack when space is tight.",
+            "Tapping the selected tab keeps your password in the field. Switching modes still clears it.",
+            "Updated the overview, signed-out previews, navigation review and handoff."
+        ),"Email delivery and live sign-in still need testing. See earlier updates for the navigation changes."),
+        ReleaseNote(23,"0.22.0","Find your way",listOf(
+            "Tapping a tab now takes you to its main screen instead of restoring an old group or challenge. Your tab order stays the same.",
+            "Use Find on the main screens to search for actions. Compare replaces Compete and Settings replaces Profile.",
+            "Health separates imports, saved charts and permissions. Saved totals and XP have clearer labels. Deleting totals asks first.",
+            "Friends separates friends, groups and requests. Manage friendship contains remove and block. Verified XP moved to Account.",
+            "Compare separates stats from 1-on-1 and group challenges. Demos and local drafts live in Settings.",
+            "Updated icons, messages and accessibility labels. Find opens friend requests directly and accepts old feature names. Paste a username with or without @. Updated previews and the navigation review."
+        ),"This preview still needs two-account testing. Saved XP is private. Provider Cardio Load and Recovery scores remain unavailable."),
+        ReleaseNote(22,"0.21.0","Daily flow",listOf(
+            "Choose Health, Friends or an unconnected tour on first launch. Release details are available there. Existing users still get the update overview.",
+            "Home distinguishes unsaved XP from zero. Darkened the photo edge and date label. Wider date controls start at today. Select a date for an explanation. Open Health now describes where the button takes you.",
+            "Imports prioritize steps and sleep. Other category counts are optional when those permissions are present. Cancel a read or check how much XP is new, repeated or temporary.",
+            "Friends adds email format feedback and keyboard actions. Room cups open Rooms. Compare shows exact periods, guidance for missing summaries and a per-friend sharing list.",
+            "Confirm before disconnecting or removing shared summaries. Larger text gets more navigation space. Improved control labels, touch targets, keyboard insets, status announcements and preview coverage.",
+            "Updated product audit, tests and project handoff. No XP formula, backend or theme changes."
+        ),"Private XP stays on this device. Live sign-in, real-device comparison and screen-reader acceptance still need testing."),
         ReleaseNote(21,"0.20.0","Compare",listOf(
             "Compete now has animated glass-style comparisons for yesterday, seven days and thirty days through yesterday.",
             "View average sleep, exercise minutes and resting heart rate on recorded days. Compare private XP totals and see who leads.",

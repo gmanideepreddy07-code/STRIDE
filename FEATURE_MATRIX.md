@@ -1,5 +1,25 @@
 # Feature matrix
 
+0.37.0 adds yesterday and selected-day context, full-period group differences, direct pins and a steps/sleep shortcut.
+
+0.36.0 places comparison and Health first, exposes friend filters directly and groups secondary stats. Pin XP for always-visible standings.
+
+0.35.0 adds weekly goals, six-week recaps, favourites and private interactive daily charts. 0.33–0.34 added invite links, pinned summaries, new-result notices and group XP milestones.
+
+0.32.0 adds a GitHub updater and separate Google Health step and sleep import. Public deployment and live API tests are tracked separately.
+
+0.31.1 adds direct chart entry, auto-sharing opened summaries with accepted friends, shared-result removal on the board and current update overviews. Private three-profile database test covers 22 metrics over three periods.
+
+0.30.0 adds direct Google entry on Compare, automatic private friend IDs and opt-in ID sharing. Live Google provider enabled. End-to-end verification pending.
+
+0.29.0 adds Apple Glass and refreshes five color themes. Seven palettes cover comparison charts, theme swatches, detail views and app controls.
+
+0.28.0 replaces the horizontal comparison table with XP rings and a responsive card grid. Google provider remains disabled pending owner setup.
+
+0.27.0 integrates the Google preview, five tabs and 22-stat overview. Google provider disabled in last check. Optional foreground sync only. Live multi-person delivery, device sync with real records and production signing remain open.
+
+0.24.0 adds rolling XP places with shared ties and optional private refresh on Compare. Device-reported standings do not fulfill the server-verified reward requirement.
+
 Every source bullet is tracked below. Unless explicitly updated, implementation and testing are pending. Foundation preview interactions are not release-complete features.
 
 | ID | Specification section | Requirement | Implementation | Verification |
@@ -1316,3 +1336,19 @@ Compete now compares one accepted friend at a time. Select Day (yesterday), Week
 Sleep minutes, exercise session minutes and resting heart rate use daily Health Connect aggregates. Missing days are excluded. Native provider Cardio Load and Recovery scores are unavailable, so exercise and resting HR are labeled separately. Only XP has a leader. Saved private XP counts 50 once per eligible local date imported and saved via Health, with no volume bonus. No automatic background award. Totals are self-reported and do not change verified XP. On-device sign-in, health reads and two-friend acceptance still need owner testing.
 
 Supabase migration 20261213105419 applied. Public compare_friend delegates to a guarded function with private tables and no direct client writes. Each friendship has at most one summary per sender, metric and span. The value, observed day count, end date and span persist until replaced, removed or friendship deletion. Revoking Android permissions, resetting private XP or clearing a local snapshot does not erase a shared summary. No automatic sharing or raw session uploads. All 70 pgTAP checks passed with rollback. The advisor flagged disabled leaked-password protection. No setting changes made.
+
+## 0.21.0 — 2026-12-13
+
+The four-phase audit is in docs/PRODUCT_AUDIT.md. First launch offers Health, Friends or browsing with expandable release notes on the same screen. Existing installations see the dedicated overview. Home shows an empty state before any saved XP, a readable photo edge, selectable dates and a direct Health route. The current week scrolls to its newest date. Private totals remain independent of server rewards.
+
+Health imports prioritize steps and sleep. With other permissions, an explicit option adds category counts. The count-only path remains available when neither XP category is allowed. Owners can cancel during reads, preview a receipt, see new and repeated dates separately and save qualifying dates. Confirmation now precedes disconnect. Email gets syntax feedback and Next/Done handling. Cup navigation opens Rooms. Compare distinguishes sign-in, missing friends and unmatched periods, refreshes on entry and lists existing shares with confirmation before removal. Small widths and large type get additional navigation space. No database, permission or scoring changes.
+
+Open work includes live two-account and provider tests, hardware keyboard and TalkBack checks, external email delivery, full remote verification of competitive XP, background sync, native cardio load and recovery access if available, full social and seasonal features and production signing. Supabase leaked password protection was last reported disabled. No change to that setting.
+
+## 0.22.0 and 0.22.1 · 2026-12-13
+
+Navigation and account usability checkpoint. Task search, root navigation, grouped Health, Friends and Compare, Settings and adaptive sign-in controls implemented. See docs/NAVIGATION_REVIEW.md for tested scope. Existing production gates remain open.
+
+## 0.23.0 · 2026-12-13
+
+Implemented multi-friend views of directly shared sleep, exercise, resting pulse and personal XP. Includes multi-recipient confirmation and per-friend removal. Live three-account validation remains pending. See docs/FRIEND_COMPARISON.md.

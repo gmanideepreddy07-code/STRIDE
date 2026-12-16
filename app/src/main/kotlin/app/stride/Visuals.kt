@@ -49,6 +49,33 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
             2 -> { drawCircle(color,w*.16f,Offset(w*.5f,h*.28f),style=stroke);drawArc(color,180f,180f,false,Offset(w*.2f,h*.55f),Size(w*.6f,h*.6f),style=stroke);drawCircle(color,w*.1f,Offset(w*.12f,h*.4f),style=stroke);drawCircle(color,w*.1f,Offset(w*.88f,h*.4f),style=stroke) }
             3 -> { val p=Path().apply { moveTo(w*.5f,h*.08f);lineTo(w*.88f,h*.42f);lineTo(w*.5f,h*.92f);lineTo(w*.12f,h*.42f);close() };drawPath(p,color,style=stroke);drawLine(color,Offset(w*.28f,h*.42f),Offset(w*.72f,h*.42f),1.5.dp.toPx()) }
             4 -> { drawCircle(color,w*.42f,center,style=stroke);drawCircle(color,w*.12f,Offset(w*.5f,h*.36f),style=stroke);drawArc(color,185f,170f,false,Offset(w*.25f,h*.58f),Size(w*.5f,h*.4f),style=stroke) }
+            5 -> repeat(3) { i ->
+                val y=h*(.21f+i*.29f)
+                val x=w*(if(i==1) .65f else .35f)
+                drawLine(color,Offset(.10f*w,y),Offset(x-.10f*w,y),1.7.dp.toPx())
+                drawCircle(color,w*.09f,Offset(x,y),style=stroke)
+                drawLine(color,Offset(x+.10f*w,y),Offset(.90f*w,y),1.7.dp.toPx())
+            }
+            6 -> {
+                drawCircle(color,w*.38f,center,style=stroke)
+                drawArc(color,90f,180f,true,Offset(w*.12f,h*.12f),Size(w*.76f,h*.76f))
+            }
+            7 -> repeat(3) { i ->
+                val y=h*(.23f+.27f*i)
+                drawCircle(color,2.dp.toPx(),Offset(w*.18f,y))
+                drawLine(color,Offset(w*.37f,y),Offset(w*.88f,y),2.dp.toPx(),StrokeCap.Round)
+            }
+            8 -> {
+                drawCircle(color,w*.39f,center,style=stroke)
+                drawLine(color,center,Offset(w*.5f,h*.23f),2.dp.toPx())
+                drawLine(color,center,Offset(w*.69f,h*.60f),2.dp.toPx())
+            }
+            9 -> {
+                drawLine(color,Offset(.13f*w,.3f*h),Offset(.84f*w,.3f*h),2.dp.toPx(),StrokeCap.Round)
+                drawLine(color,Offset(.13f*w,.7f*h),Offset(.6f*w,.7f*h),2.dp.toPx(),StrokeCap.Round)
+                drawCircle(color,.1f*w,Offset(.84f*w,.3f*h))
+                drawCircle(color,.1f*w,Offset(.6f*w,.7f*h))
+            }
         }
     }
 }

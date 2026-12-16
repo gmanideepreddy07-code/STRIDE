@@ -1,5 +1,25 @@
 # Decisions
 
+0.37.0 uses the existing read window and at least three earlier readings. Daily values stay local. Averages exclude incomplete friend windows. Google login restores social access separately from health access.
+
+0.36.0 preserves points and standings for interested users while presenting direct routes to comparisons first. No sharing preference or data change.
+
+0.35.0 keeps the goal on this phone and favourite scoped by account. Past weeks use the current goal. Charts reuse private daily samples. No new sharing, bonus XP or permissions.
+
+0.32.0 separates direct APK updates from Play builds and keeps preview certificates compatible. Google Health scopes are requested separately from basic sign-in. Cloud records stay in memory with optional encrypted XP dates.
+
+0.31.1 shares a freshly loaded comparison only for user actions with account-specific opt-in. Avoid another prompt per metric. Never send on background restore. Use a dedicated Windows-protected upload identity separate from phone preview signing.
+
+0.30.0 uses random aliases independent of Google identity. Insert only when missing and reread on conflicts to preserve existing profiles. Device health access stays separate.
+
+0.29.0 keeps persisted theme identifiers stable. Each theme supplies four chart colors. The overview, metric details, theme previews and demo plots use the same series. Apple Glass is optional and uses translucent fills without a runtime blur dependency.
+
+0.28.0 uses XP rings scaled to qualifying dates and a shared person selector. Keep chart scales local to the visible group. Never compare unlike units or rank physiological measures.
+
+0.27.0 restores five tabs and sports photographs on the latest codebase. Shared typography, theme surfaces, rounded navigation, reduced-motion handling and grouped lists apply across destinations. A single period drives a shared comparison matrix. Health access and browser-based Google authentication remain independent.
+
+2026-12-13 · 0.24.0 keeps comparison, friends and profile in the primary navigation. Only XP is ranked. Automatic reads are opt-in and limited to the selected measurement on screen. Publishing requires a separate confirmation.
+
 2026-12-08 — Start M0 from an empty directory. Preserve the full specification and create a requirement checklist immediately.
 
 Use AGP 9.4.1, Gradle 9.6.0, compile/target SDK 37 and minimum SDK 29, matching the installed SDK/tooling. AGP uses built-in Kotlin; Compose compiler plugin is aligned with Kotlin 2.2.10. Pin dependencies through a version catalog. Build success, not documentation alone, determines compatibility.
@@ -127,3 +147,15 @@ Production work still open includes external email delivery setup and owner logi
 ## 0.20.0
 
 Use averages across recorded dates only. Compare XP totals independently. Do not infer proprietary readiness or cardio load from other measurements. Share one selected summary through the accepted friendship with explicit confirmation.
+
+## 0.21.0 — 2026-12-13
+
+Combine first-launch setup and release detail. Keep Android consent user-initiated. Read only XP categories by default for routine imports when available. Compute a receipt against the saved date ledger, preserve existing reward rules, and keep shared summaries distinct from local reset.
+
+## 0.22.0 and 0.22.1 · 2026-12-13
+
+Return to the root on tab selection. Preserve custom order. Use a shared accessible selector for sections and authentication. Keep search local and match old terms. No cloud, permission or scoring changes.
+
+## 0.23.0 · 2026-12-13
+
+Make Compare the launch destination while preserving tab order. Aggregate friendship-scoped reads locally. Explicit selection and one confirmation fan out to independent recipients. Never forward another member’s results.

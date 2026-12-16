@@ -1,5 +1,23 @@
 # Visual review — 2026-12-09
 
+## 0.29.0 · Theme gallery
+
+Rendered the same fictional weekly comparison in seven themes. The saved theme keys stay stable. Apple Glass uses softly tinted backgrounds and translucent surfaces. Nothing Mono uses its original neutral base and desaturated photography. XP labels use the main text color in Mono for legibility. Real user data is absent from these fixtures.
+
+| Apple Glass | Nothing Mono | Afterglow |
+|---|---|---|
+| ![Apple Glass](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteApple_767864aa_0.png) | ![Nothing Mono](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteMono_767864aa_0.png) | ![Afterglow](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteMidnight_767864aa_0.png) |
+
+| Volt | Lagoon | Ultraviolet | Citrus |
+|---|---|---|---|
+| ![Volt](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteGraphite_767864aa_0.png) | ![Lagoon](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteOcean_767864aa_0.png) | ![Ultraviolet](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteAurora_767864aa_0.png) | ![Citrus](../app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteLight_767864aa_0.png) |
+
+0.28.0 · Inspected rendered XP rings and chart cards on standard and compact large-text fixtures. The narrow layout stacks the legend under the rings and uses a single column.
+
+0.27.0 · Reviewed standard and enlarged comparison previews, sign-in, Home in dark and Light, Profile and onboarding. Corrected white title contrast over the Light theme Home photo. The comparison header wraps at enlarged text and the navigation uses two rows. Horizontal scrolling is necessary for large groups. Values and XP places remain visible independently of color.
+
+0.24.0 · Reviewed the three-tab Compare preview with fictional data and Profile with direct Health and My week links. Phone confirmed the empty state.
+
 Real native Compose host renders were generated with the optional screenshot plugin and opened for inspection. These are renders of AnalyticsScreen, not mockups and not emulator screenshots. Motion is disabled in preview fixtures so the final visual state is deterministic.
 
 Inspected final references:
@@ -68,3 +86,15 @@ Reviewed Midnight and Aurora Home, tablet, Friends, Profile, Compete, unavailabl
 ## 0.20.0 — 2026-12-13
 
 Inspected host comparison with synthetic weekly sleep averages and release overview. The fixture illustrates the glass-style card. Real device consent and multi-user screens need interactive testing.
+
+## 0.21.0 validation — 2026-12-13
+
+Inspected synthetic 340 dp Home and Friends and 360 dp onboarding at 1.5x, receipt states and saved Light Home at 1.3x, Midnight Home and the update overview. First pass showed white XP fading into the light background and earlier dates at the start of the compact strip. Darkened the lower artwork and date backing, substituted YOUR WEEK for missing saved XP, and used reversed scrolling to keep today at the trailing edge. Confirmed these fixes in the second render. Large fonts require scrolling to see older dates. Host previews do not exercise actual taps or keyboard order.
+
+## 0.22.0 and 0.22.1 · 2026-12-13
+
+Home retains editorial photography. The Settings list removes the large header image and uses distinct icons. Inspected Mono Home, Settings and compact Friends. Small sign-in chips prompted an adaptive full-width selector in 0.22.1. See NAVIGATION_REVIEW.md for accessibility limits.
+
+## 0.23.0 · 2026-12-13
+
+Reviewed CompetePhone and CompactComparison at 340 dp and 1.4 font scale. Fictional four-person charts show aligned values, separate recorded-day counts and large compact selectors. Phone empty-state controls checked separately.

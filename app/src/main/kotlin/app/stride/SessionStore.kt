@@ -16,9 +16,9 @@ import kotlinx.coroutines.withContext
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 
-internal class SessionStore(context: Context) {
-    private val file = AtomicFile(File(context.applicationContext.noBackupFilesDir, "online-session.bin"))
-    private val alias = "stride.auth.refresh.v1"
+internal class SessionStore(context: Context, oauth:Boolean=false) {
+    private val file = AtomicFile(File(context.applicationContext.noBackupFilesDir, if(oauth) "google-login.bin" else "online-session.bin"))
+    private val alias = if(oauth) "stride.google.pkce.v1" else "stride.auth.refresh.v1"
     suspend fun save(value:String) = withContext(Dispatchers.IO) { synchronized(lock) {
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE,key(true))

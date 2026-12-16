@@ -1,5 +1,154 @@
 # Project status
 
+## 0.37.0-github (40) | 15 December 2026
+
+Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.37.0-40. GitHub Actions 49537624007 succeeded. Both public digests matched local signed files. The owner chose the in-app updater later for A001T. No USB install for 40. Last confirmed phone version 38. Owner uses STRIDE-legacy.apk.
+
+Compare offers a steps and sleep preset with no pins, and direct pin toggles in the detail view. Pinned 7 and 30 day summaries reuse daily results to put yesterday in context. Private charts also compare the selected complete day against 3–7 earlier recorded days in the selected range. Everyone shows signed differences from complete matching friend averages across pages. Selected friend mode retains direct gaps. No new sharing fields or permission changes. Pin edits pause automatic pinned sharing. Google login explanation now names social features. Updated comparison documentation, overview, test fixtures and prompt.
+
+106 JVM tests passed including six for dates, real zero, partial and missing coverage, XP exclusion and multiple friends. Android lint passed with 0 errors, 27 warnings and 2 hints. Refreshed 52 Compose previews and visually checked selected fixtures. See ../STRIDE-0.37.0-overview.html. No real health imports or friend messages during this pass. Pending real two-way testing, hands-on TalkBack, server verified XP and Google Health cloud verification.
+
+## 0.36.0-github (39) | 14 December 2026
+
+Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.36.0-39 via Actions 49359742755. Both published SHA-256 digests matched the verified local APKs. A001T disconnected during build and absent on both installation attempts. Use the legacy APK for this phone. Previous 0.35.0 (38) confirmed on A001T via in-place update and successful launch after initial missed checks.
+
+Home has a shorter date cover and direct Compare and Health actions. The weekly goal stays visible with clearer one-day and import instructions. Level, calendar and points share a disclosure. Compare has Everyone and individual filters, separate favourite controls, optional XP standings (pinned XP still expands), four frequent shortcuts, topic groups and fewer repeated hints. Cardio load names the estimate. No new data use or XP changes. Updated notes, audit, prompt and comparison guide. See ../STRIDE-0.36.0-overview.html.
+
+100 JVM tests passed. Checked stat grouping against 47 availability patterns in a separate script. Rendered 52 native fixtures, visually inspected selected layouts including compact and double text, and verified all image links. Android lint passed with 0 errors, 32 warnings and 2 hints. Still pending live two-account acceptance, hands-on TalkBack, verified server XP, longitudinal friend history and Google Health verification.
+
+## 0.35.0-github (38) | 14 December 2026
+
+Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.35.0-38. GitHub Actions 49354602058 succeeded. Both public SHA-256 digests matched local signed APKs. New installs use STRIDE.apk. A001T uses STRIDE-legacy.apk and was last confirmed installed and launched on 0.34.0 (37), superseding the previous installation note. No device at either 38 installation check.
+
+Home adds recurring weekly goals, six selectable weeks and XP refresh. Compare remembers a favourite, shows complete-window gaps, segmented steps and sleep endpoints. Multi-day daily charts reuse private data, support paging, selection and recorded-day means. Daily details holds totals. Updated in-app overview, public notes, privacy notice, comparison guide, matrix, decisions and reusable prompt. See ../STRIDE-0.35.0-overview.html and ../STRIDE-PROMPT.txt.
+
+100 JVM tests and 9 chat checks passed. Serial builds and lint passed with 0 errors, 32 warnings and 2 hints. Rendered 50 native previews and checked selected layouts and all 50 image links. These are refreshed fixtures. Pending device upgrade, TalkBack, live multi-account testing, Google Health verification and cloud import validation, server-verified XP and longitudinal friend history.
+
+## 0.34.0-github (37) | 14 December 2026
+
+Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.34.0-37. GitHub Actions 49299060570 succeeded. Both public asset hashes matched the signed local files and the updated privacy notice is live. Owner uses STRIDE-legacy.apk. ADB found no connected phone. Last confirmed installed build 35.
+
+Compare highlights new results by period using account-specific keyed fingerprints on this phone. Opening an update follows the existing sharing choices. Rolling seven-day milestones count combined saved days without bonus XP. Named bars show exact values, partial coverage and absence. Friend IDs distinguish duplicate names across pages. Compact shortcuts replace empty charts. Compare uses one toolbar. Home now wraps all seven days and large text wraps activity, challenge and collection controls. Fixed missing Android package info handling and the lifecycle-dependent blank sign-in preview. Added four native previews including a mixed group and double text. In-app What's New and public notes updated. See ../STRIDE-0.34.0-overview.html.
+
+96 JVM checks and nine chat-storage tests passed. Rendered 48 Compose previews including all five tabs and seven themes. Inspected contact sheets and rechecked fixes. Baselines refreshed, not a device interaction pass. An initial combined lint run hit an Android tooling error. Serial release builds and lint passed, zero errors, 30 warnings, two hints. Both APKs passed signing and identity checks. Pending live phone installation, TalkBack, two-way friend testing, Google Health verification and live imports, server-verified daily XP and longitudinal group history.
+
+## 0.33.0-github (36) | 14 December 2026
+
+Live release https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.33.0-36. GitHub Actions run 49292433404 succeeded. Latest release API returned both exact local SHA-256 digests. New installations use STRIDE.apk. A001T needs STRIDE-legacy.apk to preserve its preview data. Android debugging was connected during development but unavailable at install and retry. Last confirmed installed version 35.
+
+Compare now accepts invitation links and IDs, prioritizes incoming requests and collapses examples. The homepage opens an invitation via the app and provides an install fallback. Published updated privacy notice. Local landing-page tests passed for valid, absent and invalid fragments. No invitations or readings sent in testing. Both pages verified live.
+Pin up to six stats per account and refresh them on Compare entry, period/date changes or Refresh all. Separate opt-in bulk sharing stops on pin edits. Sharing settings includes pause and removal. Cards show coverage, missing data reasons, precise dates, screen reader descriptions and friend fetch time. Empty charts are hidden. XP reads saved days, excludes new missing scores and shows place, ties, gap and previous week change. Expandable controls keep their state during selection. Updated in-app overview and public notes.
+91 JVM tests passed (79 domain and 12 app), including invite parsing, XP date bounds and ties. Lint 0 errors, 29 warnings and 2 hints. Both signed builds verified. No live device upgrade or visual acceptance yet. Google Health verification and live import, real multi-phone sessions, server-verified XP and friend history remain open. See docs/FRIEND_COMPARISON.md and docs/PRODUCT_AUDIT.md.
+
+Release overview · 14 December 2026
+
+https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.32.0-35 is live. Both latest-release asset digests matched the locally signed APKs. The approved GitHub workflow uses curl for binary downloads after gh api failed, then checks SHA-256 before publication. Update branch, tag, notes and hashes for each future version. New installations use STRIDE.apk. Previous preview users need STRIDE-legacy.apk once. Test an actual upgrade from code 35 when a newer build exists. Android requires confirmation.
+Google OAuth is in production. The owner authorized acceptance of the Google Health API developer terms. Verification of restricted scopes and live cloud testing remain outstanding. Homepage and privacy notice are live at https://gmanideepreddy07-code.github.io/STRIDE-updates/ and privacy.html. This deployment follow-up changed no app screens.
+
+## 0.32.0-github (35) | 14 December 2026
+
+New GitHub updater checks on foreground with a six-hour interval after success, manual check in Profile, release notes, dismiss and update controls, source permission settings and Android installer. Downloads from the fixed GitHub repo and validates release tag, asset URL, size, SHA-256, package ID, version and exact installed signing certificate. Release APK and non-debuggable legacy APK support distinct signing identities. Standard release manifest omits REQUEST_INSTALL_PACKAGES unless built with -PstrideGithub=true.
+
+Registered Android OAuth clients for both signing certificates and enabled Google Health API with owner approval. Added optional seven-day read-only steps and sleep imports using Android Google authorization, private charts and explicit local XP saving. Cloud data does not populate the Compare board directly. Updated source labels and What’s New. Google account eligibility, consent and API verification still apply. Cloud end-to-end testing pending.
+
+88 JVM tests passed including new cloud parsing, release tags, update frequency and host checks. Lint 0 errors, 27 warnings, 2 hints. Both APK signatures verified. Compatible legacy build installed on A001T with data preserved and overview verified. No Play Store upload. Public release and branding status tracked in docs/DISTRIBUTION.md.
+
+## 0.31.1-compare (34) and 0.31.0-compare (33) | 14 December 2026
+
+33 added direct metric chart entry and fresh device reads for an opened stat. Back restores board position. The period selector moved below the chart. Removed the stat dropdown and unnecessary non-XP auto-refresh controls. New account-specific Auto-share switch sends an opened result to accepted friends, including new ones, on explicit card, period or refresh actions. Enabling from a loaded chart can send it immediately. Missing and identical summaries are skipped. Manual selection remains when off. Removing shares disables automatic sending. Updated XP and privacy wording. No preference was enabled on behalf of the user.
+
+34 moved Manage sharing onto the overview too, removed the indirect Sharing button, checked foreground state before automatic sends, and replaced the old theme tip and collapsed current changes with a version-driven overview. Earlier updates remain available. Updated Google setup, privacy and release docs. Added a local PGlite comparison check and Windows signing helper.
+
+Owner reported Google sign-in. Confirmed the signed-in board restored on A001T after 33. Steps and Sleep permission status connected. One authorized import was tapped, but the receipt could not be verified before STRIDE left the foreground. No further import run. Do not infer health values. Private test passed with three synthetic profiles, two friendships, 22 metrics and 3 periods including updates and removals. No live health shares tested. No direct cloud health integration.
+
+84 JVM checks and 9 chat storage tests passed. Gradle test, lint, assembleDebug and bundleRelease succeeded. App lint 0 errors, 16 warnings, 2 hints. Both debug builds installed with data preserved. Verified 34 installed and new overview visible. Signed both release bundles locally using a new dedicated Windows-protected upload key. Strict signature verification passed. See docs/INTEGRATION_GATES.md for repeat signing. Keep key material outside Git. No store upload. Google remains in testing mode.
+
+## 0.30.0-login-preview (32) | 13 December 2026
+
+Google is enabled in Supabase. Compare now offers Google directly. Friends and Account prioritize Google and collapse email options. New Google and email accounts and restored sessions missing a profile automatically get a random editable friend ID and nickname. Existing profiles are preserved. Insert conflicts trigger a reread and bounded retry. A failed setup offers a retry button.
+
+Friends, Account and first-friend Compare show the ID with a request switch and Android sharing when enabled. New profiles start with requests off. Profile edits are collapsed. Health Connect wording explains device permissions and separate Google login. No direct Google Health cloud sync. See the in-app release overview.
+
+82 JVM tests and 9 chat storage checks passed. APK signature verified and installed on A001T with version 32 confirmed. Pending interactive Google sign-in, real friend comparison, health import checks and production signing.
+
+## Google sign-in update | 13 December 2026
+
+Created STRIDE Login as an external Google web client in testing mode. Enabled Google in Supabase with nonce checks on and email required. Added the exact Android redirect app.stride.demo://login/google. No APK or UI changes.
+
+Verified the live auth settings report Google enabled and A001T resolves the redirect to STRIDE MainActivity. Pending an interactive Google sign-in and session check. Public release and health data access are separate.
+
+## 0.29.0-themes-preview (31)
+
+Apple Glass is a separate optional theme. The five refreshed color themes preserve the old internal preference keys. Nothing Mono keeps its neutral base. Photos are desaturated in Mono and numeric XP labels use the main text color. Ring tracks, stat charts, detail bars, decorative effects, sample plots and theme swatches derive their colors from the active theme. Seven fictional comparison previews and Apple Profile are saved. See docs/VISUAL_REVIEW.md.
+
+78 unit tests passed. Debug APK v2 verified. Release bundle unsigned. A001T disconnected at first install attempt. Google sign-in testing, live health and social testing and signing remain open.
+
+## Previous checkpoint 0.28.0
+
+## 0.28.0-rings-preview (30)
+
+XP rings, name selection, paged groups, 21 responsive chart cards, automatic fictional example for empty accounts, updated release overview and Google setup guide. 78 tests passed. Lint has 25 warnings and zero errors. Release bundle unsigned. A001T installed and launched. Google provider checked again and still disabled. See docs/GOOGLE_SETUP.md. Live multi-account, provider and accessibility testing remains open.
+
+## Previous checkpoint 0.27.0
+
+## 0.27.0-five-tabs-preview (29) · 13 December 2026
+
+Restores all five destinations and the saved order. Compare remains first on launch. The new visual design uses Inter headings, sports photographs, blue Midnight and Light accents, rounded selected tabs, grouped settings and measurement choices, motion-aware expansion and improved photo contrast. All 22 stats share one overview and one date control. Horizontal scrolling keeps the metric labels in place. Tap a row for details, coverage, locally permitted readings and sharing. Only XP gets a place. The sample is fictional.
+
+Includes 0.26.0 Google changes. Browser sign-in with PKCE requires Google OAuth configuration and a Supabase redirect allowlist. Google was disabled at last check. See docs/GOOGLE_SETUP.md. Optional Health Connect sync runs on foreground entry for seven days of permitted steps and sleep, throttled for 15 minutes after success. No automatic publishing or direct cloud health access.
+
+78 JVM tests passed. Lint has 25 warnings and zero errors. Debug APK verified and installed on A001T, code 29 confirmed. Release bundle unsigned. No publication. Live group comparison, provider reads, Google login, assistive technology checks and production signing remain open. Cardio load is a STRIDE estimate.
+
+## Previous checkpoint 0.25.0
+
+## 0.25.0-metrics-preview (27)
+
+22 selectable measurements. Migration 20261213120759 applied on Supabase. Temporary constraint test accepted 22 keys, rejected oxygen 101 and confirmed no direct authenticated reads and the friendship guard. Real provider and group delivery still need validation. Production signing and Play submission pending.
+
+## Previous checkpoint 0.24.0
+
+## 0.24.0-weekly-preview (26) · 2026-12-13
+
+Friends, Compare and Profile retain their relative order. Profile contains Health and My week. Compare remembers the account's selection and ranks XP only with ties. Optional foreground refresh per measurement. XP refresh imports permitted qualifying dates to encrypted local progress. Clearing private progress resets opt-ins. No automatic sharing. See docs/FRIEND_COMPARISON.md.
+
+73 tests passed. Build, lint and screenshot generation succeeded with 19 warnings. Installed on A001T and checked the update overview and empty board. Live group sharing, real health sync, background automation, verified weekly awards, provider Cardio Load and Recovery and production gates remain open.
+
+## Previous checkpoint 0.23.0
+
+## 0.23.0-friends-preview (25) · 2026-12-13
+
+Owner prioritizes comparing friends over personal tracking. Android opens on Compare after the update overview. Welcome, Find, Health privacy wording and overview reflect that priority. Compare combines matching summaries across the loaded friend list with animated bars, aligned values, day coverage, stale and unavailable states. Compact layouts use two menus. Challenges is a header action. The empty board supports first requests, the inbox and a collapsed sample. Select recipients individually and confirm once. Manage sharing removes per friend. No automatic sharing, new permissions or server changes. See docs/FRIEND_COMPARISON.md for limits and the live test plan.
+
+Live multi-account end-to-end sharing, real imports, email delivery, TalkBack, hardware keyboard, provider Cardio Load and Recovery, background sync, competitive XP verification, remaining social and seasonal work and production signing are pending. Existing friend list limit is 100. Summary calls use four concurrent requests at most. Partial writes are possible. No publication in this checkpoint.
+
+Gradle assembleDebug test lint and screenshot generation passed in 2m33s. 71 tests including five FriendBoard cases passed. Zero lint errors, 14 warnings. Verified APK v2 signature, installed with adb install -r on A001T, confirmed code 25 and 861 ms cold launch. Opened the update overview and verified Compare, Challenges, Send friend request, View requests and sample fold in the empty state. No social writes or health reads. Three-account delivery remains untested. No backend changes or SQL tests in this checkpoint.
+
+## Previous checkpoint 0.22.1
+
+## 0.22.1-navigation-preview (24) and 0.22.0 (23) — 2026-12-13
+
+Read docs/NAVIGATION_REVIEW.md for the task rubric, screenshots reviewed, live route evidence and limitations. 0.22.0 restores main destinations on tab selection and retains personal tab order. Compare replaces Compete and Settings replaces Profile. Find provides 14 action shortcuts with partial and legacy search. Health divides Import, Saved and Access. Friends divides My friends, Groups and Requests. Compare divides Stats and Challenges. Account holds verified XP. Demos and drafts are isolated. The overview lists the detailed wording and icon changes. 0.22.1 replaces sign-in chips with an adaptive selector and fixes password clearing when the active mode is tapped again.
+
+Still pending are external email delivery and sign-in testing, two-account sharing, real provider imports, hardware keyboard, full theme contrast and TalkBack checks, background sync, server verification of competitive XP, provider cardio load and recovery if available, remaining social and seasonal work and production signing. Private saved XP is local. No schema or permission changes. No publication in this checkpoint.
+
+0.21.0 on A001T opened FRIENDS under Compete and stayed there after a second tap. Updated with adb install -r to 0.22.0, verified code 23 and launched in 954 ms. Used filtered UI labels to check Find to Friend requests, Settings to Health permissions, Health root, Friends, Compare to Challenges to Group challenges, switching through Settings back to Compare, repeating Compare inside Group challenges, and Home. No credentials, permissions or live sharing used. Existing tab order survived.
+
+Both debug builds ran test, lint and Compose screenshot generation. Final 66 tests passed including six task search tests. Lint reported zero errors and 14 warnings across modules. APK v2 signature verified. No backend tests rerun. Signed-out and first-run layouts inspected through fixtures. Updated to 0.22.1 with adb install -r. Verified code 24, 841 ms cold launch and the new overview on A001T.
+
+## Previous checkpoint 0.21.0
+
+## 0.21.0-daily-preview (22) — 2026-12-13
+
+The four-phase audit is in docs/PRODUCT_AUDIT.md. First launch offers Health, Friends or browsing with expandable release notes on the same screen. Existing installations see the dedicated overview. Home shows an empty state before any saved XP, a readable photo edge, selectable dates and a direct Health route. The current week scrolls to its newest date. Private totals remain independent of server rewards.
+
+Health imports prioritize steps and sleep. With other permissions, an explicit option adds category counts. The count-only path remains available when neither XP category is allowed. Owners can cancel during reads, preview a receipt, see new and repeated dates separately and save qualifying dates. Confirmation now precedes disconnect. Email gets syntax feedback and Next/Done handling. Cup navigation opens Rooms. Compare distinguishes sign-in, missing friends and unmatched periods, refreshes on entry and lists existing shares with confirmation before removal. Small widths and large type get additional navigation space. No database, permission or scoring changes.
+
+Open work includes live two-account and provider tests, hardware keyboard and TalkBack checks, external email delivery, full remote verification of competitive XP, background sync, native cardio load and recovery access if available, full social and seasonal features and production signing. Supabase leaked password protection was last reported disabled. No change to that setting.
+
+Final debug build, tests, lint and screenshot generation passed in 3m26s. 60 JVM tests passed including four receipt cases. Lint reported zero errors and 14 warnings. APK v2 signature verified. Installed preserving data on A001T. Package manager confirmed 0.21.0-daily-preview (22) and Android reported a 1123 ms cold launch and foreground activity. The filtered accessibility dump did not return expected control labels. First-run interaction, TalkBack, real imports and two-phone flows remain unverified. No database changes or SQL rerun.
+
+## Previous checkpoint 0.20.0
+
 ## 0.20.0-compare-preview (21) — 2026-12-13
 
 Compete now compares one accepted friend at a time. Select Day (yesterday), Week (seven days) or Month (30 days), all ending yesterday in local time. Read a private preview and confirm before sharing a specific metric and time window. The other friend shares independently. The glass-style panel uses a layered photograph, gradient and animated bars, with a reduced motion option. It compares only matching dates and spans. Swipe the metric row for XP. Refresh manually. Remove all your summaries for that friend with Stop sharing.

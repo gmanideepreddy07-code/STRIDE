@@ -1,5 +1,13 @@
 # Privacy and data flow — draft, not deployment approval
 
+## Current behavior in 0.31.1
+
+Google authenticates a STRIDE account through Supabase. Android Health Connect permissions are separate. The phone stores the signed-in session and personal XP locally. The social service stores profiles, accepted relationships, friend requests, challenges, group content and shared summaries. Local imports do not publish results by themselves.
+
+Compare offers manual recipients or an account-specific Auto-share switch. When enabled, opening an actual measurement, changing its date range or refreshing it can send the result to every currently accepted friend, including future friends. Enabling the switch on a loaded chart can send that chart immediately. Each recipient can see the metric, value, period, end date and sample count. No raw sensor history is sent by this feature. Turning the switch off prevents future automatic sends. Use Manage sharing to remove existing summaries per friend. A sign-out does not revoke device-level Health Connect access.
+
+## Earlier implementation notes
+
 This M0 preview uses fictional profiles and fixed sample health values. It stores demo quest IDs, a cheer preference, onboarding state and a theme choice in the application's private storage. Reset clears those values. Android backup is disabled. No internet permission or cloud transmission is present.
 
 Production design: account information and explicitly shared social content may enter Supabase. Raw health histories stay private locally by default with Keystore-backed encryption. Do not log health values or tokens. Establish consent, export, deletion, retention and permission-revocation flows before collecting real data.
@@ -42,3 +50,11 @@ Compete now compares one accepted friend at a time. Select Day (yesterday), Week
 Sleep minutes, exercise session minutes and resting heart rate use daily Health Connect aggregates. Missing days are excluded. Native provider Cardio Load and Recovery scores are unavailable, so exercise and resting HR are labeled separately. Only XP has a leader. Saved private XP counts 50 once per eligible local date imported and saved via Health, with no volume bonus. No automatic background award. Totals are self-reported and do not change verified XP. On-device sign-in, health reads and two-friend acceptance still need owner testing.
 
 Supabase migration 20261213105419 applied. Public compare_friend delegates to a guarded function with private tables and no direct client writes. Each friendship has at most one summary per sender, metric and span. The value, observed day count, end date and span persist until replaced, removed or friendship deletion. Revoking Android permissions, resetting private XP or clearing a local snapshot does not erase a shared summary. No automatic sharing or raw session uploads. All 70 pgTAP checks passed with rollback. The advisor flagged disabled leaked-password protection. No setting changes made.
+
+## 0.21.0 — 2026-12-13
+
+Quick imports read the permitted steps and sleep categories. Other authorized record counts are optional for this path. When only other categories are authorized, the count action scans permitted categories. Removing local XP or disconnecting leaves existing shared summaries intact. Compete now lists your shared summary values per friend before removal.
+
+## 0.23.0 · 2026-12-13
+
+Compare loads summaries explicitly shared across individual friendships. You can select more than one recipient. Each gets a separate copy of your chosen summary and coverage. Remove your shared summaries separately for each friend. No automatic publishing.

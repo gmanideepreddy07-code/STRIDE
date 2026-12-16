@@ -1,5 +1,7 @@
 package app.stride
 
+import app.stride.domain.FriendBoard
+import app.stride.domain.SharedAverage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.*
@@ -19,6 +21,10 @@ class OnlineFailure(val status: Int,val feedback:String?=null): Exception()
 
 /** Uses only the project's publishable key. Only the rotating refresh credential is persisted, encrypted on device. */
 class OnlineAccount: ViewModel() {
+    var invitationAfterLogin:String?=null
+    var invitation by mutableStateOf<String?>(null)
+    var lastBoardRead by mutableStateOf<java.time.LocalTime?>(null)
+        private set
     var session by mutableStateOf<OnlineSession?>(null); private set
     var profile by mutableStateOf<OnlineProfile?>(null); private set
     var friends by mutableStateOf<List<String>>(emptyList()); private set
@@ -78,7 +84,7 @@ class OnlineAccount: ViewModel() {
     fun createRoom(title:String,people:List<String>)=run {
         circle("create",body=title.trim(),people=people)
         refreshRooms()
-        message="Room created. Friends can join from Account & friends."
+        message="Group created. Invitees can join in Friends → Groups."
     }
     fun roomAction(op:String,id:String)=run {
         circle(op,id)
@@ -109,8 +115,45 @@ class OnlineAccount: ViewModel() {
     var scores by mutableStateOf<Map<String,Pair<Int,Int>>>(emptyMap()); private set
     var rewards by mutableStateOf<List<Pair<String,Int>>>(emptyList()); private set
     var retryRestore by mutableStateOf(false); private set
+    private var googleStore:SessionStore?=null
+    fun googleLogin(context:android.content.Context) = run(false) {
+        if(session!=null) return@run
+        if(!JSONObject(call("/auth/v1/settings","GET")).getJSONObject("external").optBoolean("google")) {
+            message="Google sign-in is awaiting setup. Use email for now."
+            return@run
+        }
+        val verifier=GoogleFlow.verifier()
+        requireNotNull(googleStore).save(System.currentTimeMillis().toString()+"|"+verifier)
+        val url=android.net.Uri.parse(BuildConfig.SUPABASE_URL+"/auth/v1/authorize").buildUpon()
+            .appendQueryParameter("provider","google")
+            .appendQueryParameter("redirect_to",GoogleFlow.redirect)
+            .appendQueryParameter("code_challenge",GoogleFlow.challenge(verifier))
+            .appendQueryParameter("code_challenge_method","s256").build()
+        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,url))
+    }
+    private suspend fun finishGoogle(uri:android.net.Uri) {
+        if(session!=null || uri.scheme!="app.stride.demo" || uri.host!="login" || uri.path!="/google") return
+        val store=googleStore ?: return
+        val saved=store.read() ?: return
+        val code=uri.getQueryParameter("code")
+        if(code.isNullOrBlank() || !GoogleFlow.fresh(saved,System.currentTimeMillis())) {
+            message="Google sign-in was cancelled or expired. Try again."
+            return
+        }
+        val body=JSONObject().put("auth_code",code).put("code_verifier",saved.substringAfter('|'))
+        accept(JSONObject(call("/auth/v1/token?grant_type=pkce","POST",body)))
+        store.clear()
+        refreshData()
+    }
+    fun googleReturn(uri:android.net.Uri) {
+        viewModelScope.launch {
+            while(busy) delay(50)
+            run(false) { finishGoogle(uri) }
+        }
+    }
     fun attach(context:android.content.Context) {
         if(vault!=null || !configured) return
+        googleStore=SessionStore(context,true)
         vault=SessionStore(context)
         restore()
     }
@@ -126,6 +169,7 @@ class OnlineAccount: ViewModel() {
         vault?.save(data.getString("refresh_token"))
         renewAt=System.currentTimeMillis()+((data.optLong("expires_in",3600)-120).coerceAtLeast(0)*1000)
         session=next
+        invitationAfterLogin?.let { invitation=it;invitationAfterLogin=null }
         retryRestore=false
     }
     private suspend fun renew(refresh:String) {
@@ -161,21 +205,83 @@ class OnlineAccount: ViewModel() {
     }
 
     private fun run(renewFirst:Boolean=true,action:suspend () -> Unit) { launchAction(renewFirst,action) }
-    var comparisonPeer by mutableStateOf<String?>(null);private set
-    var comparisons by mutableStateOf<List<SharedAverage>>(emptyList());private set
-    fun compare(peer:String,op:String="list",sample:SharedAverage?=null) = run {
-        comparisonPeer=null
-        comparisons=emptyList()
+    var summaries by mutableStateOf<Map<String,List<SharedAverage>>>(emptyMap())
+        private set
+    var unavailable by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    private suspend fun fetchSummary(peer:String,op:String,sample:SharedAverage?):List<SharedAverage> {
         val args=JSONObject().put("op",op).put("peer",peer).put("metric_key",sample?.metric ?: JSONObject.NULL)
             .put("days_count",sample?.days ?: JSONObject.NULL).put("last_day",sample?.date ?: JSONObject.NULL)
             .put("val",sample?.value ?: JSONObject.NULL).put("n",sample?.samples ?: JSONObject.NULL)
         val rows=JSONArray(call("/rest/v1/rpc/compare_friend","POST",args,session?.token ?: throw OnlineFailure(401)))
-        comparisons=List(rows.length()) { i ->
+        return List(rows.length()) { i ->
             val r=rows.getJSONObject(i)
             SharedAverage(r.getString("metric"),r.getInt("days"),r.getString("date"),r.getInt("value"),r.getInt("samples"),r.getBoolean("self"))
         }
-        comparisonPeer=peer
-        message=when(op) { "share" -> "Shared with this friend."; "remove" -> "Your shared summaries were removed.";else -> null }
+    }
+
+    fun loadBoard() = updateBoard(friends,"list",null)
+    fun shareBoard(ids:List<String>,sample:SharedAverage) = updateBoard(ids,"share",sample)
+    fun removeShares(id:String) = updateBoard(listOf(id),"remove",null)
+
+    private fun updateBoard(ids:List<String>,op:String,sample:SharedAverage?) = run { exchange(ids,op,sample) }
+
+    fun sendSelected(owner:String, peers:List<String>, values:List<SharedAverage>, stillAllowed:()->Boolean) = launchAction {
+        var confirmed=0
+        var attempted=0
+        for(value in values) {
+            if(session?.userId!=owner || !stillAllowed()) break
+            val recipients=app.stride.domain.AutoShare.targets(value,FriendBoard.recipients(peers,friends),summaries)
+            if(recipients.isEmpty()) continue
+            attempted+=recipients.size
+            confirmed+=exchange(recipients,"share",value)
+        }
+        message=when {
+            attempted==0 -> "No new results to share."
+            confirmed<attempted -> "Confirmed $confirmed of $attempted shares. Refresh to check the others."
+            else -> "Shared $confirmed new results."
+        }
+    }
+    private suspend fun exchange(ids:List<String>,op:String,sample:SharedAverage?):Int {
+        val targets=FriendBoard.recipients(ids,friends)
+        if(op=="list") {
+            lastBoardRead=null
+            summaries=emptyMap()
+            unavailable=emptySet()
+        }
+        var success=0
+        // Limit concurrent requests to the existing friendship-scoped endpoint.
+        for(batch in targets.chunked(4)) {
+            val results=coroutineScope {
+                batch.map { id -> async {
+                    try { id to fetchSummary(id,op,sample) }
+                    catch(e:CancellationException) { throw e }
+                    catch(e:OnlineFailure) { if(e.status==401) throw e else id to null }
+                    catch(_:Exception) { id to null }
+                } }.awaitAll()
+            }
+            for((id,rows) in results) {
+                if(rows==null) {
+                    unavailable=unavailable+id
+                    if(op=="list") summaries=summaries-id
+                } else {
+                    success++
+                    unavailable=unavailable-id
+                    summaries=summaries+(id to rows)
+                }
+            }
+        }
+        if(op=="list") lastBoardRead=if(success==targets.size) java.time.LocalTime.now() else null
+        message=when {
+            success<targets.size && op=="share" -> "Confirmed $success of ${targets.size} shares. Refresh to check the others."
+            success<targets.size && op=="remove" -> "Removal unconfirmed. Refresh and check sharing."
+            success<targets.size -> "Some friends could not be loaded. Try Refresh."
+            op=="share" -> "Shared with $success "+if(success==1) "friend." else "friends."
+            op=="remove" -> "Removed your summaries for this friend."
+            else -> null
+        }
+        return success
     }
     fun signIn(email: String,password: String) = run {
         val data=JSONObject(call("/auth/v1/token?grant_type=password","POST",JSONObject().put("email",email.trim()).put("password",password)))
@@ -201,7 +307,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { session=null;comparisonPeer=null;comparisons=emptyList();closeRoom();closeCups();rooms=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();closeRoom();closeCups();rooms=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     fun saveProfile(username: String,name: String,discoverable: Boolean) = run {
         val user=session ?: return@run
@@ -216,7 +322,7 @@ class OnlineAccount: ViewModel() {
     }
     fun sendRequest(username: String) = run {
         rpc("send_friend_request",JSONObject().put("target_username",username.trim().lowercase(java.util.Locale.ROOT)))
-        refreshData();message="Friend request sent. Your friend chooses whether to accept."
+        refreshData();message="Request sent. Your friend can reply in Friends → Requests."
     }
     fun resolve(id: String,decision: String) = run {
         rpc("resolve_friend_request",JSONObject().put("request_id",id).put("decision",decision))
@@ -238,7 +344,7 @@ class OnlineAccount: ViewModel() {
             return@run
         }
         refreshData()
-        message=if(action=="invite") "Invitation saved. Your friend can respond in Account & friends." else "Challenge updated."
+        message=if(action=="invite") "Invitation sent. Your friend can reply in Compare → Challenges → 1-on-1 challenges." else "Challenge updated."
     }
     fun syncParticipation(context:android.content.Context,event:FriendDuel) =
         syncDays(context,event.since,event.category,event.id,null)
@@ -246,7 +352,7 @@ class OnlineAccount: ViewModel() {
         syncDays(context,requireNotNull(cup.start),cup.category,cup.id,room)
     private fun syncDays(context:android.content.Context,start:java.time.Instant,category:String,eventId:String,room:String?) = launchAction {
         if(androidx.health.connect.client.HealthConnectClient.getSdkStatus(context)!=androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE) {
-            message="Health Connect is unavailable. Check Health connections."
+            message="Health Connect is unavailable. Open Health → Access."
             return@launchAction
         }
         val provider=androidx.health.connect.client.HealthConnectClient.getOrCreate(context.applicationContext)
@@ -260,7 +366,7 @@ class OnlineAccount: ViewModel() {
         val windows=app.stride.domain.DuelWindows.available(start,now)
         var matched=0
         for((index,window) in windows.withIndex()) {
-            if(metric !in source.grantedMetrics()) { message="Allow this category in Health connections first.";return@launchAction }
+            if(metric !in source.grantedMetrics()) { message="Allow this category in Health → Access first.";return@launchAction }
             val value=source.aggregate(metric,window.first,window.second)
             if(value==null || value<=0) continue
             if(metric !in source.grantedMetrics()) { message="Read permission changed. Sync stopped.";return@launchAction }
@@ -273,15 +379,37 @@ class OnlineAccount: ViewModel() {
         message="Matched $matched participation days. Repeated imports count once."
     }
     private suspend fun rpc(name: String,data: JSONObject) { call("/rest/v1/rpc/$name","POST",data,session?.token ?: throw OnlineFailure(401)) }
+    private suspend fun ensureProfile(user: OnlineSession): JSONObject {
+        suspend fun read() = JSONArray(call("/rest/v1/profiles?id=eq.${user.userId}&select=id,username,display_name,discoverable,share_xp","GET",token=user.token)).optJSONObject(0)
+        return ProfileSetup.ensure(
+            read = { read() },
+            create = { handle, label ->
+                val body=JSONObject().put("id",user.userId).put("username",handle)
+                    .put("display_name",label).put("discoverable",false)
+                call("/rest/v1/profiles","POST",body,user.token)
+                body
+            }
+        )
+    }
+
+    fun allowRequests(enabled:Boolean) = run {
+        val user=session ?: return@run
+        val current=profile ?: return@run
+        call("/rest/v1/profiles?id=eq.${user.userId}","PATCH",JSONObject().put("discoverable",enabled),user.token)
+        profile=current.copy(discoverable=enabled)
+    }
+
     private suspend fun refreshData() {
         val user=session ?: return
-        val profiles=JSONArray(call("/rest/v1/profiles?id=eq.${user.userId}&select=id,username,display_name,discoverable,share_xp","GET",token=user.token))
-        profile=if(profiles.length()==0) null else profiles.getJSONObject(0).let { OnlineProfile(it.getString("id"),it.getString("username"),it.getString("display_name"),it.getBoolean("discoverable")) }
-        shareXp=profiles.optJSONObject(0)?.optBoolean("share_xp")==true
+        val row=ensureProfile(user)
+        profile=OnlineProfile(row.getString("id"),row.getString("username"),row.getString("display_name"),row.getBoolean("discoverable"))
+        shareXp=row.optBoolean("share_xp",false)
         val incoming=JSONArray(call("/rest/v1/friend_requests?status=eq.pending&select=id,sender_id,receiver_id,status&order=created_at.desc&limit=100","GET",token=user.token))
         requests=List(incoming.length()) { incoming.getJSONObject(it).let { row -> OnlineRequest(row.getString("id"),row.getString("sender_id"),row.getString("receiver_id"),row.getString("status")) } }
         val connected=JSONArray(call("/rest/v1/friendships?select=user_a_id,user_b_id&limit=100","GET",token=user.token))
         friends=List(connected.length()) { connected.getJSONObject(it).let { row -> if(row.getString("user_a_id")==user.userId) row.getString("user_b_id") else row.getString("user_a_id") } }
+        summaries=summaries.filterKeys { it in friends }
+        unavailable=unavailable.intersect(friends.toSet())
         val visible=JSONArray(call("/rest/v1/profiles?select=id,username,display_name&limit=300","GET",token=user.token))
         memberLabels=(0 until visible.length()).associate { index -> visible.getJSONObject(index).let { it.getString("id") to "${it.getString("display_name")} · @${it.getString("username")}" } }
         val events=JSONArray(call("/rest/v1/friend_duels?select=id,host_id,guest_id,category,status,created_at,accepted_at&order=created_at.desc&limit=100","GET",token=user.token))

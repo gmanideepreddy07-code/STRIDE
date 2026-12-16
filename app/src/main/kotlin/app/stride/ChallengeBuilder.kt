@@ -2,9 +2,7 @@ package app.stride
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,7 +69,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
     if(review) {
         ChallengeDraftReview(draft)
         if(saveConfirmed && draft==persisted) Text("Saved on this phone. No invitations sent.",color=MaterialTheme.colorScheme.primary)
-        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick={review=false;saveConfirmed=false},enabled=!model.storageBusy) { Text("Edit details") }
             Button(onClick={submitted=draft;saveConfirmed=false;model.saveChallengeDraft(draft)},enabled=!model.storageBusy && errors.isEmpty() && draft!=persisted) { Text(if(model.storageBusy) "Saving…" else if(draft==persisted) "Saved" else "Save draft") }
         }
@@ -79,16 +77,16 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
         OutlinedTextField(title,{if(it.length<=60) title=it},label={Text("Challenge name")},supportingText={Text("${title.length}/60")},modifier=Modifier.fillMaxWidth(),enabled=!model.storageBusy)
         OutlinedTextField(description,{if(it.length<=500) description=it},label={Text("Description")},supportingText={Text("${description.length}/500")},modifier=Modifier.fillMaxWidth(),minLines=2,maxLines=5,enabled=!model.storageBusy)
         Text("Format",style=MaterialTheme.typography.titleMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             DraftFormat.entries.forEach { choice -> FilterChip(selected=format==choice,onClick={formatName=choice.name},enabled=!model.storageBusy,label={Text(choice.label)}) }
         }
         Text(format.explanation,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Category",style=MaterialTheme.typography.titleMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Pillar.entries.forEach { choice -> FilterChip(selected=pillarName==choice.name,onClick={pillarName=choice.name},enabled=!model.storageBusy,label={Text(choice.name)}) }
         }
         Text("Banner",style=MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("Orbit","Horizon","Pulse").forEach { choice -> FilterChip(selected=banner==choice,onClick={banner=choice},enabled=!model.storageBusy,label={Text(choice)}) }
         }
         OutlinedTextField(participantsText,{if(it.length<=650) participantsText=it},label={Text("Participant names · one per line")},supportingText={Text("Solo: 1 · Duel: 2 · Teams: 2–20 · Seasonal/custom: 1–20. Names must be unique.")},modifier=Modifier.fillMaxWidth(),minLines=3,maxLines=7,enabled=!model.storageBusy)
@@ -98,7 +96,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
             names.distinct().forEach { name ->
                 Column {
                     Text(name)
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected=name in team,onClick={teamText=(team+name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team A")})
                         FilterChip(selected=name !in team,onClick={teamText=(team-name).joinToString("\n")},enabled=!model.storageBusy,label={Text("Team B")})
                     }
@@ -108,7 +106,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
         OutlinedTextField(start,{if(it.length<=10) start=it},label={Text("Start date · YYYY-MM-DD")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!model.storageBusy)
         OutlinedTextField(end,{if(it.length<=10) end=it},label={Text("End date · YYYY-MM-DD")},supportingText={Text("1–90 days, including both dates. Planning dates do not schedule a live event.")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=!model.storageBusy)
         Text("Proposed daily cap: $cap points per person",style=MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick={cap--},enabled=cap>1 && !model.storageBusy) { Text("Lower cap") }
             OutlinedButton(onClick={cap++},enabled=cap<10 && !model.storageBusy) { Text("Raise cap") }
         }

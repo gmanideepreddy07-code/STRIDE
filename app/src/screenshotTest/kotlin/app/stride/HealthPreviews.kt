@@ -13,9 +13,9 @@ import app.stride.domain.*
 import com.android.tools.screenshot.PreviewTest
 import java.time.*
 
-@Composable private fun HistoryFixture() {
-    val history=HealthHistory((0..6).map { i -> HealthDay(LocalDate.of(2026,12,2).plusDays(i.toLong()),mapOf(HealthMetric.Steps to if(i==3) null else (4000L+i*350),HealthMetric.SleepMinutes to if(i==4) null else 450L)) },HealthMetric.entries.toSet(),Instant.parse("2026-12-08T12:00:00Z"),ZoneId.of("Asia/Kolkata"))
-    StrideDesign(StrideTheme.Midnight) {
+@Composable private fun HistoryFixture(theme:StrideTheme=StrideTheme.Midnight) {
+    val history=HealthHistory((0..6).map { i -> HealthDay(LocalDate.of(2026,12,2).plusDays(i.toLong()),mapOf(HealthMetric.Steps to listOf(4210L,5805L,9450L,null,6100L,10346L,7850L)[i],HealthMetric.SleepMinutes to listOf(406L,480L,370L,511L,null,396L,462L)[i])) },HealthMetric.entries.toSet(),Instant.parse("2026-12-08T12:00:00Z"),ZoneId.of("Asia/Kolkata"))
+    StrideDesign(theme) {
         Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
             Text("SYNTHETIC PREVIEW FIXTURE",style=MaterialTheme.typography.labelSmall)
             androidx.compose.runtime.CompositionLocalProvider(LocalReducedMotion provides true) { HealthHistoryContent(history) }
@@ -34,3 +34,5 @@ import java.time.*
         } }
     }
 }
+
+@PreviewTest @Preview(widthDp=400,heightDp=1190) @Composable fun HealthApple() { HistoryFixture(StrideTheme.Apple) }

@@ -1,0 +1,58 @@
+package app.stride.domain
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class FriendBoardTest {
+    @Test fun duplicateNamesUseUniqueHandlesAcrossPages() {
+        assertEquals(listOf("You","@sam1","Maya","@me2","@sam2"),FriendBoard.displayNames(
+            listOf("You","Sam · @sam1","Maya · @maya","You · @me2","SAM · @sam2")))
+    }
+    @Test fun inviteValidation() {
+        assertEquals("amy_2",FriendBoard.inviteId("stride://app/invite/Amy_2"))
+        assertEquals("amy_2",FriendBoard.inviteId("@Amy_2"))
+        assertEquals("amy_2",FriendBoard.inviteId("https://gmanideepreddy07-code.github.io/STRIDE-updates/#invite=amy_2"))
+        listOf("a","a/b","x".repeat(25),"amy?send=1","https://example.org").forEach { assertNull(FriendBoard.inviteId(it)) }
+    }
+    @Test fun earnedDaysOnly() {
+        val end=java.time.LocalDate.of(2026,12,13)
+        val xp=PersonalXp(setOf(end.minusDays(6),end.minusDays(7),end.plusDays(1)))
+        assertNull(FriendBoard.xpSummary(xp,1,end))
+        assertEquals(SharedAverage("xp",7,end.toString(),50,1),FriendBoard.xpSummary(xp,7,end))
+        assertEquals(100,FriendBoard.xpSummary(xp,30,end)?.value)
+    }
+    @Test fun tiedRecap() {
+        assertEquals("Tied for #2 of 3 · 50 XP · 50 behind first",FriendBoard.recap(listOf(50,null,100,50)))
+        assertFalse(FriendBoard.recap(listOf(null,50)).contains("#"))
+        assertFalse(FriendBoard.recap(listOf(50,null)).contains("#"))
+    }
+    @Test fun sharedFirstAndMissing() {
+        assertEquals(listOf(3,1,null,1,4),FriendBoard.xpPlaces(listOf(50,100,null,100,0)))
+    }
+    @Test fun noScoresNoWinner() {
+        assertEquals(listOf<Int?>(null,null),FriendBoard.xpPlaces(listOf(null,null)))
+    }
+    private val row=SharedAverage("sleep",7,"2026-12-12",450,6,false)
+    private fun match(data:Map<String,List<SharedAverage>>) =
+        FriendBoard.matching(listOf("a","b","c"),data,"sleep",7,row.date)
+
+    @Test fun showsEveryoneWithoutRanking() {
+        val got=match(mapOf("a" to listOf(row),"b" to listOf(row.copy(value=510))))
+        assertEquals(listOf(450,510,null),got.values.map { it?.value })
+    }
+    @Test fun excludesOwnAndOtherWindows() {
+        val got=match(mapOf("a" to listOf(row.copy(self=true),row.copy(date="2026-12-11")),
+            "b" to listOf(row.copy(days=30),row.copy(metric="pulse"))))
+        assertTrue(got.values.all { it==null })
+    }
+    @Test fun unlinkedPeersDisappear() {
+        assertFalse(match(mapOf("other" to listOf(row))).containsKey("other"))
+    }
+    @Test fun zeroIsAReading() {
+        assertEquals(0,match(mapOf("a" to listOf(row.copy(value=0))))["a"]?.value)
+    }
+    @Test fun recipientsAreExplicitAndStillConnected() {
+        assertEquals(listOf("b"),FriendBoard.recipients(listOf("b","b","old"),listOf("a","b")))
+        assertTrue(FriendBoard.recipients(emptyList(),listOf("a")).isEmpty())
+    }
+}

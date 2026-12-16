@@ -1,4 +1,20 @@
+## 0.34.0-github (37) | 14 December 2026
+
+Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.34.0-37. GitHub Actions 49299060570 succeeded. Both public asset hashes matched the signed local files and the updated privacy notice is live. Owner uses STRIDE-legacy.apk. ADB found no connected phone. Last confirmed installed build 35.
+
+Compare highlights new results by period using account-specific keyed fingerprints on this phone. Opening an update follows the existing sharing choices. Rolling seven-day milestones count combined saved days without bonus XP. Named bars show exact values, partial coverage and absence. Friend IDs distinguish duplicate names across pages. Compact shortcuts replace empty charts. Compare uses one toolbar. Home now wraps all seven days and large text wraps activity, challenge and collection controls. Fixed missing Android package info handling and the lifecycle-dependent blank sign-in preview. Added four native previews including a mixed group and double text. In-app What's New and public notes updated. See ../STRIDE-0.34.0-overview.html.
+
+96 JVM checks and nine chat-storage tests passed. Rendered 48 Compose previews including all five tabs and seven themes. Inspected contact sheets and rechecked fixes. Baselines refreshed, not a device interaction pass. An initial combined lint run hit an Android tooling error. Serial release builds and lint passed, zero errors, 30 warnings, two hints. Both APKs passed signing and identity checks. Pending live phone installation, TalkBack, two-way friend testing, Google Health verification and live imports, server-verified daily XP and longitudinal group history.
+
 # Testing report — 2026-12-09
+
+0.29.0 · Debug assembly, release bundle, unit tests, lint and host screenshot generation succeeded. 78 tests passed, zero lint errors and 25 warnings. APK signature verified. Inspected all seven comparison palettes and Apple Profile. No live social writes or health reads.
+
+0.28.0 · 78 tests passed. Debug and release bundle build succeeded. Lint had zero errors and 25 warnings. A001T installed and confirmed 0.28.0, cold launch 866 ms. No live data or OAuth sign-in tested.
+
+0.27.0 · Debug assembly, release bundle, unit tests, lint and screenshot generation completed. 78 JVM tests passed, including a PKCE challenge vector and expiration handling. No lint errors, 25 warnings. APK v2 signature verified. Installed over existing A001T app and confirmed version 29 and 1066 ms cold launch. No private data read, new permissions granted or login attempts. Live Google settings reported disabled.
+
+0.24.0 · 73 JVM tests passed including tied places and missing XP. Lint had 19 warnings and no errors. APK v2 verified. A001T confirmed code 26, overview and three-tab Compare landing page. No real health reads or sharing tests.
 
 PASS: assembleDebug test lint :app:updateDebugScreenshotTest -PstrideScreenshots=true. Final build completed in 1m 19s. Package app.stride.demo, version 0.2.0-m1-preview, versionCode 3, minimum API 29, target 37.
 
@@ -124,3 +140,17 @@ Build, test, lint and host screenshot generation succeeded in 3m08s. 50 JVM test
 ## 0.20.0 — 2026-12-13
 
 Build, JVM tests, lint and screenshot generation passed in 2m48s. 56 JVM tests passed, 0 lint errors and 14 warnings. 70 pgTAP tests passed with rollback. Signature verified. Installed preserving data on A001T, Android confirmed 0.20.0-compare-preview (21) and cold launch OK in 950 ms. 0.19 was built but superseded before installation. No live sign-in or two-phone sharing test.
+
+## 0.21.0 validation — 2026-12-13
+
+Final debug build, tests, lint and screenshot generation passed in 3m26s. 60 JVM tests passed including four receipt cases. Lint reported zero errors and 14 warnings. APK v2 signature verified. Installed preserving data on A001T. Package manager confirmed 0.21.0-daily-preview (22) and Android reported a 1123 ms cold launch and foreground activity. The filtered accessibility dump did not return expected control labels. First-run interaction, TalkBack, real imports and two-phone flows remain unverified. No database changes or SQL rerun.
+
+## Navigation preview 0.22.0 and 0.22.1
+
+0.21.0 on A001T opened FRIENDS under Compete and stayed there after a second tap. Updated with adb install -r to 0.22.0, verified code 23 and launched in 954 ms. Used filtered UI labels to check Find to Friend requests, Settings to Health permissions, Health root, Friends, Compare to Challenges to Group challenges, switching through Settings back to Compare, repeating Compare inside Group challenges, and Home. No credentials, permissions or live sharing used. Existing tab order survived.
+
+Both debug builds ran test, lint and Compose screenshot generation. Final 66 tests passed including six task search tests. Lint reported zero errors and 14 warnings across modules. APK v2 signature verified. No backend tests rerun. Signed-out and first-run layouts inspected through fixtures. Updated to 0.22.1 with adb install -r. Verified code 24, 841 ms cold launch and the new overview on A001T.
+
+## 0.23.0 · 2026-12-13
+
+Gradle assembleDebug test lint and screenshot generation passed in 2m33s. 71 tests including five FriendBoard cases passed. Zero lint errors, 14 warnings. Verified APK v2 signature, installed with adb install -r on A001T, confirmed code 25 and 861 ms cold launch. Opened the update overview and verified Compare, Challenges, Send friend request, View requests and sample fold in the empty state. No social writes or health reads. Three-account delivery remains untested. No backend changes or SQL tests in this checkpoint.

@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 
 /** One explicitly saved snapshot, outside Room and Android backup. No raw records or logging. */
 class PrivateHealthStore(context: Context) {
+    private val consent=context.applicationContext.getSharedPreferences("compare_access",Context.MODE_PRIVATE)
     private val file = AtomicFile(File(context.applicationContext.noBackupFilesDir, "private-health-v1.bin"))
     private val xpFile=AtomicFile(File(context.applicationContext.noBackupFilesDir,"personal-xp-v1.bin"))
     private val xpAlias="stride.personal.xp.v1"
@@ -82,13 +83,17 @@ class PrivateHealthStore(context: Context) {
             try { output.write(bytes); xpFile.finishWrite(output) }
             catch(e:Exception) { xpFile.failWrite(output);throw e }
         }
+        if(next!=previous) revision.intValue++
         next
     } }
 
     suspend fun clearProgress() = withContext(Dispatchers.IO) { synchronized(lock) {
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(xpAlias)
+        consent.edit().clear().commit()
         xpFile.delete()
+        revision.intValue++
+        Unit
     } }
 
-    companion object { private val lock = Any() }
+    companion object { private val lock = Any(); internal val revision=androidx.compose.runtime.mutableIntStateOf(0) }
 }

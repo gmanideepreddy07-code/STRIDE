@@ -1,0 +1,35 @@
+package app.stride.domain
+
+import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
+
+class DailyBriefTest {
+    private val end=LocalDate.of(2027,1,2)
+    private val history=(0L..9L).map { end.minusDays(it) to it*10L }
+    private fun row(n:Int)=SharedAverage("steps",7,end.toString(),n,7)
+    @Test fun priorSevenExcludeSelectedAndOlderDays() {
+        assertEquals(DayContrast(end,0,40,7),DailyBrief.day(history.reversed(),end))
+    }
+    @Test fun skipsPartialAndMissing() {
+        assertNull(DailyBrief.day(history,end,end))
+        assertNull(DailyBrief.day(history.drop(1),end))
+        assertNull(DailyBrief.day(history.take(3),end))
+    }
+    @Test fun countsRealZeroAndDistinctDates() {
+        val few=history.take(4)+history[1]
+        assertEquals(DayContrast(end,0,20,3),DailyBrief.day(few,end))
+    }
+    @Test fun completeFriendsAcrossPagesOnly() {
+        assertEquals(FriendContrast(5L,2),DailyBrief.friends(listOf(row(10),row(0),null,row(9).copy(samples=2),
+            row(9).copy(date="2027-01-01"),row(10),row(99).copy(metric="sleep"))))
+    }
+    @Test fun noComparisonForPartialOrAbsentOwner() {
+        assertNull(DailyBrief.friends(listOf(row(1).copy(samples=1),row(2))))
+        assertNull(DailyBrief.friends(listOf(null,row(2))))
+        assertNull(DailyBrief.friends(listOf(row(2),null)))
+    }
+    @Test fun noXpBaseline() {
+        assertNull(DailyBrief.friends(listOf(row(1),row(2)).map { it.copy(metric="xp") }))
+    }
+}

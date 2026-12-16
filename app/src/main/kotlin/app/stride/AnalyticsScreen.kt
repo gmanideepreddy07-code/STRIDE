@@ -4,11 +4,9 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,7 +38,7 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
     Text("YOUR PRIVATE PICTURE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("Find your rhythm.",style=MaterialTheme.typography.headlineLarge)
     Text("A week in moments, not a score to chase.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Pillar.entries.forEach { item -> FilterChip(colors=chipColors,selected=pillar==item,onClick={pillar=item},label={Text(item.name)}) }
     }
     AnimatedContent(targetState=pillar,transitionSpec={ (fadeIn(tween(if(reduced) 0 else 240)) togetherWith fadeOut(tween(if(reduced) 0 else 120))).using(null) },label="wellness pillar") { current ->
@@ -68,7 +66,7 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
     }
 }
 @Composable private fun ActivityPlot(day: Int,sampleSteps: List<Int>) {
-    val accent=if(MaterialTheme.colorScheme.background==StrideTheme.Light.background) Color(0xFF426B13) else ActivityColor
+    val accent=MaterialTheme.colorScheme.primary
     val reveal=revealProgress("activity")
     val track=MaterialTheme.colorScheme.onSurface.copy(alpha=.1f)
     val formatted=String.format(Locale.US,"%,d",sampleSteps[day])
@@ -104,7 +102,7 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
     val total=sampleSleep[day]
     val rem=total/4; val deep=total/5;val light=total-rem-deep
     val segments=listOf(45,rem,light,deep)
-    val colors=listOf(Color(0xFFFFBD70),Color(0xFF75C9FF),Color(0xFFB9A0FF),Color(0xFF7562C9))
+    val colors=app.stride.design.LocalStrideTheme.current.series
     val labels=listOf("Awake","REM","Light","Deep")
     val reveal=revealProgress("sleep-$day")
     val track=MaterialTheme.colorScheme.onSurface.copy(alpha=.08f)

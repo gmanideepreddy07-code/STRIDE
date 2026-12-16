@@ -1,9 +1,7 @@
 package app.stride
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,16 +60,16 @@ import kotlin.math.*
     var tab by rememberSaveable { mutableStateOf("Achievements") }
     var category by rememberSaveable { mutableStateOf("All") }
     var previewFrame by rememberSaveable { mutableStateOf(model.profileFrame) }
-    TextButton(onClick=back) { Text("← Back to profile") }
+    TextButton(onClick=back) { Text("← Demos & drafts") }
     Text("YOUR COLLECTION",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("A story worth keeping.",style=MaterialTheme.typography.headlineLarge)
-    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         listOf("Achievements","Inventory").forEach { name -> FilterChip(selected=tab==name,onClick={tab=name},label={Text(name)}) }
     }
     if(tab=="Achievements") {
         Text("0 unlocked · ${CollectionsCatalog.achievements.size} preview designs",style=MaterialTheme.typography.titleLarge)
         Text("These are proposed achievements, not earned rewards. Unlock criteria and server verification are still being built. Browsing awards no XP.")
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             listOf("All","Activity","Sleep","Recovery","Social").forEach { name -> FilterChip(selected=category==name,onClick={category=name},label={Text(name)}) }
         }
         CollectionsCatalog.achievements.forEachIndexed { index,badge ->
@@ -98,7 +96,7 @@ import kotlin.math.*
                     Text(frame.description)
                     Text(if(frame.starter) "Free starter" else "Locked · future seasonal reward",style=MaterialTheme.typography.bodySmall)
                     if(frame.starter) {
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick={previewFrame=frame.id}) { Text("Preview") }
                             OutlinedButton(onClick={model.equipFrame(frame.id);previewFrame=frame.id},enabled=model.profileFrame!=frame.id) { Text(if(model.profileFrame==frame.id) "Equipped" else "Equip") }
                         }

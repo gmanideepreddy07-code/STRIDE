@@ -15,12 +15,12 @@ import app.stride.domain.ReleaseNotes
     var expandedCode by rememberSaveable { mutableStateOf<Int?>(null) }
     val notes=ReleaseNotes.history.filter { it.code<=BuildConfig.VERSION_CODE }
     val current=notes.first()
-    Text("WHAT'S NEW",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+    Text("What’s new",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
     PhotoHeader(current.title.uppercase(),track=false,tall=true)
     Text("STRIDE ${current.version}",style=MaterialTheme.typography.titleMedium)
-    Text("Open Compete and choose a friend. Preview a summary before deciding whether to share it.")
-    Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(automatic) "Open STRIDE   →" else "Back to profile") }
-    Fold("All changes in "+current.version) { ReleaseChanges(current) }
+    Text(current.changes.first())
+    Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(automatic) "Open STRIDE   →" else "Back to Profile") }
+    ReleaseChanges(current,skipFirst=true)
     Fold("Earlier updates") {
     notes.drop(1).forEach { note ->
         Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surface) {
@@ -36,10 +36,11 @@ import app.stride.domain.ReleaseNotes
     }
 }
 
-@Composable private fun ReleaseChanges(note: ReleaseNote) {
+@Composable internal fun ReleaseChanges(note: ReleaseNote,skipFirst:Boolean=false) {
     note.changes.forEachIndexed { index,change ->
+        if(skipFirst && index==0) return@forEachIndexed
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("${index+1}.",color=MaterialTheme.colorScheme.primary)
+            Text(if(skipFirst) "•" else "${index+1}.",color=MaterialTheme.colorScheme.primary)
             Text(change,modifier=Modifier.weight(1f))
         }
     }

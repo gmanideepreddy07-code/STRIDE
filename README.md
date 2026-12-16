@@ -2,11 +2,15 @@
 
 Move together. Grow together.
 
-**Android preview 0.20.0** · Kotlin, Jetpack Compose, Health Connect and Supabase.
+**Android preview 0.29.0** · Kotlin, Jetpack Compose, Health Connect and Supabase.
 
-Home shows saved private XP. Import steps or sleep in Health, then select Keep my private XP to retain qualifying dates. Friends includes sign-in, invitations, rooms and duels. Compete compares daily, seven-day or 30-day summaries shared with one friend. It also links to seven-day room cups. Sample content lives in Profile. Private XP stays separate from verified online scores.
+Open Profile → Themes and motion to preview the colors of each theme. Apple Glass is a new light theme. Afterglow, Volt, Lagoon, Ultraviolet and Citrus refresh the existing color choices. Nothing Mono keeps its original grayscale base. Saved theme selections survive the update.
 
-[Current status](PROJECT_STATUS.md) · [Full handoff](STRIDE_HANDOFF.txt) · [Backend](backend/README.md) · [Feature tracker](FEATURE_MATRIX.md)
+Home, Health, Friends, Compare and Profile are all available in the tab bar. The app opens on Compare. Select a period once for all 22 measurements. Tap a name beside the XP rings to focus the charts on that person. Open a card for details and to share your own result. Only XP is ranked.
+
+In Health, enable optional foreground sync to import allowed steps and sleep on reopening the app. [Google login setup](docs/GOOGLE_SETUP.md) requires provider configuration. Email remains available. Sharing requires confirmation. [Comparison details](docs/FRIEND_COMPARISON.md)
+
+[Comparison guide](docs/FRIEND_COMPARISON.md) · [Navigation review](docs/NAVIGATION_REVIEW.md) · [Product audit](docs/PRODUCT_AUDIT.md) · [Current status](PROJECT_STATUS.md) · [Full handoff](STRIDE_HANDOFF.txt) · [Backend](backend/README.md) · [Feature tracker](FEATURE_MATRIX.md)
 
 For online access, copy stride.properties.example to an untracked stride.properties file and supply the project URL and publishable key. Keep privileged keys out of the client. Confirm email in the browser, then return to Friends and sign in. The GitHub snapshot includes the CI workflow as a disabled example in docs/android.yml.example.
 
