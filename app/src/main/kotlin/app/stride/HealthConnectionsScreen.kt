@@ -47,7 +47,7 @@ private val sleepPermission=HealthPermission.getReadPermission(SleepSessionRecor
 @Composable fun HealthPrivacyText() {
     Text("Your health stays yours.",style=MaterialTheme.typography.headlineLarge)
     Text("STRIDE can request activity, sleep, wellness, vitals, body measurements, nutrition, and cycle/reproductive health data. Select all supported data or individual permissions; Android asks for consent. The offline demo works without access.")
-    Text("Health reads seven or thirty days when you import. The quick import reads allowed steps and sleep. You can also count records in other permitted categories. In Compare, you can share manually or enable automatic sharing with all accepted friends for the stats you open. Turning it off stops future shares. Shared summaries persist until replaced, removed or unfriended. The overview counts up to 10,000 source records per type and shows daily steps and sleep totals when allowed. Medical documents and exercise route maps are not included. Results clear from the screen when you leave or background the app. You can explicitly save one encrypted copy of daily steps and sleep totals on this phone for up to 30 days after import. Saving replaces the previous copy. Other record counts are not saved. Saved history is excluded from backup, separate from the demo database, and never uploaded or shared. Each imported date with positive steps or sleep earns 50 private XP once. If you enable progress saving, STRIDE keeps qualifying dates encrypted on this phone across imports until you reset private XP or disconnect. Revoking source access stops new reads. Delete private XP separately from saved totals. Permissions are checked before opening it; revoked access or expired copies are removed when this screen next checks them.")
+    Text("Today and Health read up to thirty days of allowed steps and sleep from this phone while you have them open. Compare also reads the stats you pin. Nothing is sent by reading. The quick import reads allowed steps and sleep. You can also count records in other permitted categories. In Compare, you can share manually or enable automatic sharing with all accepted friends for the stats you open. Turning it off stops future shares. Shared summaries persist until replaced, removed or unfriended. The overview counts up to 10,000 source records per type and shows daily steps and sleep totals when allowed. Medical documents and exercise route maps are not included. Results clear from the screen when you leave or background the app. You can explicitly save one encrypted copy of daily steps and sleep totals on this phone for up to 30 days after import. Saving replaces the previous copy. Other record counts are not saved. Saved history is excluded from backup, separate from the demo database, and never uploaded or shared. Each imported date with positive steps or sleep earns 50 private XP once. If you enable progress saving, STRIDE keeps qualifying dates encrypted on this phone across imports until you reset private XP or disconnect. Revoking source access stops new reads. Delete private XP separately from saved totals. Permissions are checked before opening it; revoked access or expired copies are removed when this screen next checks them.")
     Text("Separately, you can choose Sync participation for an accepted friend challenge, or opt into automatic sync while the duel screen is open. The server keeps the qualifying challenge day indexes and shares your points total with that friend. Removing the friendship clears shared challenges. Disconnect stops new reads but does not erase shared points.")
     Text("STRIDE does not write or delete Health Connect records. You can revoke access in Health Connect or use Disconnect here. Disconnecting deletes the saved private copy but does not delete source data or your offline demo. You can also delete the saved copy without disconnecting.")
     Text("Health Connect reads data on this phone from apps you allow. Use Google Health cloud above to import from your Google account separately.")
@@ -56,7 +56,7 @@ private val sleepPermission=HealthPermission.getReadPermission(SleepSessionRecor
 class HealthPrivacyActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { StrideDesign(StrideTheme.Midnight) {
+        setContent { StrideDesign(StrideTheme.Phone) {
             Surface { Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
                 HealthPrivacyText()
                 Button(onClick={finish()}) { Text("Back") }
@@ -96,6 +96,7 @@ class HealthPrivacyActivity: ComponentActivity() {
     var readJob by remember { mutableStateOf<Job?>(null) }
     suspend fun refresh() {
         if(preview) return
+        HealthGlance.clear()
         keepProgress=false
         progressError=false
         journey=null;summary=null;overview=null;showingSaved=false;hasSavedHistory=false
@@ -122,8 +123,8 @@ class HealthPrivacyActivity: ComponentActivity() {
         lifecycle.addObserver(observer);refreshSafely()
         onDispose { lifecycle.removeObserver(observer);readJob?.cancel() }
     }
-    if(showBack) TextButton(onClick=back) { Text("← Back") }
-    Text("Health",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    if(showBack) TextButton(onClick=back) { Text("Back") }
+    Text("Data and permissions",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
     var page by androidx.compose.runtime.saveable.rememberSaveable(initialPage,rootTap) { mutableIntStateOf(initialPage) }
     if(client!=null) SectionPicker(listOf("Import","Saved","Access"),page,!busy) { page=it }
     message?.let { Text(it,Modifier.semantics {liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary) }
@@ -136,7 +137,6 @@ class HealthPrivacyActivity: ComponentActivity() {
                 NavGlyph(1,true)
                 Text("Health Connect",style=MaterialTheme.typography.titleLarge)
             }
-            if(!canEarn) PulseArt()
             Text(when(availability) {
         HealthConnectClient.SDK_AVAILABLE -> if(canEarn) {
             val names=listOfNotNull(if(stepsPermission in granted) "Steps" else null,if(sleepPermission in granted) "Sleep" else null)

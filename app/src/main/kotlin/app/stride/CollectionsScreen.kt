@@ -60,7 +60,7 @@ import kotlin.math.*
     var tab by rememberSaveable { mutableStateOf("Achievements") }
     var category by rememberSaveable { mutableStateOf("All") }
     var previewFrame by rememberSaveable { mutableStateOf(model.profileFrame) }
-    TextButton(onClick=back) { Text("← Demos & drafts") }
+    TextButton(onClick=back) { Text("Demos & drafts") }
     Text("YOUR COLLECTION",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("A story worth keeping.",style=MaterialTheme.typography.headlineLarge)
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {

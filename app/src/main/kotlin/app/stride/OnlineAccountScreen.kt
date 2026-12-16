@@ -19,7 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-@Composable fun OnlineAccountScreen(model: OnlineAccount,showBack:Boolean=true,duels:Boolean=false,duelFriend:String?=null,openRooms:Boolean=false,tournaments:Boolean=false,requestsOnly:Boolean=false,rootTap:Int=0,back: () -> Unit) {
+@Composable fun OnlineAccountScreen(model: OnlineAccount,showBack:Boolean=true,duels:Boolean=false,duelFriend:String?=null,openRooms:Boolean=false,tournaments:Boolean=false,requestsOnly:Boolean=false,embedded:Boolean=false,rootTap:Int=0,back: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var username by remember(model.profile) { mutableStateOf(model.profile?.username ?: "") }
@@ -33,11 +33,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         onDispose { lifecycle.removeObserver(observer) }
     }
     SecureScreen()
-    if(showBack || openRooms || requestsOnly) TextButton(onClick=back) { Text("← Back") }
-    val heading=when { requestsOnly->"Friend requests";tournaments->"Group challenges"; openRooms->"Group chats";duels->"1-on-1 challenges";showBack->"Account";else->"Friends" }
-    Text(heading,style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    if(!embedded && (showBack || openRooms || requestsOnly)) TextButton(onClick=back) { Text("Back") }
+    val heading=when { requestsOnly->"Friend requests";tournaments->"Group challenges"; openRooms->"Group chats";duels->"1-on-1 challenges";showBack->"Account";else->"Your friends" }
+    if(!embedded) Text(heading,style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
 
-    if(model.session==null) PhotoHeader("MOVE TOGETHER",track=false)
     if(!model.configured) { Text("The backend is not configured in this build.");return }
     if(model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     model.message?.let { Text(it,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=MaterialTheme.colorScheme.primary) }
@@ -84,7 +83,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     } else {
         var section by androidx.compose.runtime.saveable.rememberSaveable(model.session?.userId,openRooms,rootTap) { mutableIntStateOf(if(requestsOnly) 2 else if(openRooms) 1 else 0) }
         if(model.profile!=null && !showBack && !openRooms && !requestsOnly) {
-            SectionPicker(listOf("My friends","Groups","Requests"),section) { section=it }
+            SectionPicker(listOf("My friends","Requests"),if(section==2) 1 else 0) { section=if(it==1) 2 else 0 }
         }
         @Composable fun EditProfile() {
         Text("Choose how friends see you",style=MaterialTheme.typography.titleMedium)
@@ -165,7 +164,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     Text("Seven-day challenge",style=MaterialTheme.typography.titleLarge)
     Text("Invite one friend. The week begins when they accept. Invitations expire in seven days. One invitation per friend every 24 hours. Sync is optional. Both friends can see participation totals. Raw readings stay private.")
     OutlinedButton(onClick=model::refresh,enabled=!model.busy) { Text("Refresh invitations") }
-    if(model.friends.isEmpty()) Text("Go to Friends → My friends to add someone.")
+    if(model.friends.isEmpty()) Text("Add a friend first, with the add friend button at the top of Friends.")
     else {
         Text("Choose a friend",style=MaterialTheme.typography.titleMedium)
         model.friends.forEach { id ->
@@ -254,9 +253,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     }
     Text(verdict,style=MaterialTheme.typography.titleLarge)
     listOf("You" to mine,"Friend" to theirs).forEach { (who,count) ->
-        Text("$who · $count / 7")
-        LinearProgressIndicator(progress={count/7f},modifier=Modifier.fillMaxWidth().height(9.dp),
-            color=if(who=="You") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+        Text("$who, $count of 7 days",style=MaterialTheme.typography.titleMedium)
+        SevenDays(count,app.stride.design.LocalStrideColors.current.let { if(who=="You") it.you else it.them })
     }
     Text("One point per synced 24-hour window. Extra activity or sleep adds no points. Unsynced days say nothing about your health. Device reports are unverified.",style=MaterialTheme.typography.bodySmall)
 }

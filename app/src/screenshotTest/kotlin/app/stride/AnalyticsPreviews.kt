@@ -12,7 +12,7 @@ import com.android.tools.screenshot.PreviewTest
 import app.stride.design.*
 import app.stride.domain.Pillar
 
-@Composable private fun ChartPreview(pillar: Pillar, theme: StrideTheme = StrideTheme.Midnight) {
+@Composable private fun ChartPreview(pillar: Pillar, theme: StrideTheme = StrideTheme.Dark) {
     StrideDesign(theme) {
         CompositionLocalProvider(LocalReducedMotion provides true) {
             Surface(color=MaterialTheme.colorScheme.background) {

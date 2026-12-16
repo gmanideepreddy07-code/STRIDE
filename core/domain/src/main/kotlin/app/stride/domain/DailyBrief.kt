@@ -9,6 +9,14 @@ data class FriendContrast(val difference:Long,val peers:Int)
 data class FriendMean(val value:Int,val peers:Int)
 
 object DailyBrief {
+    const val USUAL_DAYS=7
+    /** The middle half of the recorded days before [before]. Missing days are skipped and too few days give no range. */
+    fun usual(points:List<Pair<LocalDate,Long?>>,before:LocalDate):LongRange? {
+        val values=points.filter { it.first<before }.mapNotNull { it.second }.sorted()
+        if(values.size<USUAL_DAYS) return null
+        return values[values.size/4]..values[values.size*3/4]
+    }
+
     // Never substitute an older day when the requested day is missing.
     fun day(points:List<Pair<LocalDate,Long?>>,date:LocalDate,partial:LocalDate?=null):DayContrast? {
         if(partial!=null && date>=partial) return null

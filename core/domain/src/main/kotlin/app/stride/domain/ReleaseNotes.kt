@@ -11,6 +11,18 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(41,"0.38.0","At a glance",listOf(
+            "Three tabs replace five: Today, Friends and Health. STRIDE opens on Today. Your profile and Find anything are at the top of it.",
+            "Today opens with a running track. Everyone who shares saved days has a lane, with one mark per day saved in the last seven.",
+            "Save today in one tap. It reads the last seven days of allowed steps and sleep and saves the days that count on this phone.",
+            "Sleep and steps now show next to your usual range, the middle half of your recorded days over the last four weeks. It needs at least seven recorded days.",
+            "Every stat in Compare uses the same line. Orange is you, blue is who you compare with, grey dots are your other friends. Sleep stages are drawn as one night.",
+            "Health opens on your history. Drag across the chart to read any day, or open the list. Import, saved copy, access and deletion moved to Data and permissions.",
+            "Today, Health and Compare now read allowed steps and sleep while they are open. Nothing is sent by reading, and results clear when you leave the app.",
+            "Friends holds Compare, Challenges and Groups. Friend requests show as a number on the add friend button.",
+            "Light, Dark or Same as phone replace the seven themes. Light themes become Light and the others become Dark. The setting to reorder tabs is gone.",
+            "Removed the stock photos, glows and gradients. New Welcome page, clearer type, and flatter lists and buttons throughout. The yesterday line under pinned stats moved into each stat’s chart."
+        ),"Friends’ results are still device reported. Google Health verification remains pending. TalkBack and live two-phone testing are still to be done for this design."),
         ReleaseNote(40,"0.37.0","Yesterday at a glance",listOf(
             "Pin steps and sleep together on an empty pin list, or pin one result from its chart. Changing pins pauses pinned sharing.",
             "On 7 and 30 day boards, pinned health cards compare your yesterday with up to seven earlier days in that period. At least three earlier readings are needed.",

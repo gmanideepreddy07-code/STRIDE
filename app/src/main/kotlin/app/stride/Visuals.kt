@@ -38,10 +38,9 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
     LaunchedEffect(key, reduced) { if (!reduced) progress.animateTo(1f, tween(650, easing=FastOutSlowInEasing)) }
     return progress.value
 }
-@Composable fun NavGlyph(index: Int, selected: Boolean) {
-    val color = if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    val scale by animateFloatAsState(if(selected) 1f else .88f, tween(if(LocalReducedMotion.current) 0 else 220), label="navigation emphasis")
-    Canvas(Modifier.size(24.dp).graphicsLayer { scaleX=scale; scaleY=scale }) {
+@Composable fun NavGlyph(index: Int, selected: Boolean)=Glyph(index,if(selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+@Composable fun Glyph(index: Int, color: Color) {
+    Canvas(Modifier.size(24.dp)) {
         val w=size.width; val h=size.height; val stroke=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round,join=StrokeJoin.Round)
         when(index) {
             0 -> { val p=Path().apply { moveTo(w*.12f,h*.45f);lineTo(w*.5f,h*.12f);lineTo(w*.88f,h*.45f);lineTo(w*.88f,h*.88f);lineTo(w*.61f,h*.88f);lineTo(w*.61f,h*.62f);lineTo(w*.39f,h*.62f);lineTo(w*.39f,h*.88f);lineTo(w*.12f,h*.88f);close() };drawPath(p,color,style=stroke) }
@@ -75,6 +74,28 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
                 drawLine(color,Offset(.13f*w,.7f*h),Offset(.6f*w,.7f*h),2.dp.toPx(),StrokeCap.Round)
                 drawCircle(color,.1f*w,Offset(.84f*w,.3f*h))
                 drawCircle(color,.1f*w,Offset(.6f*w,.7f*h))
+            }
+            10 -> {
+                drawCircle(color,w*.28f,Offset(w*.43f,h*.43f),style=stroke)
+                drawLine(color,Offset(w*.65f,h*.65f),Offset(w*.87f,h*.87f),1.9.dp.toPx(),StrokeCap.Round)
+            }
+            13 -> {
+                drawCircle(color,w*.15f,Offset(w*.38f,h*.32f),style=stroke)
+                drawArc(color,180f,180f,false,Offset(w*.1f,h*.58f),Size(w*.56f,h*.56f),style=stroke)
+                drawLine(color,Offset(w*.8f,h*.24f),Offset(w*.8f,h*.54f),1.7.dp.toPx(),StrokeCap.Round)
+                drawLine(color,Offset(w*.65f,h*.39f),Offset(w*.95f,h*.39f),1.7.dp.toPx(),StrokeCap.Round)
+            }
+            11,12 -> {
+                val star=Path().apply {
+                    repeat(10) { n ->
+                        val r=w*(if(n%2==0) .42f else .19f)
+                        val turn=-kotlin.math.PI/2+n*kotlin.math.PI/5
+                        val at=Offset((w*.5f+r*kotlin.math.cos(turn)).toFloat(),(h*.53f+r*kotlin.math.sin(turn)).toFloat())
+                        if(n==0) moveTo(at.x,at.y) else lineTo(at.x,at.y)
+                    }
+                    close()
+                }
+                drawPath(star,color,style=if(index==12) Fill else stroke)
             }
         }
     }

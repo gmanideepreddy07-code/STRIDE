@@ -58,3 +58,7 @@ Quick imports read the permitted steps and sleep categories. Other authorized re
 ## 0.23.0 · 2026-12-13
 
 Compare loads summaries explicitly shared across individual friendships. You can select more than one recipient. Each gets a separate copy of your chosen summary and coverage. Remove your shared summaries separately for each friend. No automatic publishing.
+
+## 0.38.0 · 2026-12-16
+
+Today, Health and Compare read up to 30 days of allowed steps and sleep from Health Connect while they are open. Earlier versions read these only on import, for pinned stats or when a stat was opened. The readings stay in memory and are cleared when the app leaves the screen. Reading does not send, save or share anything. Screenshots are blocked while they are shown.

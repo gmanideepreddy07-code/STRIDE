@@ -102,7 +102,7 @@ private fun duration(minutes: Int) = "${minutes/60}h ${minutes%60}m"
     val total=sampleSleep[day]
     val rem=total/4; val deep=total/5;val light=total-rem-deep
     val segments=listOf(45,rem,light,deep)
-    val colors=app.stride.design.LocalStrideTheme.current.series
+    val colors=app.stride.design.LocalStrideColors.current.stages.reversed()
     val labels=listOf("Awake","REM","Light","Deep")
     val reveal=revealProgress("sleep-$day")
     val track=MaterialTheme.colorScheme.onSurface.copy(alpha=.08f)

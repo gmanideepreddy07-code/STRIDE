@@ -22,6 +22,8 @@ data class HealthHistory(
         val available=days.mapNotNull { it.values[metric] }
         return if(available.isEmpty()) null else available.fold(0L, Math::addExact)
     }
+    val today:LocalDate get()=readAt.atZone(zone).toLocalDate()
+    fun points(metric:HealthMetric)=days.sortedBy { it.date }.map { it.date to it.values[metric] }
     fun daysWithRecords(metric: HealthMetric)=days.count { it.values[metric]!=null }
 }
 

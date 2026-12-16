@@ -60,24 +60,11 @@ class DemoViewModel(application: Application) : AndroidViewModel(application), D
     }
     // Legacy click-based completion IDs become enrollments only; they never award XP.
     override var joined by mutableStateOf(preferences.getStringSet("completed", emptySet())!!.toSet()); private set
-    override var theme by mutableStateOf(StrideTheme.entries.firstOrNull { it.name == preferences.getString("theme", "") } ?: StrideTheme.Midnight); private set
+    override var theme by mutableStateOf(StrideTheme.restore(preferences.getString("theme",null))); private set
     override var welcomed by mutableStateOf(preferences.getBoolean("welcomed", false)); private set
     override var liked by mutableStateOf(preferences.getBoolean("liked", false)); private set
     override var reducedMotion by mutableStateOf(preferences.getBoolean("reducedMotion", false)); private set
     override fun changeReducedMotion(value: Boolean) { reducedMotion=value; preferences.edit { putBoolean("reducedMotion", value) } }
-    override var navigationOrder by mutableStateOf(readNavigationOrder()); private set
-    private fun readNavigationOrder(): List<Destination> {
-        val saved=preferences.getString("navigationOrder", "")!!.split(",")
-            .mapNotNull { route -> Destination.entries.firstOrNull { it.route==route } }.distinct()
-        return saved + Destination.entries.filter { it !in saved }
-    }
-    override fun moveDestination(destination: Destination, offset: Int) {
-        if (offset != -1 && offset != 1) return
-        val source=navigationOrder.indexOf(destination); val target=source+offset
-        if (source<0 || target !in navigationOrder.indices) return
-        navigationOrder=navigationOrder.toMutableList().apply { removeAt(source); add(target,destination) }
-        preferences.edit { putString("navigationOrder",navigationOrder.joinToString(",") { it.route }) }
-    }
     // No provider adapter is connected yet. Never simulate imported rewards.
     override val xp: Long get() = 0L
     override fun welcome() { welcomed=true; preferences.edit { putBoolean("welcomed", true) } }
@@ -91,6 +78,6 @@ class DemoViewModel(application: Application) : AndroidViewModel(application), D
     }
     override fun selectTheme(value: StrideTheme) { theme=value; preferences.edit { putString("theme", value.name) } }
     override fun like() { cheerPost("maya-park") }
-    override fun reset() { update { val fresh=repository.reset(); preferences.edit { clear() }; profileFrame="orbit"; reducedMotion=false; theme=StrideTheme.Midnight; welcomed=false; navigationOrder=Destination.entries.toList(); fresh } }
+    override fun reset() { update { val fresh=repository.reset(); preferences.edit { clear() }; profileFrame="orbit"; reducedMotion=false; theme=StrideTheme.Phone; welcomed=false; fresh } }
     init { retryStorage() }
 }

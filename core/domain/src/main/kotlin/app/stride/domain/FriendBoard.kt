@@ -36,6 +36,22 @@ object FriendBoard {
         return "${tie}#$place of $count · $mine XP" + if(gap>0) " · $gap behind first" else ""
     }
 
+    /** One sentence for the track. [names] and [scores] hold you first. Scores are XP, so 50 is one saved day. */
+    fun lead(names:List<String>,scores:List<Int?>):String {
+        fun days(xp:Int)=(xp/PersonalXp.DAILY.toInt()).let { if(it==1) "one day" else "$it days" }
+        val mine=scores.firstOrNull()
+        val top=scores.filterNotNull().maxOrNull() ?: return "Save a day to leave the start line"
+        val ahead=names.indices.filter { scores[it]==top }
+        if(mine==top) return when {
+            scores.count { it!=null }==1 -> "You saved "+days(top)+" of the last 7"
+            ahead.size>1 -> "You share the lead"
+            else -> "You’re in the lead"
+        }
+        val who=if(ahead.size>2) "${ahead.size} friends" else ahead.joinToString(" and ") { names[it] }
+        val verb=if(ahead.size==1) "leads" else "lead"
+        return if(mine==null) "$who $verb with "+days(top) else "$who $verb you by "+days(top-mine)
+    }
+
     // Competition ranking skips absent readings and shares places on ties.
     fun xpPlaces(values:List<Int?>):List<Int?> {
         val ranks=values.filterNotNull().sortedDescending()

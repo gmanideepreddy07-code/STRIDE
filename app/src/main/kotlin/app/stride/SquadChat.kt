@@ -23,7 +23,7 @@ import java.util.UUID
             draft="";replyId=null;submittedId=null;draftId=UUID.randomUUID().toString();saved=true
         }
     }
-    TextButton(onClick=back) { Text("← Back to squad") }
+    TextButton(onClick=back) { Text("Back to squad") }
     Text("THE WEEKEND COLLECTIVE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("Make room for\na little conversation.",style=MaterialTheme.typography.headlineLarge)
     Text("Local demo · Fictional members. Messages are saved on this phone only and are never delivered to anyone.",color=MaterialTheme.colorScheme.onSurfaceVariant)
