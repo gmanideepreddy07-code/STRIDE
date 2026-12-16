@@ -6,6 +6,14 @@ READ THIS FIRST
 
 16 December 2026 · Documentation only. Refreshed README for 0.37.0 with an app introduction, three synthetic previews, installation and comparison walkthrough, daily recaps, XP, Google account and sharing boundaries, known limitations and developer links. Checked relative links and images. No APK change.
 
+## Unreleased, branch feature/face-to-face | 16 December 2026
+
+Home and Compare use the Face to face layout. Home opens with friends, then you against your favourite (or first) friend, the shared milestone and your week. With no friends it shows one clear first step. Compare always has two sides: one friend, or everyone as your XP place and the average of friends with complete periods. Friends scroll sideways and keep one colour, replacing pages of three. XP standings are a list instead of rings. Refresh, Choose stats and Sharing sit under Options, with sharing status always visible. Challenge a friend directly from Compare.
+
+Home now fetches the same friend summaries as Compare, once per visit if not already loaded. It sends nothing. Your steps, sleep or other stats are read on Home only if pinned. Home does not mark new results as seen. Screenshot blocking now uses one shared holder, because overlapping screens could clear it for each other.
+
+No version bump or What's New entry: add both when this is released. Navigation was checked on an API 37 emulator against a local stand-in server with fictional friends. Not tested with live accounts, real Health Connect data, TalkBack or a physical phone.
+
 ## 0.37.0-github (40) | 15 December 2026
 
 Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.37.0-40. GitHub Actions 49537624007 succeeded. Both public digests matched local signed files. The owner chose the in-app updater later for A001T. No USB install for 40. Last confirmed phone version 38. Owner uses STRIDE-legacy.apk.

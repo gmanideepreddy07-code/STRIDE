@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
         route=="samples" || route=="appearance" || route?.startsWith("quest/")==true || route?.startsWith("challenge/")==true || route?.startsWith("settings/")==true || route?.startsWith("profile/")==true -> Destination.Profile
         route=="health/saved" -> Destination.Analytics
         route=="requests" || route=="groups" || route?.startsWith("squad/")==true -> Destination.Squads
-        route=="cupRooms" || route=="challengeDuels" -> Destination.Compete
+        route=="cupRooms" || route?.startsWith("challengeDuels")==true -> Destination.Compete
         else -> initialDestination
     }
     val tabs=model.navigationOrder
@@ -86,7 +86,9 @@ class MainActivity : ComponentActivity() {
         }
         scrollTop++
     }
+    var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
     fun navigate(target: Destination) {
+        compareWith=null
         if(route?.startsWith("challenge/")==true) {
             val leave: () -> Unit = { navController.popBackStack(); navigateNow(target) }
             draftGuard.request?.invoke(leave) ?: leave()
@@ -151,12 +153,14 @@ class MainActivity : ComponentActivity() {
                         Destination.entries.forEach { tab ->
                             composable(tab.route,deepLinks=listOf(navDeepLink { uriPattern="stride://app/${tab.route}" })) {
                                 CompositionLocalProvider(LocalFindTask provides { finding=true }) {
-                                PageContent(demo=false,cover=tab==Destination.Home,topSignal=scrollTop) {
+                                PageContent(demo=false,topSignal=scrollTop) {
                                     
                                     when(tab) {
                                         Destination.Home -> {
-                                            Dashboard(compare={ navigate(Destination.Compete) }) { navigate(Destination.Analytics) }
-
+                                            Dashboard(friends={ today ->
+                                                if(online!=null) HomeFriends(online,today,add={ navigate(Destination.Squads) }) { friend -> navigate(Destination.Compete);compareWith=friend }
+                                                else FirstFriend("Compare with friends") { navigate(Destination.Compete) }
+                                            }) { navigate(Destination.Analytics) }
                                         }
                                         Destination.Analytics -> {
                                             HealthConnectionsScreen(showBack=false,rootTap=scrollTop) { navigate(Destination.Home) }
@@ -169,12 +173,14 @@ class MainActivity : ComponentActivity() {
                                         }
                                         Destination.Compete -> {
                                             var section by rememberSaveable(scrollTop) { mutableIntStateOf(0) }
-                                            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                            if(section==1 || online==null) FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                                 Text(if(section==0) "Compare" else "Challenges",Modifier.padding(end=8.dp).semantics { heading() },style=MaterialTheme.typography.headlineLarge)
                                                 FilledTonalButton(onClick={section=1-section}) { Text(if(section==0) "Challenges" else "← Compare") }
                                             }
                                             if(section==0) {
-                                                if(online!=null) FriendComparison(online,health={navigate(Destination.Analytics)},requests={navController.navigate("requests")}) { navigate(Destination.Squads) }
+                                                if(online!=null) FriendComparison(online,health={navigate(Destination.Analytics)},requests={navController.navigate("requests")},open=compareWith,choose={compareWith=it},challenges={section=1},
+                                                    duel={ friend -> navController.navigate(if(friend.isEmpty()) "challengeDuels" else "challengeDuels?friend="+android.net.Uri.encode(friend)) },
+                                                    groups={navController.navigate("cupRooms")}) { navigate(Destination.Squads) }
                                                 else ComparisonPreview()
                                             } else {
                                                 PhotoHeader("7 DAYS",track=true)
@@ -203,8 +209,8 @@ class MainActivity : ComponentActivity() {
                         composable("cupRooms") { PageContent(demo=false) {
                             if(online!=null) OnlineAccountScreen(online,showBack=false,openRooms=true,tournaments=true) { navController.popBackStack() }
                         } }
-                        composable("challengeDuels") { PageContent(demo=false) {
-                            if(online!=null) OnlineAccountScreen(online,duels=true) { navController.popBackStack() }
+                        composable("challengeDuels?friend={friend}",arguments=listOf(androidx.navigation.navArgument("friend") { nullable=true })) { entry -> PageContent(demo=false) {
+                            if(online!=null) OnlineAccountScreen(online,duels=true,duelFriend=entry.arguments?.getString("friend")) { navController.popBackStack() }
                         } }
                         composable("samples") { PageContent {
                             TextButton(onClick={navController.popBackStack()}) { Text("← Back") }
@@ -261,15 +267,13 @@ class MainActivity : ComponentActivity() {
 }
 internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
-@Composable private fun PageContent(demo: Boolean = true, cover:Boolean=false, topSignal:Int=0, content: @Composable ColumnScope.() -> Unit) {
+@Composable private fun PageContent(demo: Boolean = true, topSignal:Int=0, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
         val pageScroll=rememberScrollState()
         LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
-        Column(Modifier.widthIn(max=720.dp).fillMaxWidth().fillMaxHeight().verticalScroll(pageScroll).padding(horizontal=if(cover) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            if(!cover) {
-                Spacer(Modifier.height(1.dp))
-                if(demo) Eyebrow("OFFLINE DEMO") else Wordmark()
-            }
+        Column(Modifier.widthIn(max=720.dp).fillMaxWidth().fillMaxHeight().verticalScroll(pageScroll).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            Spacer(Modifier.height(1.dp))
+            if(demo) Eyebrow("OFFLINE DEMO") else Wordmark()
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
             Spacer(Modifier.height(24.dp))
         }

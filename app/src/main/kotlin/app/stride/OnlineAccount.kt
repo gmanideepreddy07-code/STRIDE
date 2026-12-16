@@ -344,7 +344,7 @@ class OnlineAccount: ViewModel() {
             return@run
         }
         refreshData()
-        message=if(action=="invite") "Invitation sent. Your friend can reply in Compare → Challenges → 1-on-1 challenges." else "Challenge updated."
+        message=if(action=="invite") "Invitation sent. Your friend can reply in Compare → Everyone → 1-on-1 challenges." else "Challenge updated."
     }
     fun syncParticipation(context:android.content.Context,event:FriendDuel) =
         syncDays(context,event.since,event.category,event.id,null)
