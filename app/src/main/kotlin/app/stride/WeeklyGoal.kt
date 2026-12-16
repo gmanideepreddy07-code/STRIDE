@@ -16,7 +16,7 @@ import app.stride.domain.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@Composable internal fun WeeklyGoal(xp:PersonalXp,today:LocalDate) {
+@Composable internal fun WeeklyGoal(xp:PersonalXp,today:LocalDate,health:()->Unit={}) {
     val ctx=LocalContext.current
     val prefs=if(LocalInspectionMode.current) null else remember { ctx.getSharedPreferences("stride_week",0) }
     var goal by remember { mutableIntStateOf(prefs?.getInt("days",3)?.coerceIn(1,7) ?: 3) }
@@ -30,13 +30,12 @@ import java.time.format.DateTimeFormatter
     val total=weeks.sumOf { it.days }
     val complete=week.days>=goal
     val left=goal-week.days
-    val t=revealProgress(listOf(week,goal))
     Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),color=c.surface,
         border=BorderStroke(1.dp,c.primary.copy(.18f))) {
         Column(Modifier.background(Brush.linearGradient(listOf(c.primary.copy(.085f),c.surface))).padding(18.dp),
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(if(offset==0) "Weekly goal" else if(offset==1) "Last week" else "$offset weeks ago",
+                Text(if(offset==0) "Your week" else if(offset==1) "Last week" else "$offset weeks ago",
                     Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.titleLarge)
                 TextButton(onClick={editing=!editing}) { Text(if(editing) "Done" else "Set goal") }
             }
@@ -54,8 +53,18 @@ import java.time.format.DateTimeFormatter
             Text(week.monday.format(fmt)+" – "+week.monday.plusDays(6).format(fmt),color=c.onSurfaceVariant,style=MaterialTheme.typography.labelLarge)
             Text("${week.days} of $goal "+if(goal==1) "day" else "days",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,
                 modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-            LinearProgressIndicator(progress={ t*(week.days.toFloat()/goal).coerceAtMost(1f) },modifier=Modifier.fillMaxWidth().height(10.dp),
-                color=series[0],trackColor=c.onSurface.copy(.10f))
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                for(i in 0L..6L) {
+                    val date=week.monday.plusDays(i)
+                    val saved=date in week.logged
+                    Box(Modifier.weight(1f).heightIn(min=40.dp).background(if(saved) series[0] else c.onSurface.copy(.08f),RoundedCornerShape(12.dp))
+                        .border(2.dp,if(date==today) series[0] else androidx.compose.ui.graphics.Color.Transparent,RoundedCornerShape(12.dp))
+                        .clearAndSetSemantics { contentDescription=date.format(DateTimeFormatter.ofPattern("EEEE"))+(if(date==today) ", today" else "")+if(saved) ", saved" else ", not saved" },
+                        contentAlignment=Alignment.Center) {
+                        Text(date.format(DateTimeFormatter.ofPattern("EEEEE")),style=MaterialTheme.typography.labelLarge,color=if(saved) c.onPrimary else c.onSurface)
+                    }
+                }
+            }
             Text(when {
                 week.days==0 && offset!=0 -> "No saved dates for this week"
                 complete -> "Goal reached · ${week.points} XP saved"
@@ -63,8 +72,8 @@ import java.time.format.DateTimeFormatter
                 today in week.logged -> "Today is saved · $left more "+(if(left==1) "day" else "days")+" to go"
                 else -> "Import steps or sleep in Health, then save XP to count today."
             },style=MaterialTheme.typography.bodyMedium)
-            HorizontalDivider(color=c.outlineVariant)
-            Text("Six weeks · $total saved days",style=MaterialTheme.typography.titleMedium)
+            if(offset==0 && today !in week.logged) FilledTonalButton(onClick=health,modifier=Modifier.heightIn(min=48.dp)) { Text("Import") }
+            Fold("Six weeks · $total saved days","six weeks") {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 weeks.indices.reversed().forEach { i ->
                     val w=weeks[i]
@@ -87,6 +96,7 @@ import java.time.format.DateTimeFormatter
                 }
             }
             Text("Oldest to newest · Tap a week for its recap",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            }
         }
     }
 }

@@ -92,17 +92,7 @@ class HealthPrivacyActivity: ComponentActivity() {
     var deleteCopy by remember { mutableStateOf(false) }
     var disconnect by remember { mutableStateOf(false) }
     var receipt by remember { mutableStateOf<ImportReceipt?>(null) }
-    val activity=remember(context) {
-        generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
-            .filterIsInstance<android.app.Activity>().firstOrNull()
-    }
-    DisposableEffect(summary!=null || overview!=null) {
-        val window=activity?.window
-        val secure=android.view.WindowManager.LayoutParams.FLAG_SECURE
-        val alreadySecure=(window?.attributes?.flags ?: 0) and secure != 0
-        if(summary!=null || overview!=null) window?.addFlags(secure)
-        onDispose { if(!alreadySecure) window?.clearFlags(secure) }
-    }
+    if(summary!=null || overview!=null) SecureScreen()
     var readJob by remember { mutableStateOf<Job?>(null) }
     suspend fun refresh() {
         if(preview) return

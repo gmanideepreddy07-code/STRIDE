@@ -76,7 +76,7 @@ import androidx.compose.ui.semantics.*
     }
 }
 
-@Composable fun Wordmark(onPhoto:Boolean=false) {
+@Composable fun Wordmark() {
     val accent=MaterialTheme.colorScheme.primary
     Row(Modifier.fillMaxWidth().padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
         Canvas(Modifier.size(26.dp,21.dp)) {
@@ -89,9 +89,9 @@ import androidx.compose.ui.semantics.*
         LocalFindTask.current?.let { find ->
             Spacer(Modifier.weight(1f))
             TextButton(onClick=find,modifier=Modifier.heightIn(min=48.dp).semantics { contentDescription="Find a task" },
-                colors=ButtonDefaults.textButtonColors(containerColor=if(onPhoto) Color.Black.copy(.68f) else MaterialTheme.colorScheme.surface),
+                colors=ButtonDefaults.textButtonColors(containerColor=MaterialTheme.colorScheme.surface),
                 contentPadding=PaddingValues(horizontal=15.dp)) {
-                val ink=if(onPhoto) Color.White else MaterialTheme.colorScheme.onSurface
+                val ink=MaterialTheme.colorScheme.onSurface
                 Canvas(Modifier.size(17.dp)) {
                     drawCircle(ink,size.width*.32f,Offset(size.width*.4f,size.height*.4f),style=Stroke(1.8.dp.toPx()))
                     drawLine(ink,Offset(size.width*.64f,size.height*.64f),Offset(size.width*.94f,size.height*.94f),1.9.dp.toPx(),StrokeCap.Round)
@@ -127,7 +127,7 @@ import androidx.compose.ui.semantics.*
     }
 }
 
-@Composable fun Dashboard(previewProgress:PersonalXp?=null,compare:()->Unit={},health:()->Unit) {
+@Composable fun Dashboard(previewProgress:PersonalXp?=null,friends:@Composable (LocalDate)->Unit={},health:()->Unit) {
     val context=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -160,33 +160,16 @@ import androidx.compose.ui.semantics.*
     val next=Progression.threshold(visible.level+1)
     val start=Progression.threshold(visible.level)
     val progress=revealProgress(visible.total)
-    val compact=androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height < with(androidx.compose.ui.platform.LocalDensity.current){760.dp.toPx()}
-    Box(Modifier.fillMaxWidth().background(Color.Black)) {
-        SportPhoto(false,Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(.76f),.22f to Color.Black.copy(.28f),.46f to Color.Transparent,.68f to Color.Black.copy(.70f),1f to Color.Black.copy(.95f))))
-        Column(Modifier.fillMaxWidth().padding(horizontal=22.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top=16.dp),verticalAlignment=Alignment.CenterVertically) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) { Box(Modifier.weight(1f)) { Wordmark(onPhoto=true) } }
-            }
-            Spacer(Modifier.height(if(compact) 40.dp else 66.dp))
-            Column(Modifier.padding(bottom=20.dp)) {
-                Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMM")),style=MaterialTheme.typography.titleSmall,color=Color.White)
-                CoverTitle("Your week",size=32)
-            }
-        }
-    }
-    Column(Modifier.fillMaxWidth().padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        Button(onClick=compare,modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),shape=RoundedCornerShape(18.dp)) {
-            Text("Compare with friends",Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-            Text("→",Modifier.clearAndSetSemantics {},fontSize=22.sp)
-        }
-        Surface(shape=RoundedCornerShape(20.dp),color=palette.surface) {
-            ActionTile(1,"Steps and sleep","View your history or import data",health)
-        }
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMM")),style=MaterialTheme.typography.titleSmall,color=palette.onSurfaceVariant)
+        friends(date)
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(value==null && !preview) Text("Checking saved days…")
         else {
-            WeeklyGoal(visible,date)
+            WeeklyGoal(visible,date,health)
+            Surface(shape=RoundedCornerShape(20.dp),color=palette.surface) {
+                ActionTile(1,"Steps and sleep","View your history or import data",health)
+            }
             Fold("Saved days and XP") {
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     if(value!=null) LinearProgressIndicator(progress={progress*(visible.total-start)/(next-start)},modifier=Modifier.fillMaxWidth().height(6.dp),trackColor=palette.onSurface.copy(.17f))

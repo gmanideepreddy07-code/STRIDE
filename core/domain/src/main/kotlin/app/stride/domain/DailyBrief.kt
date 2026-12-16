@@ -1,10 +1,12 @@
 package app.stride.domain
 
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 data class DayContrast(val date:LocalDate,val amount:Long,val baseline:Long,val days:Int)
 data class FriendContrast(val difference:Long,val peers:Int)
+data class FriendMean(val value:Int,val peers:Int)
 
 object DailyBrief {
     // Never substitute an older day when the requested day is missing.
@@ -24,5 +26,11 @@ object DailyBrief {
         val peers=rows.drop(1).filterNotNull().filter { WeeklyRhythm.gap(mine,it)!=null }
         if(peers.isEmpty()) return null
         return FriendContrast(mine.value.toLong()-peers.map { it.value }.average().roundToLong(),peers.size)
+    }
+
+    // Also available when the owner has no result. Rows already share a metric and period.
+    fun mean(rows:List<SharedAverage?>):FriendMean? {
+        val peers=rows.drop(1).filterNotNull().filter { it.metric!="xp" && it.days>0 && it.samples==it.days }
+        return if(peers.isEmpty()) null else FriendMean(peers.map { it.value }.average().roundToInt(),peers.size)
     }
 }

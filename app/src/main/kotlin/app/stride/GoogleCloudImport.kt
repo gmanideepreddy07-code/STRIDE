@@ -148,12 +148,7 @@ private suspend fun readCloud(token:String,allowed:Set<HealthMetric>):HealthHist
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    if(data!=null) DisposableEffect(activity) {
-        val flag=WindowManager.LayoutParams.FLAG_SECURE
-        val prior=activity.window.attributes.flags and flag!=0
-        activity.window.addFlags(flag)
-        onDispose { if(!prior) activity.window.clearFlags(flag) }
-    }
+    if(data!=null) SecureScreen()
     fun receive(result:AuthorizationResult) {
         val token=result.accessToken
         val allowed=choices[selected].filterTo(mutableSetOf()) { readScopes[it] in result.grantedScopes }

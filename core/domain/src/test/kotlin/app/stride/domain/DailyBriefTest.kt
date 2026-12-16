@@ -29,6 +29,15 @@ class DailyBriefTest {
         assertNull(DailyBrief.friends(listOf(null,row(2))))
         assertNull(DailyBrief.friends(listOf(row(2),null)))
     }
+    @Test fun friendMeanIgnoresOwnerAndIncompletePeriods() {
+        assertEquals(FriendMean(5,2),DailyBrief.mean(listOf(null,row(0),null,row(10),row(90).copy(samples=2))))
+        assertNull(DailyBrief.mean(listOf(row(1),row(2).copy(samples=1),null)))
+        assertNull(DailyBrief.mean(listOf(row(1),row(2).copy(metric="xp"))))
+    }
+    @Test fun friendMeanAgreesWithDifference() {
+        val rows=listOf(row(10),row(1),row(2))
+        assertEquals(10L-DailyBrief.mean(rows)!!.value,DailyBrief.friends(rows)!!.difference)
+    }
     @Test fun noXpBaseline() {
         assertNull(DailyBrief.friends(listOf(row(1),row(2)).map { it.copy(metric="xp") }))
     }

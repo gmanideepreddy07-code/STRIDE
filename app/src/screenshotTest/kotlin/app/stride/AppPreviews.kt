@@ -179,7 +179,7 @@ private class PreviewController(override val theme: StrideTheme, override val we
 @Composable fun CompareSignIn() {
     StrideDesign(StrideTheme.Apple) {
         Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-            FriendComparison(remember { OnlineAccount() },{},{},{})
+            FriendComparison(remember { OnlineAccount() },{},{}) {}
         } }
     }
 }
@@ -200,7 +200,7 @@ private class PreviewController(override val theme: StrideTheme, override val we
                     counts.mapIndexed { i,count -> count?.let { app.stride.domain.SharedAverage(code,7,"2026-12-13",it,if(i==1) 5 else 7,i==0) } }
                 }
                 AllStats(listOf("You","Sam · @sam1","Sam · @sam2","Taylor","Myra"),rows,7,
-                    featured=2,follow={},pinned=setOf("steps"),
+                    focus=2,favourite=2,follow={},pinned=setOf("steps"),
                     brief=mapOf("steps" to app.stride.domain.DayContrast(java.time.LocalDate.of(2026,12,13),8010,6273,6)),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared","Not shared") },
                     previous=100,changes=mapOf("sleep" to listOf("Sam · @sam1","Sam · @sam2"))) {}
             } }
@@ -215,6 +215,42 @@ private class PreviewController(override val theme: StrideTheme, override val we
         CompositionLocalProvider(LocalReducedMotion provides true) {
             Surface { Column(Modifier.fillMaxSize().padding(20.dp)) {
                 WeeklyGoal(app.stride.domain.PersonalXp((0..41).filter { it%3==1 || it%5==2 }.map { date.minusDays(it.toLong()) }.toSet()),date)
+            } }
+        }
+    }
+}
+
+@PreviewTest @Preview(widthDp=390,heightDp=1250) @Composable fun HomeWithFriends() { FriendsHome(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=1250) @Composable fun HomeWithFriendsDark() { FriendsHome(StrideTheme.Midnight) }
+@PreviewTest @Preview(widthDp=340,heightDp=1900,fontScale=2f) @Composable fun HomeWithFriendsLargeText() { FriendsHome(StrideTheme.Light) }
+
+@Composable private fun FriendsHome(theme:StrideTheme) {
+    fun row(code:String,vararg values:Int?)=values.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage(code,7,"2026-12-12",it,if(code=="xp") it/50 else 7,i==0) } }
+    StrideDesign(theme) {
+        CompositionLocalProvider(LocalReducedMotion provides true) {
+            Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                Text("Fictional group")
+                Dashboard(app.stride.domain.PersonalXp(setOf(1,3,8,9,11,12).map { java.time.LocalDate.of(2026,12,it) }.toSet()),friends={
+                    HomePeople(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),1,row("xp",200,300,200,150,null,50),
+                        listOf(8 to row("steps",8234,7575,8728,7245,null,null),0 to row("sleep",455,null,482,400,null,null)),
+                        listOf(emptyList(),listOf("Sleep"),listOf("Steps","XP"),emptyList(),emptyList(),emptyList()),
+                        List(6) { "Not shared" },{}) {}
+                }) {}
+            } }
+        }
+    }
+}
+
+@PreviewTest @Preview(widthDp=390,heightDp=1500) @Composable fun FriendsAverage() {
+    StrideDesign(StrideTheme.Light) {
+        CompositionLocalProvider(LocalReducedMotion provides true) {
+            Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text("Fictional test group",style=MaterialTheme.typography.headlineLarge)
+                val rows=metrics.map { (code,_) ->
+                    val counts=when(code) { "xp" -> listOf(250,300,250,150);"steps" -> listOf(8234,7575,8728,null);"sleep" -> listOf(null,418,482,400);"exercise" -> listOf(42,38,null,null);else -> List(4){null} }
+                    counts.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage(code,7,"2026-12-12",it,if(code=="exercise" && i==1) 4 else 7,i==0) } }
+                }
+                AllStats(listOf("You","Maya","Alex","Noah"),rows,7,follow={},pinned=setOf("xp"),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared") },previous=200) {}
             } }
         }
     }
