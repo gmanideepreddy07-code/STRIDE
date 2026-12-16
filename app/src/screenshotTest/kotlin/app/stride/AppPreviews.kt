@@ -206,16 +206,23 @@ private fun sampleHistory():app.stride.domain.HealthHistory {
         mapOf(app.stride.domain.HealthMetric.Steps to steps[i]?.toLong(),app.stride.domain.HealthMetric.SleepMinutes to sleep[i]?.toLong())) },
         app.stride.domain.HealthMetric.entries.toSet(),java.time.Instant.parse("2026-12-13T09:41:00Z"),java.time.ZoneId.of("UTC"))
 }
-@PreviewTest @Preview(widthDp=390,heightDp=1350) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
-@PreviewTest @Preview(widthDp=390,heightDp=1350) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
-@PreviewTest @Preview(widthDp=340,heightDp=2100,fontScale=2f) @Composable fun TodayLargeText() { TodayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=2250) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=2250) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=340,heightDp=5400,fontScale=2f) @Composable fun TodayLargeText() { TodayFixture(StrideTheme.Light) }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthLight() { HealthFixture(StrideTheme.Light,"sleep") }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthDark() { HealthFixture(StrideTheme.Dark,"steps") }
 @PreviewTest @Preview(widthDp=340,heightDp=1500,fontScale=2f) @Composable fun HealthLargeText() { HealthFixture(StrideTheme.Light,"steps") }
 
-@Composable private fun HealthFixture(theme:StrideTheme,code:String) {
+private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
+    mapOf("vo2" to 43L,"oxygen" to 97L,"pulse" to 58L,"hrv" to 46L,"calories" to 2410L,"sitting" to 612L,"skin" to 341L,"fat" to 221L).mapValues { (_,v) -> mapOf(day to v,day.minusDays(1) to v) }+
+        ("weight" to List(10) { day.minusDays(it*2L) to 71200L+it*150 }.toMap())+("swim" to emptyMap())
+}
+@PreviewTest
+@Preview(name="More stats",widthDp=1340,heightDp=1900)
+@Composable fun HealthMoreLandscape() { HealthFixture(StrideTheme.Dark,"weight",sampleMore()) }
+@Composable private fun HealthFixture(theme:StrideTheme,code:String,more:Map<String,Map<java.time.LocalDate,Long>> = emptyMap()) {
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
-        Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) { HealthHomeContent(sampleHistory(),Glance.Ready,code,{},{}) {} } }
+        Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) { HealthHomeContent(sampleHistory(),Glance.Ready,code,{},{},more) {} } }
     } }
 }
 @Composable private fun TodayFixture(theme:StrideTheme) {
@@ -224,7 +231,13 @@ private fun sampleHistory():app.stride.domain.HealthHistory {
             val scores=listOf(250,300,250,150,null,50)
             TodayContent(java.time.LocalDate.of(2026,12,13),app.stride.domain.PersonalXp(setOf(1,3,8,9,11,12).map { java.time.LocalDate.of(2026,12,it) }.toSet()),
                 Lanes(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),List(5) { "$it" },scores.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage("xp",7,"2026-12-12",it,it/50,i==0) } },
-                    List(6) { "Not shared" },1,listOf(News(1,0,"6h 58m"),News(2,8,"8,728 steps"))),sampleHistory(),Glance.Ready)
+                    List(6) { "Not shared" },1,listOf(News(1,0,"6h 58m"),News(2,8,"8,728 steps"))),sampleHistory(),Glance.Ready,faceoff={
+                    val day=java.time.LocalDate.of(2026,12,12)
+                    fun result(vararg rounds:Triple<String,Int,Int>)=app.stride.domain.FaceoffResult(day,rounds.map { app.stride.domain.Round(it.first,it.second,it.third) })
+                    FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
+                        Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
+                        Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
+                })
         } }
     } }
 }

@@ -3,7 +3,7 @@ package app.stride.domain
 data class TaskLink(val title:String,val place:String,val route:String,val icon:Int,val terms:String)
 object Tasks {
     val all=listOf(
-        TaskLink("Today and weekly goal","Today","home",0,"save track week xp level days"),
+        TaskLink("Today and weekly goal","Today","home",0,"save track week xp level days run badge milestone daily face-off play round win versus call guess predict tomorrow"),
         TaskLink("Sleep and steps history","Health","analytics",1,"chart days average usual range walking"),
         TaskLink("Import steps or sleep","Health, Data and permissions","health/data",1,"connect sync google fitbit xp records"),
         TaskLink("Add a friend","Friends","squads",2,"invite username people"),
@@ -15,7 +15,8 @@ object Tasks {
         TaskLink("Saved health history","Health, Data and permissions","health/saved",1,"open charts snapshot sleep steps totals"),
         TaskLink("Health permissions","Health, Data and permissions","settings/health",1,"privacy allow disconnect delete reset xp"),
         TaskLink("Account and sign-in","Profile","profile/account",4,"settings google login email profile username password sign out register"),
-        TaskLink("Themes and motion","Profile","appearance",6,"change theme color colour dark light mono accessibility animations"),
+        TaskLink("Daily reminder","Profile","profile",8,"notification alert remind"),
+        TaskLink("Theme and motion","Profile","appearance",6,"change theme color colour dark light mono accessibility animations"),
         TaskLink("What’s new","Profile","profile/updates",8,"version update recent release"),
         TaskLink("Demo and local drafts","Profile","samples",4,"sample quest builder studio offline")
     )

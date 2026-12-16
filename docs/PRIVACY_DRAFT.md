@@ -62,3 +62,7 @@ Compare loads summaries explicitly shared across individual friendships. You can
 ## 0.38.0 · 2026-12-16
 
 Today, Health and Compare read up to 30 days of allowed steps and sleep from Health Connect while they are open. Earlier versions read these only on import, for pinned stats or when a stat was opened. The readings stay in memory and are cleared when the app leaves the screen. Reading does not send, save or share anything. Screenshots are blocked while they are shown.
+
+## 0.39.0 daily play · 2026-12-16
+
+Tapping Play sends yesterday’s steps and sleep and the 30-day averages to all accepted friends, after a one-time explanation. Who won each day stays on this phone. Step calls and their results stay on this phone and are deleted with private XP. The optional reminder is local and holds no health values.

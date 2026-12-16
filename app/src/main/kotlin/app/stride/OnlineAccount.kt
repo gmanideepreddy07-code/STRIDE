@@ -221,6 +221,8 @@ class OnlineAccount: ViewModel() {
         }
     }
 
+    /** Friends, requests, challenges and shared results. Null when already loading or signed out. */
+    fun pull()=if(session==null) null else launchAction { refreshData();exchange(friends,"list",null) }
     fun loadBoard() = updateBoard(friends,"list",null)
     fun shareBoard(ids:List<String>,sample:SharedAverage) = updateBoard(ids,"share",sample)
     fun removeShares(id:String) = updateBoard(listOf(id),"remove",null)

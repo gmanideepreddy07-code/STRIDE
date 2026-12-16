@@ -97,7 +97,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
     val end=date.minusDays(1)
     val lanes=friendLanes(model,xp?.let { FriendBoard.xpSummary(it,WEEK,end) },end)
     TodayContent(date,if(preview) PersonalXp() else xp,lanes,glance.history,glance.state,failed,saving,note,find,profile,
-        compare={ person -> compare(lanes.ids.getOrElse((if(person==0) lanes.favourite else person)-1) { "" }) },health,data) {
+        compare={ person -> compare(lanes.ids.getOrElse((if(person==0) lanes.favourite else person)-1) { "" }) },health,data,save={
         scope.launch {
             saving=true;note=""
             try {
@@ -105,28 +105,32 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
                 if(next?.dates?.contains(date)!=true) note="No steps or sleep recorded yet today."
             } catch(e:CancellationException) { throw e }
             catch(_:SecurityException) { data() }
-            catch(_:Exception) { note="Couldn’t read Health Connect. Check it in Health, under Data and permissions." }
+            catch(_:Exception) { note="Couldn’t read your health data. Check it in Health, under Data and permissions." }
             finally { saving=false }
         }
-    }
+    },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null)
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={}) {
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null) {
     Track(lanes,find,profile,compare)
     Column(Modifier.widthIn(max=720.dp).padding(horizontal=20.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
         else WeeklyGoal(xp,date,saving,note,save)
+        if(faceoff!=null) { HorizontalDivider();faceoff() }
         HorizontalDivider()
-        if(history!=null) DayView(history,health)
+        if(history!=null) {
+            DayView(history,health)
+            if(HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) }
+        }
         else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("Steps and sleep",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
             when(state) {
-                Glance.Loading -> Text("Reading this phone’s records…",color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Glance.Loading -> Text("Reading your records…",color=MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> {
-                    Text(if(state==Glance.Failed) "Health Connect couldn’t be read." else "Connect Health Connect to see each day next to what’s usual for you. It stays on this phone.")
-                    FilledTonalButton(onClick=data) { Text(if(state==Glance.Failed) "Check Health Connect" else "Connect steps and sleep") }
+                    Text(if(state==Glance.Failed) "Your health data couldn’t be read." else "Connect Google Health or Health Connect to see each day next to what’s usual for you. It stays on this phone.")
+                    FilledTonalButton(onClick=data) { Text(if(state==Glance.Failed) "Check connections" else "Connect steps and sleep") }
                 }
             }
         }

@@ -1,12 +1,34 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 Prepared 2026-12-16 (Asia/Calcutta)
-Latest released application 0.37.0. 0.38.0 is built but unsigned and unreleased.
+Latest released application 0.38.0. 0.39.0 is in development, unsigned and unreleased.
 READ THIS FIRST
 # Project status
 
 16 December 2026 · Documentation only. Refreshed README for 0.37.0 with an app introduction, three synthetic previews, installation and comparison walkthrough, daily recaps, XP, Google account and sharing boundaries, known limitations and developer links. Checked relative links and images. No APK change.
 
-## 0.38.0-github (41) | 16 December 2026 | NOT RELEASED
+## 0.39.0-github (42) | 16 December 2026 | NOT RELEASED
+
+Google Health steps and sleep now feed Today, Health, Compare (steps and sleep only), Save today, XP and sync on open through readDays. GoogleHealth keeps 31 days in memory, refreshes after five minutes, clears when the app leaves the screen and stores only the connected choice. Google comes first; Health Connect fills missing days; never summed. Authorization is silent after consent. Connect card on Health and Data and permissions, with Refresh and Disconnect. The seven-day preview and its XP button are removed.
+
+Health Connect sleep and stages now belong to the wake day instead of being clipped at midnight. This also changes which 24-hour slot a night matches in friend challenges. Challenges and the manual Health Connect import do not use Google Health.
+
+Health access button: when every selected permission is already allowed, it opens Health Connect instead of doing nothing. If Android has stopped asking after repeated denials, the request can still return without a screen.
+
+Tablet pass on 0.38.0 (Galaxy Tab A7 Lite, portrait, dark, no friends) found six smaller problems, fixed here: Access ticks mirror granted permissions and labels align left; all FilterChips share chipColors; What's new Back is at the top; system Back closes an open demo sample first; the draft builder says Back; singular step and floor, and the Find label matches Theme and motion.
+
+Tested: 125 JVM tests, 0 failed. Lint 0 errors, 41 warnings. Landscape at 1340x800 was walked on the emulator (0.39.0) and the owner's tablet (0.38.0, three tabs) with no layout faults. Compose previews were refreshed for 17 intended changes. On an API 37 emulator, a synthetic 22:30 to 07:30 Health Connect night read 450 minutes the old way and 540 now. The connect card, Google sign-in launch and cancel, Access, What's new and demo Back were walked at tablet size.
+
+Google Health categories: GoogleStats.kt maps 23 API types to stat codes; names were checked against Google's public v4 discovery file on 2026-12-16. Health lists the latest value of each with a chart. Compare uses Google for the codes it already had; the new codes are Health-only because the server check on comparison metrics rejects them. The Google Cloud project should list the health_metrics_and_measurements.readonly scope. Nutrition is not requested because the discovery file lists no nutrition read scope. Not yet tested with a real Google account.
+
+Daily play (2026-12-16): DailyPlay.kt adds a daily face-off, step calls and a win record; WeeklyGoal shows week runs and badges; DailyReminder.kt is an opt-in local notification using AlarmManager. Face-offs reuse the existing comparison summaries (steps and sleep, 1 and 30 days), so the server is unchanged. Scores are worked out on each phone, give no XP and are not server verified. Only outcomes and calls are stored, in preferences.
+
+Pull-down refresh on Today, Friends and Health rereads Google Health, Health Connect and friend data. It keeps the old values on screen and reuses health reads under 15 seconds old. On Compare it follows the existing share-on-refresh choice.
+
+Checked on the emulator, signed out and without health data: reminder refused, allowed, delivered and rescheduled; pull-down refresh on all three tabs; no crash. Not checked: a real face-off between two accounts, a settled call on a device, refresh with real records, a reboot, TalkBack.
+
+The privacy notice and home page were updated and published on 2026-12-16 (STRIDE-updates 8e340e1). Remaining release steps are in docs/DISTRIBUTION.md: add the measurements scope, then build and sign on the machine with the keys. Live Google data in these screens is untested here: this PC's debug key is not registered with Google.
+
+## 0.38.0-github (41) | 16 December 2026 | RELEASED as v0.38.0-41
 
 Branch feature/at-a-glance, built on feature/face-to-face. No signed APKs exist for 41. The machine that built this has neither upload key nor the original preview key, so the owner must build, sign and publish. See docs/DISTRIBUTION.md.
 

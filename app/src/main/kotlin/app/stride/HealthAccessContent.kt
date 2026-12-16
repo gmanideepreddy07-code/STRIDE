@@ -25,13 +25,13 @@ import androidx.compose.ui.unit.dp
         val permissions = types.map { it.permission }.toSet().intersect(supportedPermissions)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Row {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = permissions.isNotEmpty() && selected.containsAll(permissions),
                         onCheckedChange = { onSelected(if (it) selected + permissions else selected - permissions) },
                         enabled = !busy && permissions.isNotEmpty(),
                         modifier = Modifier.semantics { contentDescription = "Select $group read access" })
                     TextButton(onClick = { expanded = if (expanded == group) null else group }, modifier = Modifier.weight(1f)) {
-                        Text("$group · ${permissions.intersect(granted).size}/${permissions.size} allowed ${if (expanded == group) "−" else "+"}")
+                        Text("$group · ${permissions.intersect(granted).size}/${permissions.size} allowed ${if (expanded == group) "−" else "+"}", Modifier.fillMaxWidth())
                     }
                 }
                 if (expanded == group) types.groupBy { it.permission }.forEach { (permission, records) ->

@@ -1356,3 +1356,7 @@ Implemented multi-friend views of directly shared sleep, exercise, resting pulse
 ## 0.38.0 · 2026-12-16 · not released
 
 Implemented three-tab navigation, the Today track, one-tap save, usual ranges, one line design for every stat, the Health history home and three appearance options. Removed tab reordering, six palettes and stock photos, which supersedes R0056, R0058 and R1021. Live server, upgrade, TalkBack and physical phone checks remain pending.
+
+## 0.39.0 daily play · 2026-12-16 · not released
+
+Built: daily face-off, step calls, week runs, badges, opt-in daily reminder and pull-down refresh. Unit tests and previews cover the rules and layouts. A face-off between two real accounts is untested.

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stride.design.*
 import app.stride.domain.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     private val account:OnlineAccount by viewModels()
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
         if(uri.scheme=="stride" && uri.host=="app" && uri.pathSegments.size==2 && uri.pathSegments.first()=="invite")
             account.invitation=FriendBoard.inviteId(uri.toString())
     }
+    override fun onResume() { super.onResume();DailyReminder.opened(this,java.time.LocalDate.now()) }
     override fun onNewIntent(intent:android.content.Intent) {
         super.onNewIntent(intent)
         receiveInvite(intent)
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
     }
     var confirmReset by remember { mutableStateOf(false) }
     val reduced=LocalReducedMotion.current
+    val pageContext=androidx.compose.ui.platform.LocalContext.current.applicationContext
     val draftGuard=remember { ChallengeNavigationGuard() }
     fun open(path:String) { navController.navigate(path) { launchSingleTop=true } }
     fun navigateNow(target: Destination) {
@@ -95,7 +99,7 @@ class MainActivity : ComponentActivity() {
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
         HealthSyncOnOpen()
-        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear() }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear() }
         val bright=!LocalStrideColors.current.dark
         val activity=androidx.activity.compose.LocalActivity.current
         val onTrack=route==Destination.Home.route && model.welcomed && !model.updateOverviewPending
@@ -150,7 +154,8 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Destination.entries.forEach { tab ->
                             composable(tab.route,deepLinks=listOf(navDeepLink { uriPattern="stride://app/${tab.route}" })) {
-                                PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home) {
+                                PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home,
+                                    refresh=if(tab==Destination.Profile) null else {{ coroutineScope { launch { online?.pull()?.join() };HealthGlance.pull(pageContext) } }}) {
                                     when(tab) {
                                         Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
@@ -259,16 +264,26 @@ class MainActivity : ComponentActivity() {
 }
 internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
-@Composable private fun PageContent(demo: Boolean = true, topSignal:Int=0, track:Boolean=false, content: @Composable ColumnScope.() -> Unit) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun PageContent(demo: Boolean = true, topSignal:Int=0, track:Boolean=false, refresh:(suspend ()->Unit)?=null, content: @Composable ColumnScope.() -> Unit) {
     val pageScroll=rememberScrollState()
     LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
         Spacer(Modifier.fillMaxWidth().background(if(track) LocalStrideColors.current.track else Color.Transparent).statusBarsPadding())
-        Column((if(track) Modifier else Modifier.widthIn(max=720.dp)).fillMaxWidth().weight(1f).verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
+        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=720.dp)).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
             if(!track) Spacer(Modifier.height(1.dp))
             if(demo) Eyebrow("Offline demo")
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
             Spacer(Modifier.height(24.dp))
+        } }
+        if(refresh==null) page(Modifier.weight(1f)) else {
+            val scope=rememberCoroutineScope()
+            var refreshing by remember { mutableStateOf(false) }
+            PullToRefreshBox(refreshing,onRefresh={ if(!refreshing) scope.launch {
+                refreshing=true
+                // The spinner can stick if this turns on and off within one frame.
+                try { coroutineScope { launch { delay(400) };refresh() } } finally { refreshing=false }
+            } },modifier=Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) { page(Modifier.fillMaxHeight()) }
         }
     }
 }
@@ -355,6 +370,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }
+    ReminderSetting()
     UpdateControl()
     Fold("Reset demo settings") {
         OutlinedButton(onClick=reset,enabled=model.storageReady && !model.storageBusy) { Text("Reset demo settings") }

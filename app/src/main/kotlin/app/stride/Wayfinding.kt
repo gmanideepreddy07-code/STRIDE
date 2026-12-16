@@ -13,6 +13,10 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stride.domain.*
 
+/** The chosen chip is solid, so it always stands out from the outlined ones. */
+@Composable internal fun chipColors()=FilterChipDefaults.filterChipColors(selectedContainerColor=MaterialTheme.colorScheme.primary,
+    selectedLabelColor=MaterialTheme.colorScheme.onPrimary,selectedLeadingIconColor=MaterialTheme.colorScheme.onPrimary)
+
 @Composable fun SectionPicker(labels:List<String>,active:Int,enabled:Boolean=true,onPick:(Int)->Unit) {
     val c=MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().background(c.surfaceVariant,RoundedCornerShape(12.dp)).padding(3.dp)) {

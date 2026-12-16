@@ -11,6 +11,24 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(42,"0.39.0","Straight from your watch",listOf(
+            "Fitbit and Pixel Watch: sleep and steps from Google Health now appear in Today, Health, Compare and saved days. Before, they stayed on the import screen.",
+            "Connect Google Health at the top of Health, or in Data and permissions. If you connected it before, tap Connect once more.",
+            "Google Health is used first. Health Connect fills missing days, and the two are never added together. STRIDE refreshes while it is open and shows the last update time.",
+            "Each night now counts in full on the day you wake up. Before, sleep was split at midnight, so one night could look too short. Sleep stages follow the same rule, and past days may change.",
+            "Health lists more from Google Health: VO₂ max, blood oxygen, resting pulse, heart rate variability, breathing, exercise, distance, calories, sleep stages, skin temperature, weight, body fat and more. Tap one for its chart.",
+            "Stats you pin or open in Compare use Google Health when it has those days. If you turned on sharing for them, friends get that result. The new Health-only stats, such as weight and calories, are never shared.",
+            "Google Health has Refresh and Disconnect. The old seven-day preview is gone. Your sharing choices have not changed.",
+            "In Data and permissions, the access button now opens Health Connect when everything you selected is already allowed. Before, it did nothing.",
+            "Access now ticks what is already allowed and lines up its categories. The chosen option in every row of chips is solid and easy to spot.",
+            "What’s new has its Back button at the top. Back closes an open sample before leaving Demos and drafts. Corrected a few labels, including 1 floor and 1 step.",
+            "Daily face-off on Today: tap Play to take on every friend over yesterday’s steps and sleep. Each of you is scored against your own 30-day average, and Today keeps your wins and losses for the month and all time.",
+            "Playing sends yesterday’s steps and sleep and your 30-day averages to your friends. STRIDE asks before the first round, and nothing is sent until you tap.",
+            "Call tomorrow’s steps: guess below, about usual or above. Today shows how the last call went and how many you got right.",
+            "Weeks in a row at your goal, your best run, and badges from your first saved day to 1,000. Rest days count when sleep is recorded.",
+            "An optional daily reminder in Profile. It is off until you turn it on, shows no health numbers and skips days you already opened STRIDE.",
+            "Pull down on Today, Friends or Health to refresh your records and your friends’ results."
+        ),"New readings appear after your watch syncs with Google and you open STRIDE. Face-offs need this version on both phones, a full day and 7 recorded days. The reminder can arrive up to an hour late. Friend challenges, heart-rate zones and cardio load still use Health Connect. Food, water, ECG, rhythm alerts and cycle records are not read from Google. Google may show an unverified app warning."),
         ReleaseNote(41,"0.38.0","At a glance",listOf(
             "Three tabs replace five: Today, Friends and Health. STRIDE opens on Today. Your profile and Find anything are at the top of it.",
             "Today opens with a running track. Everyone who shares saved days has a lane, with one mark per day saved in the last seven.",

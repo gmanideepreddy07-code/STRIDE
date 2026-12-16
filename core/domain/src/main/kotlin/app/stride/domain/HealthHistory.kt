@@ -27,6 +27,14 @@ data class HealthHistory(
     fun daysWithRecords(metric: HealthMetric)=days.count { it.values[metric]!=null }
 }
 
+/** Keeps [dates] only. A missing day comes from [other]; the two sources are never added together. */
+fun HealthHistory.fillFrom(other:HealthHistory?,dates:List<LocalDate>):HealthHistory {
+    val mine=days.associateBy { it.date }
+    val theirs=other?.days.orEmpty().associateBy { it.date }
+    val metrics=allowed+other?.allowed.orEmpty()
+    return copy(days=dates.map { date -> HealthDay(date,metrics.associateWith { mine[date]?.values?.get(it) ?: theirs[date]?.values?.get(it) }) },allowed=metrics)
+}
+
 interface HealthHistorySource {
     suspend fun grantedMetrics(): Set<HealthMetric>
     suspend fun aggregate(metric: HealthMetric, start: Instant, end: Instant): Long?

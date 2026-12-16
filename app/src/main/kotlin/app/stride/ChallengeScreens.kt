@@ -37,10 +37,10 @@ import app.stride.domain.*
     if(deleteDraftId!=null) AlertDialog(onDismissRequest={deleteDraftId=null},title={Text("Delete this local draft?")},text={Text("Only this draft is removed. No invitations have been sent.")},confirmButton={TextButton(onClick={deleteDraftId?.let(model::deleteChallengeDraft);deleteDraftId=null}) { Text("Delete") }},dismissButton={TextButton(onClick={deleteDraftId=null}) { Text("Keep draft") }})
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         (listOf("All")+Pillar.entries.map { it.name }).forEach { name ->
-            FilterChip(selected=category==name,onClick={category=name},label={Text(name)})
+            FilterChip(colors=chipColors(),selected=category==name,onClick={category=name},label={Text(name)})
         }
     }
-    FilterChip(selected=joinedOnly,onClick={joinedOnly=!joinedOnly},label={Text("My quests · ${model.joined.size}")})
+    FilterChip(colors=chipColors(),selected=joinedOnly,onClick={joinedOnly=!joinedOnly},label={Text("My quests · ${model.joined.size}")})
     val quests=DemoSeed.quests.filter { (category=="All" || it.pillar.name==category) && (!joinedOnly || it.id in model.joined) }
     if(quests.isEmpty()) {
         Text("No joined quests in this category.",style=MaterialTheme.typography.titleLarge)

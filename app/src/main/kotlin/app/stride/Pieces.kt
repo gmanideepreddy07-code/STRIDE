@@ -81,7 +81,17 @@ internal fun scaleOf(code:String,values:List<Long>):ClosedFloatingPointRange<Flo
         "hrv" -> 20 to 90
         "oxygen" -> 90 to 100
         "resp" -> 10 to 20
-        "vo2" -> 25 to 60
+        "vo2","runvo2" -> 25 to 60
+        "weight" -> ((values.minOrNull() ?: 61000L)-1000).toInt() to ((values.maxOrNull() ?: 79000L)+1000).toInt()
+        "fat" -> 100 to 350
+        "skin" -> 300 to 370
+        "temp" -> 360 to 380
+        "glucose" -> 70 to 140
+        "calories" -> 1200 to 3500
+        "burned" -> 0 to 1000
+        "sitting" -> 240 to 900
+        "climb" -> 0 to 100
+        "swim" -> 0 to 500
         else -> 0 to 60
     }
     return minOf(low.toLong(),values.minOrNull() ?: low.toLong()).toFloat()..maxOf(high.toLong(),values.maxOrNull() ?: high.toLong()).toFloat()
@@ -171,16 +181,19 @@ internal data class PersonBar(val name:String,val value:Int?,val text:String,val
 }
 
 /** A round step that gives two to five lines across [range]. */
+internal fun inHours(code:String)=code=="sleep" || code=="sitting" || code in stages
 internal fun ticks(code:String,range:ClosedFloatingPointRange<Float>):List<Long> {
-    val minutes=code=="sleep" || code in stages
+    val minutes=inHours(code)
     val steps=if(minutes) listOf(15L,30L,60L,120L,240L,480L) else (0..6).flatMap { p -> listOf(1L,2L,5L).map { it*10.0.pow(p).toLong() } }
     val span=range.endInclusive-range.start
     val step=steps.firstOrNull { span/it<=5 } ?: steps.last()
     return (ceil(range.start/step).toLong()..floor(range.endInclusive/step).toLong()).map { it*step }
 }
 internal fun tickLabel(code:String,v:Long)=when {
-    code=="sleep" || code in stages -> if(v%60==0L) "${v/60}h" else "${v/60}h${v%60}"
+    inHours(code) -> if(v%60==0L) "${v/60}h" else "${v/60}h${v%60}"
     code=="distance" -> "${v/1000} km"
+    code=="weight" -> "%.1f".format(v/1000.0)
+    code in listOf("fat","skin","temp") -> "%.1f".format(v/10.0)
     v>=1000 && v%1000==0L -> "${v/1000}k"
     else -> "$v"
 }

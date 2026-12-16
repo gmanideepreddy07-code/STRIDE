@@ -47,10 +47,11 @@ private val sleepPermission=HealthPermission.getReadPermission(SleepSessionRecor
 @Composable fun HealthPrivacyText() {
     Text("Your health stays yours.",style=MaterialTheme.typography.headlineLarge)
     Text("STRIDE can request activity, sleep, wellness, vitals, body measurements, nutrition, and cycle/reproductive health data. Select all supported data or individual permissions; Android asks for consent. The offline demo works without access.")
-    Text("Today and Health read up to thirty days of allowed steps and sleep from this phone while you have them open. Compare also reads the stats you pin. Nothing is sent by reading. The quick import reads allowed steps and sleep. You can also count records in other permitted categories. In Compare, you can share manually or enable automatic sharing with all accepted friends for the stats you open. Turning it off stops future shares. Shared summaries persist until replaced, removed or unfriended. The overview counts up to 10,000 source records per type and shows daily steps and sleep totals when allowed. Medical documents and exercise route maps are not included. Results clear from the screen when you leave or background the app. You can explicitly save one encrypted copy of daily steps and sleep totals on this phone for up to 30 days after import. Saving replaces the previous copy. Other record counts are not saved. Saved history is excluded from backup, separate from the demo database, and never uploaded or shared. Each imported date with positive steps or sleep earns 50 private XP once. If you enable progress saving, STRIDE keeps qualifying dates encrypted on this phone across imports until you reset private XP or disconnect. Revoking source access stops new reads. Delete private XP separately from saved totals. Permissions are checked before opening it; revoked access or expired copies are removed when this screen next checks them.")
+    Text("Today, Health and Compare read up to thirty days of allowed steps and sleep while you have them open. Compare also reads the stats you pin. Nothing is sent by reading. The quick import reads allowed steps and sleep. You can also count records in other permitted categories. In Compare, you can share manually or enable automatic sharing with all accepted friends for the stats you open. Turning it off stops future shares. Shared summaries persist until replaced, removed or unfriended. The overview counts up to 10,000 source records per type and shows daily steps and sleep totals when allowed. Medical documents and exercise route maps are not included. Results clear from the screen when you leave or background the app. You can explicitly save one encrypted copy of daily steps and sleep totals on this phone for up to 30 days after import. Saving replaces the previous copy. Other record counts are not saved. Saved history is excluded from backup, separate from the demo database, and never uploaded or shared. Each imported date with positive steps or sleep earns 50 private XP once. If you enable progress saving, STRIDE keeps qualifying dates encrypted on this phone across imports until you reset private XP or disconnect. Revoking source access stops new reads. Delete private XP separately from saved totals. Today can keep your step calls and whether they were right on this phone. Resetting private XP deletes them. Permissions are checked before opening it; revoked access or expired copies are removed when this screen next checks them.")
+    Text("In the daily face-off, each tap on Play sends yesterday’s steps and sleep and your 30-day averages to your accepted friends. Nothing is sent until you tap. This phone keeps only who won each day. Remove shared numbers in Compare, under Options, Sharing.")
     Text("Separately, you can choose Sync participation for an accepted friend challenge, or opt into automatic sync while the duel screen is open. The server keeps the qualifying challenge day indexes and shares your points total with that friend. Removing the friendship clears shared challenges. Disconnect stops new reads but does not erase shared points.")
     Text("STRIDE does not write or delete Health Connect records. You can revoke access in Health Connect or use Disconnect here. Disconnecting deletes the saved private copy but does not delete source data or your offline demo. You can also delete the saved copy without disconnecting.")
-    Text("Health Connect reads data on this phone from apps you allow. Use Google Health cloud above to import from your Google account separately.")
+    Text("Health Connect reads data on this phone from apps you allow. If you connect Google Health, STRIDE also reads up to 31 days of steps, sleep, heart, oxygen, fitness, activity and body records directly from Google on this phone and uses them first. They stay in memory and clear when you leave the app, apart from saved XP dates and summaries you choose to share. Disconnecting stops new reads. A summary you share uses whichever source was read.")
 }
 
 class HealthPrivacyActivity: ComponentActivity() {
@@ -102,6 +103,7 @@ class HealthPrivacyActivity: ComponentActivity() {
         journey=null;summary=null;overview=null;showingSaved=false;hasSavedHistory=false
         availability=HealthConnectClient.getSdkStatus(context)
         granted=client?.permissionController?.getGrantedPermissions() ?: emptySet()
+        selected=granted.intersect(supported)
         val allowed=buildSet { if(stepsPermission in granted) add(HealthMetric.Steps);if(sleepPermission in granted) add(HealthMetric.SleepMinutes) }
         hasSavedHistory=privateStore.load(allowed)!=null
         try { keepProgress=privateStore.progress()!=null }
@@ -109,7 +111,7 @@ class HealthPrivacyActivity: ComponentActivity() {
         catch(e:Exception) { progressError=true }
     }
     fun refreshSafely() { scope.launch {
-        try { refresh() } catch(e: CancellationException) { throw e } catch(e: Exception) { granted=emptySet();message="Health Connect could not be checked. Try again from this screen." }
+        try { refresh() } catch(e: CancellationException) { throw e } catch(e: Exception) { granted=emptySet();selected=emptySet();message="Health Connect could not be checked. Try again from this screen." }
     } }
     val launcher=if(preview) null else rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         message="Permission choices saved. Only allowed categories can be read."
@@ -128,7 +130,7 @@ class HealthPrivacyActivity: ComponentActivity() {
     var page by androidx.compose.runtime.saveable.rememberSaveable(initialPage,rootTap) { mutableIntStateOf(initialPage) }
     if(client!=null) SectionPicker(listOf("Import","Saved","Access"),page,!busy) { page=it }
     message?.let { Text(it,Modifier.semantics {liveRegion=LiveRegionMode.Polite},color=MaterialTheme.colorScheme.primary) }
-    if(page==0) GoogleCloudImport()
+    if(page==0) GoogleHealthCard()
     val canEarn=stepsPermission in granted || sleepPermission in granted
     val extra=granted.intersect(supported)-setOf(stepsPermission,sleepPermission)
     if(page==0 || client==null) Surface(color=MaterialTheme.colorScheme.surface,shape=androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
@@ -172,11 +174,11 @@ class HealthPrivacyActivity: ComponentActivity() {
             androidx.compose.material3.Switch(sync,{ enabled ->
                 sync=enabled
                 prefs.edit().putBoolean("sync_on_open",enabled).remove("last_sync").apply()
-                if(enabled && !canEarn) launcher?.launch(setOf(stepsPermission,sleepPermission).intersect(supported))
+                if(enabled && !canEarn && !GoogleHealth.connected(context)) launcher?.launch(setOf(stepsPermission,sleepPermission).intersect(supported))
             },enabled=!busy,modifier=Modifier.semantics { contentDescription="Sync on app open" })
         }
-        Text("On reopening STRIDE, read seven days of allowed steps and sleep through Google Health Connect and save XP dates privately. No automatic sharing.",style=MaterialTheme.typography.bodySmall)
-        if(sync && !canEarn) Text("Waiting for steps or sleep permission.")
+        Text("On reopening STRIDE, read seven days of allowed steps and sleep and save XP dates privately. No automatic sharing.",style=MaterialTheme.typography.bodySmall)
+        if(sync && !canEarn && !GoogleHealth.connected(context)) Text("Waiting for steps or sleep permission.")
         else if(sync && prefs.getBoolean("sync_failed",false)) Text("Last sync failed. Check Access or try a manual import.")
         else if(sync && prefs.getLong("last_sync",0)>0) Text("Last sync · "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(prefs.getLong("last_sync",0))))
         if(showingSaved) Text("Your charts are in Saved. Import again for the latest totals.")
@@ -188,7 +190,7 @@ class HealthPrivacyActivity: ComponentActivity() {
         }
         if(granted.intersect(supported).isNotEmpty()) {
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            listOf(7,30).forEach { count -> FilterChip(selected=historyDays==count,onClick={historyDays=count;journey=null;summary=null;overview=null},enabled=!busy,label={Text("$count days")}) }
+            listOf(7,30).forEach { count -> FilterChip(colors=chipColors(),selected=historyDays==count,onClick={historyDays=count;journey=null;summary=null;overview=null},enabled=!busy,label={Text("$count days")}) }
         }
         if(canEarn && extra.isNotEmpty()) Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
             Checkbox(checked=scanAll,onCheckedChange={scanAll=it},enabled=!busy,modifier=Modifier.semantics { contentDescription="Count other allowed records" })
@@ -279,9 +281,12 @@ class HealthPrivacyActivity: ComponentActivity() {
         Text("Health permissions",style=MaterialTheme.typography.titleLarge)
 
         HealthAccessChoices(supported, granted, selected, busy) { selected=it }
+        // Android shows nothing when every requested permission is already allowed, so open its settings instead.
+        val missing=selected.intersect(supported)-granted
         Button(onClick={
-            try { launcher?.launch(selected.intersect(supported)) } catch(e: Exception) { message="The permission screen could not open. Check Health Connect in Android Settings." }
-        },enabled=!busy && selected.intersect(supported).isNotEmpty()) { Text("Choose access in Android") }
+            try { if(missing.isEmpty()) context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) else launcher?.launch(missing) }
+            catch(e: Exception) { message="The permission screen could not open. Check Health Connect in Android Settings." }
+        },enabled=!busy) { Text(if(missing.isEmpty()) "Change access in Health Connect" else "Choose access in Android") }
         }
         if(page==1) {
         Text("Saved health history",style=MaterialTheme.typography.titleLarge)

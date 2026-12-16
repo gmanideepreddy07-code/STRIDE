@@ -24,6 +24,8 @@ import java.time.format.DateTimeFormatter
     val weeks=remember(xp,today) { WeeklyRhythm.history(xp.dates,today) }
     val days=weeks[0].days
     val done=today in weeks[0].logged
+    val (run,best)=remember(xp,today,goal) { WeeklyRhythm.runs(xp.dates,goal,today) }
+    val saved=xp.dates.size
     val c=MaterialTheme.colorScheme
     val s=LocalStrideColors.current
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -39,14 +41,20 @@ import java.time.format.DateTimeFormatter
                 Box(Modifier.weight(1f).height(10.dp).background(if(i<days) s.you else s.fill,RoundedCornerShape(2.dp)).border(1.dp,if(i<days) Color.Transparent else s.mute,RoundedCornerShape(2.dp)))
             }
         }
+        val badge=saved.takeIf { done && it in Milestones.days }
+        if(badge!=null) Text("New badge: "+(if(badge==1) "first saved day" else "$badge saved days"),style=MaterialTheme.typography.titleMedium)
+        if(best>1) Text((if(run>1) "$run weeks in a row at your goal" else "Best run: $best weeks at your goal")+(if(run>1 && best>run) ". Best run: $best." else "."),
+            style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         if(note.isNotEmpty()) Text(note,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-        Fold("Goal, past weeks and level","weekly goal") {
+        Fold("Goal, badges and level","weekly goal") {
             Text("Days to save each week",style=MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                for(day in 1..7) FilterChip(selected=day==goal,onClick={ goal=day;prefs?.edit()?.putInt("days",day)?.apply() },
+                for(day in 1..7) FilterChip(colors=chipColors(),selected=day==goal,onClick={ goal=day;prefs?.edit()?.putInt("days",day)?.apply() },
                     label={Text("$day")},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).semantics { contentDescription=if(day==1) "1 day per week" else "$day days per week" })
             }
             PastWeeks(weeks,goal,today)
+            Text("Badges",style=MaterialTheme.typography.titleMedium)
+            Text((if(saved==0) "None yet" else Milestones.earned(saved).joinToString { if(it==1) "First day" else "$it days" })+(Milestones.next(saved)?.let { ". ${it-saved} more saved "+(if(it-saved==1) "day" else "days")+" to "+(if(it==1) "your first" else "$it")+"." } ?: "."),style=MaterialTheme.typography.bodySmall)
             val next=Progression.threshold(xp.level+1)
             Text("Level ${xp.level} · ${Progression.rank(xp.level)}",style=MaterialTheme.typography.titleMedium)
             LinearProgressIndicator(progress={(xp.total-Progression.threshold(xp.level)).toFloat()/(next-Progression.threshold(xp.level))},modifier=Modifier.fillMaxWidth().height(8.dp),color=s.you,trackColor=s.fill,drawStopIndicator={})

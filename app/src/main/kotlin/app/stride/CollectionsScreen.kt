@@ -64,13 +64,13 @@ import kotlin.math.*
     Text("YOUR COLLECTION",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("A story worth keeping.",style=MaterialTheme.typography.headlineLarge)
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        listOf("Achievements","Inventory").forEach { name -> FilterChip(selected=tab==name,onClick={tab=name},label={Text(name)}) }
+        listOf("Achievements","Inventory").forEach { name -> FilterChip(colors=chipColors(),selected=tab==name,onClick={tab=name},label={Text(name)}) }
     }
     if(tab=="Achievements") {
         Text("0 unlocked · ${CollectionsCatalog.achievements.size} preview designs",style=MaterialTheme.typography.titleLarge)
         Text("These are proposed achievements, not earned rewards. Unlock criteria and server verification are still being built. Browsing awards no XP.")
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("All","Activity","Sleep","Recovery","Social").forEach { name -> FilterChip(selected=category==name,onClick={category=name},label={Text(name)}) }
+            listOf("All","Activity","Sleep","Recovery","Social").forEach { name -> FilterChip(colors=chipColors(),selected=category==name,onClick={category=name},label={Text(name)}) }
         }
         CollectionsCatalog.achievements.forEachIndexed { index,badge ->
             if(category=="All" || category==badge.category) Surface(shape=MaterialTheme.shapes.large) {

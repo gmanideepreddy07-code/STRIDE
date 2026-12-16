@@ -1,5 +1,14 @@
 # STRIDE direct releases
 
+## 0.39.0-github (42) | 16 December 2026 | NOT RELEASED
+
+The privacy notice and home page on STRIDE-updates already describe it (8e340e1). Remaining steps, for the owner of the Google Cloud project and both signing keys:
+
+1. In the STRIDE project, open https://console.cloud.google.com/auth/scopes, choose Add or remove scopes, and add `https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly`. Keep the activity and sleep scopes. Save.
+2. Run `gradle test lint :app:assembleLegacy :app:assembleRelease -PstrideGithub=true`, then sign with `tools/sign-github.ps1`.
+3. Install over 0.38.0 on one device, connect Google Health and compare several values with the Google Health app before publishing.
+4. Push both APKs to a new android-v42 branch of STRIDE-updates, then set the tag, branch, title, notes and both SHA-256 values in publish.yml on main.
+
 ## 0.38.0-github (41) | 16 December 2026 | NOT RELEASED
 
 Prepared on branch feature/at-a-glance. Release notes and the privacy wording wait on branch release/0.38.0 of STRIDE-updates. To publish, on the machine that holds both signing keys:
@@ -63,3 +72,5 @@ Release overview · 14 December 2026
 
 https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.32.0-35 is live. Both latest-release asset digests matched the locally signed APKs. The approved GitHub workflow uses curl for binary downloads after gh api failed, then checks SHA-256 before publication. Update branch, tag, notes and hashes for each future version. New installations use STRIDE.apk. Previous preview users need STRIDE-legacy.apk once. Test an actual upgrade from code 35 when a newer build exists. Android requires confirmation.
 Google OAuth is in production. The owner authorized acceptance of the Google Health API developer terms. Verification of restricted scopes and live cloud testing remain outstanding. Homepage and privacy notice are live at https://gmanideepreddy07-code.github.io/STRIDE-updates/ and privacy.html. This deployment follow-up changed no app screens.
+
+Before releasing 0.39.0, also add the daily face-off, step calls and reminder to the public privacy page (see docs/PRIVACY_DRAFT.md), and play one face-off between two real accounts.

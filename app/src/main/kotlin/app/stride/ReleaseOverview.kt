@@ -15,11 +15,12 @@ import app.stride.domain.ReleaseNotes
     var expandedCode by rememberSaveable { mutableStateOf<Int?>(null) }
     val notes=ReleaseNotes.history.filter { it.code<=BuildConfig.VERSION_CODE }
     val current=notes.first()
+    if(!automatic) TextButton(onClick=close) { Text("Back to profile") }
     Text("What’s new",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
     Text(current.title,style=MaterialTheme.typography.displayMedium)
     Text("STRIDE ${current.version}",style=MaterialTheme.typography.titleMedium)
     Text(current.changes.first())
-    Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(automatic) "Open STRIDE" else "Back to Profile") }
+    if(automatic) Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Open STRIDE") }
     ReleaseChanges(current,skipFirst=true)
     Fold("Earlier updates") {
     notes.drop(1).forEach { note ->
