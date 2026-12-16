@@ -63,7 +63,7 @@ import app.stride.domain.*
 @Composable fun ChallengeDetails(model: DemoController, id: String?, back: () -> Unit) {
     val quest=DemoSeed.quests.firstOrNull { it.id==id }
     var confirmLeave by remember { mutableStateOf(false) }
-    TextButton(onClick=back) { Text("← Back to quests") }
+    TextButton(onClick=back) { Text("Back to quests") }
     if(quest==null) { Text("Quest unavailable",style=MaterialTheme.typography.headlineLarge);return }
     val joined=quest.id in model.joined
     Text("${quest.pillar.name.uppercase()} / DEMO QUEST",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)

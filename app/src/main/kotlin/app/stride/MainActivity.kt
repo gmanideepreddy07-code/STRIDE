@@ -9,14 +9,13 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.selection.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stride.design.*
 import app.stride.domain.*
@@ -57,7 +55,7 @@ class MainActivity : ComponentActivity() {
         if(savedInstanceState==null) receiveInvite(intent)
         if(savedInstanceState==null && intent.data?.scheme=="app.stride.demo") intent.data?.let(account::googleReturn)
         enableEdgeToEdge()
-        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Compete,online=online) } } }
+        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,online=online) } } }
     }
 }
 @Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null) {
@@ -66,17 +64,17 @@ class MainActivity : ComponentActivity() {
     val route=entry?.destination?.route
     var finding by remember { mutableStateOf(false) }
     var scrollTop by remember { mutableIntStateOf(0) }
-    val destination=Destination.entries.firstOrNull { it.route==route } ?: when {
-        route=="samples" || route=="appearance" || route?.startsWith("quest/")==true || route?.startsWith("challenge/")==true || route?.startsWith("settings/")==true || route?.startsWith("profile/")==true -> Destination.Profile
-        route=="health/saved" -> Destination.Analytics
-        route=="requests" || route=="groups" || route?.startsWith("squad/")==true -> Destination.Squads
-        route=="cupRooms" || route?.startsWith("challengeDuels")==true -> Destination.Compete
-        else -> initialDestination
+    val destination=when {
+        route==null -> initialDestination
+        route=="compete" -> Destination.Compete
+        route=="analytics" || route?.startsWith("health/")==true || route=="settings/health" -> Destination.Analytics
+        route in listOf("squads","requests","groups","cupRooms") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
+        else -> Destination.Home
     }
-    val tabs=model.navigationOrder
     var confirmReset by remember { mutableStateOf(false) }
     val reduced=LocalReducedMotion.current
     val draftGuard=remember { ChallengeNavigationGuard() }
+    fun open(path:String) { navController.navigate(path) { launchSingleTop=true } }
     fun navigateNow(target: Destination) {
         if(route==target.route) { scrollTop++;return }
         // A tab always opens its landing page, never a previous detail page.
@@ -87,6 +85,7 @@ class MainActivity : ComponentActivity() {
         scrollTop++
     }
     var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
+    var healthStat by rememberSaveable { mutableStateOf("sleep") }
     fun navigate(target: Destination) {
         compareWith=null
         if(route?.startsWith("challenge/")==true) {
@@ -96,6 +95,16 @@ class MainActivity : ComponentActivity() {
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
         HealthSyncOnOpen()
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear() }
+        val bright=!LocalStrideColors.current.dark
+        val activity=androidx.activity.compose.LocalActivity.current
+        val onTrack=route==Destination.Home.route && model.welcomed && !model.updateOverviewPending
+        if(activity!=null) SideEffect {
+            androidx.core.view.WindowCompat.getInsetsController(activity.window,activity.window.decorView).run {
+                isAppearanceLightStatusBars=bright && !onTrack
+                isAppearanceLightNavigationBars=bright
+            }
+        }
         UpdatePrompt()
         var firstStop by rememberSaveable { mutableStateOf<String?>(null) }
         if(!model.welcomed) Welcome { target ->
@@ -115,35 +124,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val expanded=maxWidth>=600.dp
-            val roomy=maxWidth.value/LocalDensity.current.fontScale<354f
             Row(Modifier.fillMaxSize()) {
                 if(expanded) {
-                    Surface(color=MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.width(if(roomy) 154.dp else 112.dp).fillMaxHeight().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(20.dp)) {
-                            Text("S /",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
-                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth()) }
-                        }
+                    Column(Modifier.width(112.dp).fillMaxHeight().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                        tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth()) }
                     }
+                    VerticalDivider()
                 }
-                val apple=model.theme==StrideTheme.Apple
-                val panel=MaterialTheme.colorScheme.background
-                val wash=if(apple) listOf(Color(0xffdce9ff),Color(0xfff0effb),panel,Color(0xffdeeff4))
-                    else listOf(androidx.compose.ui.graphics.lerp(panel,model.theme.accent,if(model.theme==StrideTheme.Mono) 0f else .055f),panel,panel)
-                Scaffold(modifier=Modifier.weight(1f).background(Brush.verticalGradient(wash)),containerColor=Color.Transparent,bottomBar={
-                    if(!expanded) Surface(color=Color.Transparent) {
-                        val c=MaterialTheme.colorScheme
-                        val dock=RoundedCornerShape(34.dp)
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=9.dp,vertical=6.dp)
-                            .background(Brush.verticalGradient(if(apple) listOf(Color.White.copy(.96f),Color.White.copy(.62f)) else listOf(androidx.compose.ui.graphics.lerp(c.surface,c.onSurface,.045f),c.surface)),dock)
-                            .border(1.dp,if(apple) Color.White else c.onSurface.copy(.12f),dock).padding(4.dp)) {
-                            tabs.chunked(if(roomy) 3 else 5).forEach { group ->
-                                Row(Modifier.fillMaxWidth()) {
-                                    group.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f),roomy) }
-                                }
-                            }
+                Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
+                    if(!expanded) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp)) {
+                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
                     }
-                }) { padding ->
+                }) { full ->
+                    val side=androidx.compose.ui.platform.LocalLayoutDirection.current
+                    // Pages draw behind the status bar themselves, so Today can colour it.
+                    val padding=PaddingValues(full.calculateStartPadding(side),0.dp,full.calculateEndPadding(side),full.calculateBottomPadding())
                     NavHost(navController=navController,startDestination=initialDestination.route,modifier=Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
                         enterTransition={ fadeIn(tween(if(reduced) 0 else 240))+slideInVertically(tween(if(reduced) 0 else 300)) { if(reduced) 0 else it/30 } },
                         exitTransition={ fadeOut(tween(if(reduced) 0 else 100)) },
@@ -152,54 +150,49 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Destination.entries.forEach { tab ->
                             composable(tab.route,deepLinks=listOf(navDeepLink { uriPattern="stride://app/${tab.route}" })) {
-                                CompositionLocalProvider(LocalFindTask provides { finding=true }) {
-                                PageContent(demo=false,topSignal=scrollTop) {
-                                    
+                                PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home) {
                                     when(tab) {
-                                        Destination.Home -> {
-                                            Dashboard(friends={ today ->
-                                                if(online!=null) HomeFriends(online,today,add={ navigate(Destination.Squads) }) { friend -> navigate(Destination.Compete);compareWith=friend }
-                                                else FirstFriend("Compare with friends") { navigate(Destination.Compete) }
-                                            }) { navigate(Destination.Analytics) }
-                                        }
-                                        Destination.Analytics -> {
-                                            HealthConnectionsScreen(showBack=false,rootTap=scrollTop) { navigate(Destination.Home) }
-
-                                        }
+                                        Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
+                                            compare={ friend -> navigate(Destination.Compete);compareWith=friend },
+                                            health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") })
+                                        Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
-                                            if(online!=null) OnlineAccountScreen(online,showBack=false,rootTap=scrollTop) { navigate(Destination.Home) }
-                                            else OnlineAccountScreen(remember { OnlineAccount() },showBack=false) {}
-
+                                            BackRow("Friends") { navController.popBackStack() }
+                                            OnlineAccountScreen(online ?: remember { OnlineAccount() },showBack=false,rootTap=scrollTop) { navController.popBackStack() }
                                         }
                                         Destination.Compete -> {
                                             var section by rememberSaveable(scrollTop) { mutableIntStateOf(0) }
-                                            if(section==1 || online==null) FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                                                Text(if(section==0) "Compare" else "Challenges",Modifier.padding(end=8.dp).semantics { heading() },style=MaterialTheme.typography.headlineLarge)
-                                                FilledTonalButton(onClick={section=1-section}) { Text(if(section==0) "Challenges" else "← Compare") }
-                                            }
-                                            if(section==0) {
-                                                if(online!=null) FriendComparison(online,health={navigate(Destination.Analytics)},requests={navController.navigate("requests")},open=compareWith,choose={compareWith=it},challenges={section=1},
-                                                    duel={ friend -> navController.navigate(if(friend.isEmpty()) "challengeDuels" else "challengeDuels?friend="+android.net.Uri.encode(friend)) },
-                                                    groups={navController.navigate("cupRooms")}) { navigate(Destination.Squads) }
-                                                else ComparisonPreview()
-                                            } else {
-                                                PhotoHeader("7 DAYS",track=true)
-                                                Text("Play for seven days. Each synced day counts once.")
-                                                ActionTile(3,"1-on-1 challenges","Invite a friend or view results") { navController.navigate("challengeDuels") }
-                                                ActionTile(2,"Group challenges","Invite a group or see the standings") { navController.navigate("cupRooms") }
+                                            val account=online?.session?.userId
+                                            val header:@Composable ()->Unit={ FriendsHeader(online?.requests.orEmpty().count { it.receiver==account },section,{ section=it }) { open("squads") } }
+                                            if(online==null) {
+                                                header()
+                                                if(section==0) ComparisonPreview() else Text("Account preview")
+                                            } else when(section) {
+                                                0 -> FriendComparison(online,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
+                                                    duel={ friend -> open(if(friend.isEmpty()) "challengeDuels" else "challengeDuels?friend="+android.net.Uri.encode(friend)) },
+                                                    groups={open("cupRooms")}) { open("squads") }
+                                                1 -> {
+                                                    header()
+                                                    OnlineAccountScreen(online,duels=true,embedded=true) {}
+                                                    if(account!=null) { HorizontalDivider();ActionTile(2,"Group challenges","One week, everyone in a group") { open("cupRooms") } }
+                                                }
+                                                else -> { header();OnlineAccountScreen(online,showBack=false,openRooms=true,embedded=true) {} }
                                             }
                                         }
-                                        Destination.Profile -> Profile(model,{navigate(Destination.Analytics)},{navigate(Destination.Home)},{ navController.navigate("samples") },{ navController.navigate("profile/account") },{ navController.navigate("profile/updates") },{confirmReset=true},{ navController.navigate("settings/health") },{navController.navigate("appearance")}) { navController.navigate("settings/navigation") }
-                                    }
+                                        Destination.Profile -> {
+                                            BackRow("Today") { navigate(Destination.Home) }
+                                            Profile(model,::open) { confirmReset=true }
+                                        }
                                     }
                                 }
                             }
                         }
                         composable("appearance") { PageContent(demo=false) {
-                            TextButton(onClick={navController.popBackStack()}) { Text("← Profile") }
+                            TextButton(onClick={navController.popBackStack()}) { Text("Back to profile") }
                             Appearance(model)
                         } }
                         composable("health/saved") { PageContent(demo=false) { HealthConnectionsScreen(initialPage=1) { navController.popBackStack() } } }
+                        composable("health/data") { PageContent(demo=false) { HealthConnectionsScreen { navController.popBackStack() } } }
                         composable("requests") { PageContent(demo=false) {
                             if(online!=null) OnlineAccountScreen(online,showBack=false,requestsOnly=true) { navController.popBackStack() }
                         } }
@@ -213,7 +206,7 @@ class MainActivity : ComponentActivity() {
                             if(online!=null) OnlineAccountScreen(online,duels=true,duelFriend=entry.arguments?.getString("friend")) { navController.popBackStack() }
                         } }
                         composable("samples") { PageContent {
-                            TextButton(onClick={navController.popBackStack()}) { Text("← Back") }
+                            TextButton(onClick={navController.popBackStack()}) { Text("Back") }
                             Text("Demos & drafts",style=MaterialTheme.typography.headlineMedium)
                             ActionTile(1,"Create a challenge draft","Saved on this phone only") { navController.navigate("challenge/new") }
                                             DemoDisclosure("social feed") { OfflineStorageStatus(model);Home(model) { navigate(Destination.Compete) } }
@@ -234,7 +227,6 @@ class MainActivity : ComponentActivity() {
                         composable("quest/{questId}") { entry -> PageContent { OfflineStorageStatus(model);ChallengeDetails(model,entry.arguments?.getString("questId")) { navController.popBackStack() } } }
                         composable("squad/chat") { PageContent { OfflineStorageStatus(model);SquadChat(model) { navController.popBackStack() } } }
                         composable("settings/health") { PageContent(demo=false) { HealthConnectionsScreen(initialPage=2) { navController.popBackStack() } } }
-                        composable("settings/navigation") { PageContent(demo=false) { NavigationSettings(model) { navController.popBackStack() } } }
                     }
                 }
             }
@@ -259,7 +251,7 @@ class MainActivity : ComponentActivity() {
             val tab=Destination.entries.firstOrNull { it.route==path }
             if(tab!=null) navigate(tab) else navController.navigate(path) { launchSingleTop=true }
         }
-        if(confirmReset) AlertDialog(onDismissRequest={confirmReset=false},title={Text("Reset the demo?")},text={Text("This removes local demo selections, navigation order and theme choices. No real accounts are affected.")},confirmButton={TextButton(onClick={
+        if(confirmReset) AlertDialog(onDismissRequest={confirmReset=false},title={Text("Reset the demo?")},text={Text("This removes local demo selections and theme choice. No real accounts are affected.")},confirmButton={TextButton(onClick={
             navController.navigate(Destination.Home.route) { popUpTo(navController.graph.id) { inclusive=true }; launchSingleTop=true }
             model.reset();confirmReset=false
         }) { Text("Reset demo") }},dismissButton={TextButton(onClick={confirmReset=false}) { Text("Keep progress") }})
@@ -267,76 +259,54 @@ class MainActivity : ComponentActivity() {
 }
 internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
-@Composable private fun PageContent(demo: Boolean = true, topSignal:Int=0, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
-        val pageScroll=rememberScrollState()
-        LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
-        Column(Modifier.widthIn(max=720.dp).fillMaxWidth().fillMaxHeight().verticalScroll(pageScroll).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Spacer(Modifier.height(1.dp))
-            if(demo) Eyebrow("OFFLINE DEMO") else Wordmark()
+@Composable private fun PageContent(demo: Boolean = true, topSignal:Int=0, track:Boolean=false, content: @Composable ColumnScope.() -> Unit) {
+    val pageScroll=rememberScrollState()
+    LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
+    Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
+        Spacer(Modifier.fillMaxWidth().background(if(track) LocalStrideColors.current.track else Color.Transparent).statusBarsPadding())
+        Column((if(track) Modifier else Modifier.widthIn(max=720.dp)).fillMaxWidth().weight(1f).verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
+            if(!track) Spacer(Modifier.height(1.dp))
+            if(demo) Eyebrow("Offline demo")
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
             Spacer(Modifier.height(24.dp))
         }
     }
 }
 
-private val Destination.glyph:Int get()=when(this) { Destination.Profile->4; Destination.Compete->9; else->ordinal }
-private val Destination.caption:String get()=when(this) {
-    Destination.Analytics -> "Health"
-    Destination.Squads -> "Friends"
-    Destination.Profile -> "Profile"
-    Destination.Compete -> "Compare"
-    else -> name
+@Composable private fun BackRow(to:String,click:()->Unit) { TextButton(onClick=click) { Text("Back to "+to.lowercase()) } }
+
+@Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,add:()->Unit) {
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        Text("Friends",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
+        IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
+    }
+    SubTabs(listOf("Compare","Challenges","Groups"),section,pick)
 }
 
-@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, textOnly:Boolean=false) {
-    val reduced=LocalReducedMotion.current
+private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)
+private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
+private val Destination.caption:String get()=when(this) { Destination.Compete->"Friends"; Destination.Analytics->"Health"; else->"Today" }
+
+@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier) {
     val c=MaterialTheme.colorScheme
-    val tint by animateColorAsState(if(active) c.primary.copy(.15f) else Color.Transparent,
-        tween(if(reduced) 0 else 180),label="selection")
-    TextButton(onClick=click,modifier=modifier.heightIn(min=if(textOnly) 48.dp else 60.dp)
-        .semantics { selected=active;role=Role.Tab },shape=RoundedCornerShape(30.dp),
-        colors=ButtonDefaults.textButtonColors(containerColor=tint),contentPadding=PaddingValues(horizontal=1.dp,vertical=5.dp)) {
-        Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
-            if(!textOnly) NavGlyph(tab.glyph,active)
-            Text(tab.caption,fontSize=if(textOnly) 13.sp else 11.sp,lineHeight=15.sp,
-                fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,
-                style=MaterialTheme.typography.bodySmall,color=if(active) c.primary else c.onSurfaceVariant,letterSpacing=0.sp)
-        }
+    Column(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=6.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        NavGlyph(tab.glyph,active)
+        Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) c.onSurface else c.onSurfaceVariant)
     }
 }
 @Composable private fun Welcome(onWelcome: (Destination) -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter) {
         Column(Modifier.widthIn(max=600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Wordmark()
-            PhotoHeader("MOVE\nTOGETHER.",track=false)
-            Text("Compare with friends",style=MaterialTheme.typography.headlineLarge,modifier=Modifier.semantics { heading() })
-            Text("See shared stats together. Pick a stat and a time range. Your data stays private until you share it.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick={onWelcome(Destination.Compete)},modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) { Text("Open comparison") }
-            OutlinedButton(onClick={onWelcome(Destination.Squads)},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Sign in or create an account") }
-            TextButton(onClick={onWelcome(Destination.Analytics)},modifier=Modifier.fillMaxWidth()) { Text("Set up Health Connect") }
+            Spacer(Modifier.height(24.dp))
+            Text("Keep up with your friends, one day at a time",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
+            Text("Save a day by walking or sleeping. See your week next to theirs. Your data stays on this phone until you share it.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Get started") }
+            OutlinedButton(onClick={onWelcome(Destination.Compete)},modifier=Modifier.fillMaxWidth()) { Text("Sign in or create an account",textAlign=androidx.compose.ui.text.style.TextAlign.Center) }
             Fold("What’s new · "+ReleaseNotes.history.first().version) { ReleaseChanges(ReleaseNotes.history.first()) }
 
-        }
-    }
-}
-@Composable private fun NavigationSettings(model: DemoController, back: () -> Unit) {
-    TextButton(onClick=back) { Text("← Profile") }
-    Text("Reorder tabs",style=MaterialTheme.typography.headlineMedium)
-    val tabs=model.navigationOrder
-    fun move(tab:Destination,target:Int) {
-        val order=model.navigationOrder
-        val distance=order.indexOf(tabs[target])-order.indexOf(tab)
-        repeat(kotlin.math.abs(distance)) { model.moveDestination(tab,if(distance>0) 1 else -1) }
-    }
-    tabs.forEachIndexed { index,tab ->
-        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) { NavGlyph(tab.glyph,true);Text(tab.caption,style=MaterialTheme.typography.titleLarge) }
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick={move(tab,index-1)},enabled=index>0,modifier=Modifier.semantics { contentDescription="Move ${tab.caption} up" }) { Text("Move up") }
-                OutlinedButton(onClick={move(tab,index+1)},enabled=index<tabs.lastIndex,modifier=Modifier.semantics { contentDescription="Move ${tab.caption} down" }) { Text("Move down") }
-            }
-            HorizontalDivider()
         }
     }
 }
@@ -376,49 +346,27 @@ private val Destination.caption:String get()=when(this) {
     Text("${model.joined.size} of 3 demo quests joined", style=MaterialTheme.typography.titleLarge)
     Text("Try the local squad conversation. Messages stay on this phone; live invitations and delivery arrive in the social milestone.")
 }
-@Composable private fun Profile(model: DemoController, health:()->Unit, history:()->Unit, samples:()->Unit, account: () -> Unit, updates: () -> Unit, reset: () -> Unit, healthSettings: () -> Unit, appearance:()->Unit, navigationSettings: () -> Unit) {
-    Text("Profile",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
-    Surface(shape=RoundedCornerShape(24.dp)) { Column(Modifier.fillMaxWidth().padding(4.dp)) {
-        ActionTile(4,"Account","Sign in, edit profile or sign out",account)
-        HorizontalDivider(Modifier.padding(start=68.dp))
-        ActionTile(0,"My week","XP and daily history",history)
-    } }
+@Composable private fun Profile(model: DemoController, open:(String)->Unit, reset: () -> Unit) {
+    Text("You",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    Column {
+        ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
+        ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
+        ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
+        ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
+        ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
+    }
     UpdateControl()
-    Text("Health & privacy",style=MaterialTheme.typography.titleMedium)
-    Surface(shape=RoundedCornerShape(22.dp)) { Column(Modifier.fillMaxWidth().padding(4.dp)) {
-        ActionTile(1,"Health Connect","Import and sync",health)
-        HorizontalDivider(Modifier.padding(start=68.dp))
-        ActionTile(5,"Health permissions","Access, storage and disconnect",healthSettings)
-    } }
-    Text("Preferences",style=MaterialTheme.typography.titleMedium)
-    Surface(shape=RoundedCornerShape(22.dp)) { Column(Modifier.fillMaxWidth().padding(4.dp)) {
-        ActionTile(6,"Themes and motion",model.theme.label,appearance)
-        HorizontalDivider(Modifier.padding(start=68.dp))
-        ActionTile(7,"Reorder tabs","",navigationSettings)
-        HorizontalDivider(Modifier.padding(start=68.dp))
-        ActionTile(8,"What’s new","",updates)
-    } }
-    ActionTile(3,"Demos & drafts","Sample data and local challenges",samples)
     Fold("Reset demo settings") {
         OutlinedButton(onClick=reset,enabled=model.storageReady && !model.storageBusy) { Text("Reset demo settings") }
     }
 }
 @Composable private fun Appearance(model:DemoController) {
-    Text("Themes and motion",style=MaterialTheme.typography.headlineMedium)
-    (listOf(StrideTheme.Apple)+StrideTheme.entries.filter { it!=StrideTheme.Apple }).chunked(2).forEach { pair ->
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            pair.forEach { theme ->
-                Surface(onClick={model.selectTheme(theme)},modifier=Modifier.weight(1f).semantics { selected=model.theme==theme },shape=RoundedCornerShape(18.dp),color=theme.surface,
-                    border=androidx.compose.foundation.BorderStroke(if(model.theme==theme) 2.dp else 1.dp,if(model.theme==theme) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)) {
-                    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Row(horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.Bottom) {
-                            theme.series.forEachIndexed { i,tone ->
-                                Box(Modifier.width(17.dp).height(listOf(24,15,30,21)[i].dp).background(tone,RoundedCornerShape(8.dp)))
-                            }
-                        }
-                        Text((if(model.theme==theme) "✓ " else "")+theme.label,color=if(theme.bright) Color.Black else Color.White)
-                    }
-                }
+    Text("Theme and motion",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    Column(Modifier.selectableGroup()) {
+        StrideTheme.entries.forEach { theme ->
+            Row(Modifier.fillMaxWidth().selectable(model.theme==theme,role=Role.RadioButton) { model.selectTheme(theme) }.heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text(theme.label,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                RadioButton(model.theme==theme,null)
             }
         }
     }
@@ -427,10 +375,10 @@ private val Destination.caption:String get()=when(this) {
         Column(Modifier.weight(1f)) { Text("Reduced motion",style=MaterialTheme.typography.titleMedium);Text("Keep transitions still. System animation settings are also respected.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
         Switch(checked=model.reducedMotion,onCheckedChange=model::changeReducedMotion,modifier=Modifier.semantics { contentDescription="Reduced motion" })
     }
-    }
+}
 @Composable private fun Orbit(modifier: Modifier) {
     val primary=MaterialTheme.colorScheme.primary
-    val dots=LocalStrideTheme.current.series
+    val colors=LocalStrideColors.current
     val reveal=revealProgress("orbit")
     Canvas(modifier) {
         val r=size.minDimension*.4f
@@ -440,8 +388,8 @@ private val Destination.caption:String get()=when(this) {
         drawCircle(primary.copy(alpha=.3f), r*.68f, center, style=Stroke(1.dp.toPx()))
         drawLine(primary, Offset(center.x-r*1.4f,center.y+r*.35f),Offset(center.x+r*1.4f,center.y-r*.35f),2.dp.toPx())
         drawCircle(primary,7.dp.toPx(),Offset(center.x+r*.8f,center.y-r*.6f))
-        drawCircle(dots[1],5.dp.toPx(),Offset(center.x-r*.85f,center.y-r*.5f))
-        drawCircle(dots[2],6.dp.toPx(),Offset(center.x,center.y+r))
+        drawCircle(colors.them,5.dp.toPx(),Offset(center.x-r*.85f,center.y-r*.5f))
+        drawCircle(colors.mute,6.dp.toPx(),Offset(center.x,center.y+r))
         }
     }
 }

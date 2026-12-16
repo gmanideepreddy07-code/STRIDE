@@ -1352,3 +1352,7 @@ Navigation and account usability checkpoint. Task search, root navigation, group
 ## 0.23.0 · 2026-12-13
 
 Implemented multi-friend views of directly shared sleep, exercise, resting pulse and personal XP. Includes multi-recipient confirmation and per-friend removal. Live three-account validation remains pending. See docs/FRIEND_COMPARISON.md.
+
+## 0.38.0 · 2026-12-16 · not released
+
+Implemented three-tab navigation, the Today track, one-tap save, usual ranges, one line design for every stat, the Health history home and three appearance options. Removed tab reordering, six palettes and stock photos, which supersedes R0056, R0058 and R1021. Live server, upgrade, TalkBack and physical phone checks remain pending.

@@ -84,7 +84,7 @@ class OnlineAccount: ViewModel() {
     fun createRoom(title:String,people:List<String>)=run {
         circle("create",body=title.trim(),people=people)
         refreshRooms()
-        message="Group created. Invitees can join in Friends → Groups."
+        message="Group created. Invitees can join in Friends, under Groups."
     }
     fun roomAction(op:String,id:String)=run {
         circle(op,id)
@@ -322,7 +322,7 @@ class OnlineAccount: ViewModel() {
     }
     fun sendRequest(username: String) = run {
         rpc("send_friend_request",JSONObject().put("target_username",username.trim().lowercase(java.util.Locale.ROOT)))
-        refreshData();message="Request sent. Your friend can reply in Friends → Requests."
+        refreshData();message="Request sent. Your friend can reply from the add friend button in Friends."
     }
     fun resolve(id: String,decision: String) = run {
         rpc("resolve_friend_request",JSONObject().put("request_id",id).put("decision",decision))
@@ -344,7 +344,7 @@ class OnlineAccount: ViewModel() {
             return@run
         }
         refreshData()
-        message=if(action=="invite") "Invitation sent. Your friend can reply in Compare → Everyone → 1-on-1 challenges." else "Challenge updated."
+        message=if(action=="invite") "Invitation sent. Your friend can reply in Friends, under Challenges." else "Challenge updated."
     }
     fun syncParticipation(context:android.content.Context,event:FriendDuel) =
         syncDays(context,event.since,event.category,event.id,null)
@@ -352,7 +352,7 @@ class OnlineAccount: ViewModel() {
         syncDays(context,requireNotNull(cup.start),cup.category,cup.id,room)
     private fun syncDays(context:android.content.Context,start:java.time.Instant,category:String,eventId:String,room:String?) = launchAction {
         if(androidx.health.connect.client.HealthConnectClient.getSdkStatus(context)!=androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE) {
-            message="Health Connect is unavailable. Open Health → Access."
+            message="Health Connect is unavailable. Open Health, then Data and permissions."
             return@launchAction
         }
         val provider=androidx.health.connect.client.HealthConnectClient.getOrCreate(context.applicationContext)
@@ -366,7 +366,7 @@ class OnlineAccount: ViewModel() {
         val windows=app.stride.domain.DuelWindows.available(start,now)
         var matched=0
         for((index,window) in windows.withIndex()) {
-            if(metric !in source.grantedMetrics()) { message="Allow this category in Health → Access first.";return@launchAction }
+            if(metric !in source.grantedMetrics()) { message="Allow this category in Health, under Data and permissions, first.";return@launchAction }
             val value=source.aggregate(metric,window.first,window.second)
             if(value==null || value<=0) continue
             if(metric !in source.grantedMetrics()) { message="Read permission changed. Sync stopped.";return@launchAction }

@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FriendBoardTest {
+    @Test fun leadSentence() {
+        val people=listOf("You","Maya","Alex","Noah")
+        assertEquals("Maya leads you by one day",FriendBoard.lead(people,listOf(250,300,250,null)))
+        assertEquals("Maya and Alex lead you by 2 days",FriendBoard.lead(people,listOf(200,300,300,50)))
+        assertEquals("3 friends lead you by one day",FriendBoard.lead(people,listOf(0,50,50,50)))
+        assertEquals("You’re in the lead",FriendBoard.lead(people,listOf(300,250,null,null)))
+        assertEquals("You share the lead",FriendBoard.lead(people,listOf(300,300,null,null)))
+        assertEquals("Maya leads with 6 days",FriendBoard.lead(people,listOf(null,300,250,null)))
+        assertEquals("You saved one day of the last 7",FriendBoard.lead(people,listOf(50,null,null,null)))
+        assertEquals("Save a day to leave the start line",FriendBoard.lead(people,List(4) { null }))
+    }
     @Test fun duplicateNamesUseUniqueHandlesAcrossPages() {
         assertEquals(listOf("You","@sam1","Maya","@me2","@sam2"),FriendBoard.displayNames(
             listOf("You","Sam · @sam1","Maya · @maya","You · @me2","SAM · @sam2")))

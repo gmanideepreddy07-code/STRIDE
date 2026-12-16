@@ -1,5 +1,17 @@
 # Project status
 
+## 0.38.0-github (41) | 16 December 2026 | NOT RELEASED
+
+Branch feature/at-a-glance, built on feature/face-to-face. No signed APKs exist for 41. The machine that built this has neither upload key nor the original preview key, so the owner must build, sign and publish. See docs/DISTRIBUTION.md.
+
+Three tabs: Today, Friends (Compare, Challenges, Groups) and Health. Profile and Find anything open from Today. Today shows a lane per person with one mark per saved day, a one-tap save, and sleep and steps against your usual range. Compare uses one line per stat: orange is you, blue is the person or average, grey dots are other friends, the grey band is your usual range. Health opens on day-by-day history. Import, saved copy, access and deletion moved to Data and permissions. Light, Dark and Same as phone replace seven themes. Removed tab reordering, the stock photos and two unused fonts.
+
+Usual range is the middle half of your recorded days over the last four weeks, excluding today, and needs at least seven. Today, Health and Compare now read allowed steps and sleep while open, up to 30 days. This is held in memory, cleared when the app leaves the screen and never sent by reading. Sharing rules, permissions, XP and the backend are unchanged: no file under backend/ changed.
+
+Tested: 115 JVM tests passed, 0 failed. 49 Compose previews match their references. Android lint: 0 errors, 33 warnings and 2 hints. Walked through on an API 37 emulator with fictional friends from a local stand-in server and sample Health Connect records, in light, dark and landscape. Opening screens and saving a day sent no results to that server.
+
+Not tested: the live server, Google sign-in, upgrade from 0.37.0, TalkBack, a physical phone, or two real accounts.
+
 ## Unreleased, branch feature/face-to-face | 16 December 2026
 
 Home and Compare use the Face to face layout. Home opens with friends, then you against your favourite (or first) friend, the shared milestone and your week. With no friends it shows one clear first step. Compare always has two sides: one friend, or everyone as your XP place and the average of friends with complete periods. Friends scroll sideways and keep one colour, replacing pages of three. XP standings are a list instead of rings. Refresh, Choose stats and Sharing sit under Options, with sharing status always visible. Challenge a friend directly from Compare.

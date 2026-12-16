@@ -161,3 +161,5 @@ Return to the root on tab selection. Preserve custom order. Use a shared accessi
 Make Compare the launch destination while preserving tab order. Aggregate friendship-scoped reads locally. Explicit selection and one confirmation fan out to independent recipients. Never forward another member’s results.
 
 2026-12-16 — Face to face comparison: show you against one friend or the friend average instead of every friend in every chart. Health results are never ranked. Only XP has places. Home may read pinned stats but never shares or marks updates as seen.
+
+2026-12-16 — At a glance redesign, approved by the collaborator from a clickable prototype. Three tabs, because most tasks crossed two of the old five. One line design for every stat so it is learned once. Two person colours only, because more did not stay distinct for colour-blind readers. The usual range is the middle half of recorded days, so a single unusual day does not move it. This replaces the six-theme and AMOLED editorial direction in AGENTS.md and the master specification. The owner should confirm and update those rules.

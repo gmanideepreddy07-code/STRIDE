@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter
     val animation=revealProgress(progress.total)
     var expanded by remember(progress) { mutableStateOf(false) }
     var limit by remember(progress) { mutableIntStateOf(10) }
-    ElevatedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(if(saved) "PRIVATE XP · ON THIS PHONE" else "PRIVATE XP · THIS IMPORT",
                 style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)

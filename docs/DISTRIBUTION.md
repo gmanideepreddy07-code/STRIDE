@@ -1,5 +1,16 @@
 # STRIDE direct releases
 
+## 0.38.0-github (41) | 16 December 2026 | NOT RELEASED
+
+Prepared on branch feature/at-a-glance. Release notes and the privacy wording wait on branch release/0.38.0 of STRIDE-updates. To publish, on the machine that holds both signing keys:
+
+1. Merge this branch, then run `gradle test lint :app:assembleLegacy :app:assembleRelease -PstrideGithub=true`.
+2. Sign with `tools/sign-github.ps1`, then check that 0.37.0 upgrades in place.
+3. Push both APKs to the android-v41 branch of STRIDE-updates.
+4. On release/0.38.0 set the tag, APK branch and both SHA-256 values in publish.yml, then merge it to main.
+
+Do not sign with any other key. Android refuses the update on existing phones.
+
 ## 0.37.0-github (40) | 15 December 2026
 
 Live at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.37.0-40. GitHub Actions 49537624007 succeeded. Both public digests matched local signed files. The owner chose the in-app updater later for A001T. No USB install for 40. Last confirmed phone version 38. Owner uses STRIDE-legacy.apk.

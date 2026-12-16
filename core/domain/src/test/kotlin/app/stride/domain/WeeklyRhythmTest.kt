@@ -26,9 +26,4 @@ class WeeklyRhythmTest {
             assertNull(WeeklyRhythm.gap(a,it))
         }
     }
-    @Test fun newestSevenFirstAndNoLostDates() {
-        assertEquals(23..29,WeeklyRhythm.page(30,0))
-        assertEquals(0..1,WeeklyRhythm.page(30,4))
-        for(n in 1..30) assertEquals((0 until n).toList(),((n-1)/7 downTo 0).flatMap { WeeklyRhythm.page(n,it) })
-    }
 }

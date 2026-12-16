@@ -19,12 +19,12 @@ private fun valueLabel(metric: HealthMetric,value: Long?): String = when {
 }
 
 @Composable fun HealthHistoryContent(history: HealthHistory,source:String="Health Connect") {
-    Text("PRIVATE HISTORY",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text("${history.days.first().date} – ${history.days.last().date}",style=MaterialTheme.typography.titleLarge)
     Text("Imported ${history.readAt.atZone(history.zone).format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm"))} · $source · ${history.zone.id}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     HealthMetric.entries.filter { it in history.allowed }.forEach { metric ->
         val code=if(metric==HealthMetric.Steps) "steps" else "sleep"
-        DailyChart(code,metric.title,history.days.sortedBy { it.date }.map { it.date to it.values[metric] },history.readAt.atZone(history.zone).toLocalDate())
+        val points=history.points(metric)
+        DailyChart(code,metric.title,points,history.today,DailyBrief.usual(points,history.today),points.last().first.format(DateTimeFormatter.ofPattern("d MMM")))
         val (recent,prior)=history.completedWeeks(metric)
         val avg=recent.average
         val earlier=prior.average
