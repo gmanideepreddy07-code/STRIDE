@@ -61,7 +61,7 @@ val LocalChallengeNavigationGuard = staticCompositionLocalOf<ChallengeNavigation
     LaunchedEffect(model.challengeDrafts,submitted) {
         if(submitted!=null && model.challengeDrafts.any { it==submitted }) { saveConfirmed=true;submitted=null }
     }
-    TextButton(onClick={exit()},enabled=!model.storageBusy) { Text("← Back to challenges") }
+    TextButton(onClick={exit()},enabled=!model.storageBusy) { Text("Back to challenges") }
     Text("FRIENDLY COMPETITION",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     Text(if(review) "Review your challenge." else "Make it your own.",style=MaterialTheme.typography.headlineLarge)
     Text("Local planning preview · Names are placeholders, not connected accounts. Saving never sends invitations or starts scoring.",color=MaterialTheme.colorScheme.onSurfaceVariant)

@@ -16,7 +16,6 @@ import kotlinx.coroutines.delay
     var title by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var confirm by remember { mutableStateOf<Pair<String,()->Unit>?>(null) }
-    HorizontalDivider()
     Text(if(tournaments) "Choose a group" else "Group chats",style=MaterialTheme.typography.titleLarge)
     if(tournaments) Text("Join a group to enter its challenge. Only the group owner can start one.")
     else Text("Group members can see the last 50 messages, including those sent before they joined.")

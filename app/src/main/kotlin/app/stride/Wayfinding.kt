@@ -15,14 +15,14 @@ import app.stride.domain.*
 
 @Composable fun SectionPicker(labels:List<String>,active:Int,enabled:Boolean=true,onPick:(Int)->Unit) {
     val c=MaterialTheme.colorScheme
-    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().background(c.onSurface.copy(.085f),RoundedCornerShape(16.dp)).padding(4.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().background(c.surfaceVariant,RoundedCornerShape(12.dp)).padding(3.dp)) {
         val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
         val vertical=maxWidth.value/scale < labels.size*(if(labels.size==4) 80 else 94)
         @Composable fun item(i:Int,m:Modifier) {
             val chosen=i==active
             Surface(modifier=m.selectable(chosen,enabled,Role.Tab) {onPick(i)},
-                shape=RoundedCornerShape(12.dp),color=if(chosen) c.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent,
-                shadowElevation=if(chosen) 2.dp else 0.dp,contentColor=if(chosen) c.primary else c.onSurface) {
+                shape=RoundedCornerShape(10.dp),color=if(chosen) (if(app.stride.design.LocalStrideColors.current.dark) androidx.compose.ui.graphics.Color(0xFF3A3A3B) else c.surface) else androidx.compose.ui.graphics.Color.Transparent,
+                shadowElevation=if(chosen) 1.dp else 0.dp,contentColor=if(chosen) c.onSurface else c.onSurfaceVariant) {
                 Box(Modifier.heightIn(min=48.dp).padding(horizontal=6.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
                     Text(labels[i],style=MaterialTheme.typography.labelLarge,fontWeight=if(chosen) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium)
                 }
@@ -33,17 +33,15 @@ import app.stride.domain.*
     }
 }
 
-val LocalFindTask=staticCompositionLocalOf<(() -> Unit)?> { null }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun TaskPicker(close:()->Unit,open:(String)->Unit) {
     var query by remember { mutableStateOf("") }
     val results=Tasks.find(query)
     ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxWidth().imePadding().padding(horizontal=20.dp)) {
-            Text("Search STRIDE",style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics { heading() })
+            Text("Find anything",style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics { heading() })
             OutlinedTextField(query,{query=it.take(60)},singleLine=true,modifier=Modifier.fillMaxWidth().padding(vertical=10.dp),
-                label={Text("Search actions")},placeholder={Text("Try sleep, chat or XP")})
+                label={Text("Search")},placeholder={Text("Try sleep, chat or share")})
             Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
                 if(results.isEmpty()) {
                     Text("No matching action. Try a shorter word.")

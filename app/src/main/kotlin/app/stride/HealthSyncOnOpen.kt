@@ -2,10 +2,8 @@ package app.stride
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.*
-import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.stride.domain.HealthHistoryImporter
 import java.time.*
 import kotlinx.coroutines.*
 
@@ -20,10 +18,7 @@ import kotlinx.coroutines.*
             val now=Instant.now()
             if(now.toEpochMilli()-prefs.getLong("last_sync",0) in 0L..900000L) return@repeatOnLifecycle
             try {
-                val source=HealthConnectHistorySource(HealthConnectClient.getOrCreate(ctx))
-                val history=HealthHistoryImporter(source).read(7,now,ZoneId.systemDefault())
-                if(!source.grantedMetrics().containsAll(history.allowed)) throw SecurityException()
-                currentCoroutineContext().ensureActive()
+                val history=readDays(ctx,7,now)
                 if(!prefs.getBoolean("sync_on_open",false)) return@repeatOnLifecycle
                 PrivateHealthStore(ctx).progress(history)
                 prefs.edit().putLong("last_sync",now.toEpochMilli()).putBoolean("sync_failed",false).apply()

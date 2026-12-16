@@ -2,284 +2,204 @@ package app.stride
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
+import app.stride.design.LocalStrideColors
 import app.stride.domain.*
 import kotlin.math.*
 
 private val sections=listOf(
-    "Daily highlights" to listOf(0,8,1,11),
-    "Sleep stages" to listOf(4,5,6,7),
+    "Daily" to listOf(3,0,8,1,11),
+    "Sleep stages" to listOf(4,6,5,7),
     "Movement" to listOf(9,10),
-    "Heart & breathing" to listOf(2,17,18,19,20,21),
+    "Heart and breathing" to listOf(2,17,18,19,20,21),
     "Heart-rate zones" to listOf(12,13,14,15,16)
 )
-private fun nameFor(i:Int)=when(i) {
+internal fun nameFor(i:Int)=when(i) {
     2 -> "Resting pulse"
-    11 -> "Cardio load estimate"
+    11 -> "Cardio load"
+    18 -> "Heart rate variability"
     19 -> "Blood oxygen"
-    20 -> "Breathing"
+    20 -> "Breathing rate"
     else -> metrics[i].second
 }
+private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".format(value) else label(it,value) }
 
-@Composable internal fun AllStats(names:List<String>,values:List<List<SharedAverage?>>,span:Int,
-    sample:Boolean=false,featured:Int=0,follow:((Int)->Unit)?=null,pinned:Set<String> = emptySet(),missing:List<List<String>> = emptyList(),previous:Int?=null,changes:Map<String,List<String>> = emptyMap(),brief:Map<String,DayContrast> = emptyMap(),pick:(Int)->Unit) {
+@Composable private fun PersonChip(name:String,on:Boolean,favourite:Boolean,click:()->Unit) {
+    val s=LocalStrideColors.current
+    Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(on) s.them else Color.Transparent)
+        .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(12.dp)).selectable(on,role=Role.Tab,onClick=click)
+        .semantics { if(favourite) stateDescription="Favourite" }.padding(horizontal=16.dp),contentAlignment=Alignment.Center) {
+        Text(name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=1)
+    }
+}
+
+@Composable private fun StatRow(i:Int,left:SharedAverage?,leftMissing:String,right:String?,rightNote:String,summary:String,click:(()->Unit)?,ruler:@Composable ()->Unit) {
     val c=MaterialTheme.colorScheme
-    var page by remember(names,featured) { mutableIntStateOf((featured-1).coerceAtLeast(0)/3) }
-    val pages=((names.size-1+2)/3).coerceAtLeast(1)
-    val positions=listOf(0)+names.indices.drop(1+page*3).take(3)
-    val display=remember(names) { FriendBoard.displayNames(names) }
-    val participants=positions.map { display[it] }
-    val xp=values[3]
-    val ranks=FriendBoard.xpPlaces(xp.map { it?.value })
-    var focus by remember(page,names,featured) { mutableIntStateOf(positions.indexOf(featured).coerceAtLeast(0)) }
-    val active=positions[focus]
-    val t=revealProgress(listOf(span,page))
-    val fs=LocalDensity.current.fontScale
-    val theme=app.stride.design.LocalStrideTheme.current
-    val people=theme.series
-    val apple=theme==app.stride.design.StrideTheme.Apple
-    if(pages>1) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-        TextButton(onClick={page--},enabled=page>0) { Text("Previous") }
-        Text("${page+1} of $pages")
-        TextButton(onClick={page++},enabled=page+1<pages) { Text("Next") }
-    }
-    val updated=metrics.indices.filter { changes[metrics[it].first].orEmpty().isNotEmpty() }
-    if(follow!=null && positions.size>1) {
-        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            positions.forEachIndexed { n,i ->
-                FilterChip(selected=focus==n,onClick={focus=n},
-                    label={Text(if(i==0) "Everyone" else display[i])},
-                    modifier=Modifier.heightIn(min=48.dp))
-            }
-        }
-        if(active!=0 || featured>0) TextButton(onClick={follow(if(active==featured) 0 else active)}) {
-            Text(if(active==0 || active==featured) "Clear favourite" else "Always compare with "+display[active])
+    val title=nameFor(i)
+    @Composable fun Value(text:String?,note:String,modifier:Modifier,align:TextAlign) {
+        Column(modifier) {
+            if(text!=null) Text(text,Modifier.fillMaxWidth(),textAlign=align,style=MaterialTheme.typography.titleLarge)
+            if(note.isNotEmpty()) Text(note,Modifier.fillMaxWidth(),textAlign=align,style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         }
     }
-    @Composable fun Standings() {
-        val week=GroupPulse.week(xp,xp.firstOrNull { it!=null }?.date.orEmpty())
-        val shape=RoundedCornerShape(29.dp)
-        Surface(shape=shape,color=c.surface,contentColor=c.onSurface,shadowElevation=if(apple) 4.dp else 0.dp,
-            border=BorderStroke(1.dp,Brush.linearGradient(listOf(c.primary.copy(.32f),c.outlineVariant,people[1].copy(.21f))))) {
-            Column(Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(lerp(c.surface,people[0],if(apple) .12f else .15f),c.surface,lerp(c.surface,people[1],.07f)),
-                center=Offset.Zero,radius=890f)).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Text(if(span==7) "Weekly XP" else "Group XP",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-                    if(sample) Text("Sample",color=people[0],style=MaterialTheme.typography.labelLarge)
-                    else TextButton(onClick={pick(3)}) { Text("Details  ›",color=people[0]) }
-                }
-                if(xp.any { it!=null } || !sample) {
-                    Text(FriendBoard.recap(xp.map { it?.value }),style=MaterialTheme.typography.titleMedium)
-                    if(active>0) WeeklyRhythm.gap(xp[0],xp[active])?.let { gap ->
-                        Text(if(gap==0) "Level on XP" else "${abs(gap)} XP apart",style=MaterialTheme.typography.labelMedium)
-                    }
-                    if(span==7 && previous!=null && xp.first()!=null) {
-                        val delta=xp.first()!!.value-previous
-                        Text((if(delta>0) "+" else "")+"$delta XP vs previous 7 days",style=MaterialTheme.typography.bodyMedium)
-                    }
+    Column(Modifier.fillMaxWidth().then(if(click==null) Modifier else Modifier.clickable(onClickLabel="Open $title for all friends",onClick=click))
+        .clearAndSetSemantics { contentDescription="$title. $summary";if(click!=null) { role=Role.Button;onClick { click();true } } }.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        if(LargeText()) Text(title,style=MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Value(left?.let { shown(i,it.value) },if(left==null) leftMissing else partly(left),Modifier.weight(1f),TextAlign.Start)
+            if(!LargeText()) Text(title,Modifier.widthIn(max=140.dp),style=MaterialTheme.typography.titleMedium,textAlign=TextAlign.Center)
+            Value(right,rightNote,Modifier.weight(1f),TextAlign.End)
+        }
+        ruler()
+    }
+}
+internal fun partly(row:SharedAverage)=if(row.metric!="xp" && row.days>1 && row.samples<row.days) "${row.samples} of ${row.days} days" else ""
 
-                }
-                @Composable fun Rings(modifier:Modifier) {
-                    Box(modifier.aspectRatio(1f),contentAlignment=Alignment.Center) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            val w=size.minDimension
-                            val stroke=w*.054f
-                            positions.forEachIndexed { n,i ->
-                                val radius=w*(.456f-.068f*n)
-                                val ratio=((xp[i]?.value ?: 0)/(span*PersonalXp.DAILY).toFloat()).coerceIn(0f,1f)
-                                val color=people[n]
-                                drawCircle(color.copy(.14f),radius,style=Stroke(stroke))
-                                if(ratio>0) {
-                                    val sweep=ratio*360f*t
-                                    drawArc(Brush.sweepGradient(listOf(color,color.copy(.76f),color)), -90f,sweep,false,
-                                        Offset(center.x-radius,center.y-radius),Size(radius*2,radius*2),style=Stroke(stroke,cap=StrokeCap.Round))
-                                    val angle=(sweep-90)*PI/180
-                                    drawCircle(Color.White.copy(.85f),stroke*.23f,center+Offset(cos(angle).toFloat()*radius,sin(angle).toFloat()*radius))
-                                }
-                            }
-                        }
-                        if(fs<=1.25f) Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                            Text(ranks[active]?.let { "#$it" } ?: "—",color=people[focus],fontSize=19.sp,fontWeight=FontWeight.Bold)
-                            Text("Place",fontSize=10.sp,color=c.onSurfaceVariant)
-                        }
-                    }
-                }
-                @Composable fun Legend(modifier:Modifier) {
-                    Column(modifier) {
-                        positions.forEachIndexed { n,i ->
-                            Row(Modifier.fillMaxWidth().background(if(n==focus) people[n].copy(.13f) else Color.Transparent,RoundedCornerShape(14.dp))
-                                .clickable { focus=n }.heightIn(min=48.dp).padding(horizontal=7.dp,vertical=4.dp)
-                                .semantics(mergeDescendants=true) { selected=n==focus;contentDescription=names[i]+", "+(xp[i]?.let { "${it.value} XP, place "+ranks[i] } ?: "no shared XP") },
-                                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                                Box(Modifier.size(9.dp).background(people[n],CircleShape))
-                                Text(display[i],Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
-                                Text(xp[i]?.value?.toString() ?: "—",color=if(theme==app.stride.design.StrideTheme.Mono) c.onSurface else people[n],fontWeight=FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-                if(xp.any { it!=null } || follow!=null) BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    if(xp.none { it!=null }) Legend(Modifier.fillMaxWidth()) else if(maxWidth.value/fs<285) Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                        Rings(Modifier.width(190.dp))
-                        Legend(Modifier.fillMaxWidth())
-                    } else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                        Rings(Modifier.weight(1.08f))
-                        Legend(Modifier.weight(1f))
-                    }
-                }
-                if(span==7 && week.contributors>=2) {
-                    HorizontalDivider(color=c.outlineVariant)
-                    Text("Together · "+week.days+" days logged",style=MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth().clearAndSetSemantics {},horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        val filled=if(week.remaining==0) 7 else 7-week.remaining
-                        repeat(7) { i ->
-                            Box(Modifier.weight(1f).height(8.dp).background(if(i<filled) people[0] else c.onSurface.copy(.12f),CircleShape))
-                        }
-                    }
-                    Text(if(week.remaining==0) "Milestone reached · "+week.milestones+" sets of 7" else
-                        "${week.remaining} more to reach ${week.days+week.remaining} · ${week.contributors} people",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
-                }
-                if(!sample) Text("50 XP per saved day · Device scores",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
-            }
-        }
+internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
+    val code=metrics[i].first
+    val delta=WeeklyRhythm.gap(mine,other) ?: return null
+    return if(delta==0) "Same result" else (if(code=="steps") "%,d steps".format(abs(delta)) else label(code,abs(delta)))+" apart"
+}
+
+/** You against one friend, or against the average of everyone. [focus] 0 means everyone. */
+@Composable internal fun AllStats(names:List<String>,values:List<List<SharedAverage?>>,span:Int,
+    sample:Boolean=false,focus:Int=0,choose:(Int)->Unit={},favourite:Int=0,follow:((Int)->Unit)?=null,pinned:Set<String> = emptySet(),missing:List<List<String>> = emptyList(),previous:Int?=null,changes:Map<String,List<String>> = emptyMap(),
+    usual:(String)->LongRange?={ null },between:@Composable ()->Unit={},actions:@Composable (Int)->Unit={},pick:(Int)->Unit) {
+    val c=MaterialTheme.colorScheme
+    val s=LocalStrideColors.current
+    val display=remember(names) { FriendBoard.displayNames(names) }
+    val active=focus.coerceIn(names.indices)
+    val them=if(active==0) "Friends’ average" else display[active]
+    fun absent(i:Int,person:Int)=missing.getOrNull(i)?.getOrNull(person) ?: "No records"
+    val scroll=rememberScrollState()
+    // Keep the chosen person visible when they sit off the right edge.
+    LaunchedEffect(active,scroll.maxValue) { if(active>2 && names.size>1) scroll.scrollTo(scroll.maxValue*active/(names.size-1)) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        PersonChip("Everyone",active==0,false) { choose(0) }
+        names.indices.drop(1).forEach { i -> PersonChip(display[i],active==i,i==favourite) { choose(i) } }
     }
-    if("xp" in pinned) Standings()
-    else Fold(if(span==7) "Weekly XP and standings" else "XP and standings","standings") { Standings() }
+    between()
+    val xp=values[3]
+    val mine=xp[0]
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(if(active==0) "You and your friends" else "You and "+display[active],Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+            Text(if(active==0) FriendBoard.recap(xp.map { it?.value }) else xp[active].let { theirs -> when {
+                mine==null || theirs==null -> "Share saved days to see the gap"
+                mine.value==theirs.value -> "Level on saved days"
+                else -> (abs(mine.value-theirs.value)/PersonalXp.DAILY.toInt()).let { if(it==1) "One saved day apart" else "$it saved days apart" }
+            } },style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+        }
+        if(follow!=null && active>0) IconAction(if(active==favourite) 12 else 11,if(active==favourite) "Clear favourite" else "Always open with "+display[active]) { follow(if(active==favourite) 0 else active) }
+    }
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { actions(active) }
+    val updated=metrics.indices.mapNotNull { i ->
+        changes[metrics[i].first].orEmpty().filter { active==0 || it==names[active] }.takeIf { it.isNotEmpty() }?.let { i to it }
+    }
     if(updated.isNotEmpty()) {
-        Text(if(sample) "Example updates" else "Since your last check",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        Text(if(sample) "Example updates" else "New since your last check",Modifier.semantics { heading() },style=MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            updated.forEach { i ->
-                val who=changes.getValue(metrics[i].first)
-                val label=display.getOrElse(names.indexOf(who.first())) { who.first() }+(if(who.size>1) " +${who.size-1}" else "")+" · "+nameFor(i)
-                if(sample) Text(label,Modifier.padding(8.dp),style=MaterialTheme.typography.labelLarge)
-                else FilledTonalButton(onClick={pick(i)},modifier=Modifier.heightIn(min=48.dp)) { Text(label) }
+            updated.forEach { (i,who) ->
+                val label=display.getOrElse(names.indexOf(who.first())) { who.first() }+(if(who.size>1) " +${who.size-1}" else "")+", "+nameFor(i)
+                if(sample) Text(label,Modifier.padding(vertical=8.dp),style=MaterialTheme.typography.labelLarge)
+                else FilledTonalButton(onClick={pick(i)}) { Text(label) }
             }
         }
     }
-    val chosen=metrics.indices.filter { metrics[it].first in pinned && it!=3 }
-    val available=metrics.indices.filter { it!=3 && (it in chosen || values[it].any { row -> row!=null }) }
-    val sorted=listOf("Pinned" to chosen) + sections.map { (title,list) ->
-        title to list.filter { it in available && it !in chosen }
-    }
-    sorted.filter { it.second.isNotEmpty() }.forEach { (title,indices) ->
-        Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-        indices.forEach { i ->
-            val rows=positions.map { values[i][it] }
-            StatLanes(i,participants,rows,people,focus,t,sample,
-                if(focus==0) DailyBrief.friends(values[i]) else null,
-                brief[metrics[i].first],positions.map { missing.getOrNull(i)?.getOrNull(it) ?: "No records" }) { pick(i) }
+    Row(Modifier.fillMaxWidth().padding(top=6.dp).clearAndSetSemantics {},horizontalArrangement=Arrangement.SpaceBetween) { Dotted("You",s.you);Dotted(them,s.them,square=active==0) }
+    fun has(i:Int)=values[i][0]!=null || (if(active==0) values[i].any { it!=null } else values[i][active]!=null)
+    val ranks=FriendBoard.xpPlaces(xp.map { it?.value })
+    @Composable fun Stat(i:Int) {
+        val row=values[i]
+        val code=metrics[i].first
+        val mean=if(active==0) DailyBrief.mean(row) else null
+        val other=if(active>0) row[active] else null
+        val value=if(active>0) other?.value else mean?.value
+        val place=if(i==3 && active==0) ranks[0] else null
+        val note=when {
+            active>0 -> if(other==null) absent(i,active) else partly(other)
+            i==3 -> if(place==null) "No place yet" else "of ${xp.count { it!=null }}"
+            mean!=null -> if(mean.peers==1) "1 friend" else "${mean.peers} friends"
+            row.drop(1).any { it!=null } -> "Some days missing"
+            else -> "Not shared"
+        }
+        val right=if(place!=null) "#$place" else value?.let { shown(i,it) }
+        val range=usual(code)
+        val words=listOfNotNull("You, "+(row[0]?.let { shown(i,it.value)+" "+partly(it) } ?: absent(i,0)),them+", "+listOfNotNull(right,note.ifEmpty { null }).joinToString(" "),
+            if(active>0) friendGap(i,row[0],other) else null,range?.let { "Your usual day is "+chartValue(code,it.first)+" to "+chartValue(code,it.last) }).joinToString(". ")
+        StatRow(i,row[0],absent(i,0),right,note,words,if(sample) null else { { pick(i) } }) {
+            Ruler(code,row[0]?.value?.toLong(),value?.toLong(),if(active>0) initial(display[active]) else "",active==0,
+                row.indices.drop(1).filter { it!=active }.mapNotNull { row[it]?.value?.toLong() },range)
         }
     }
-    val shortcuts=sections.first().second.filter { it !in available }
-    if(!sample && shortcuts.isNotEmpty()) {
-        Text(if(available.isEmpty()) "Compare a stat" else "Quick comparisons",style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
-        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            shortcuts.forEach { i ->
-                OutlinedButton(onClick={pick(i)},modifier=Modifier.heightIn(min=48.dp)) { Text(nameFor(i)) }
+    val stageRows=sections[1].second
+    // Only draw a split night when every stage is known, so a missing stage never looks like none.
+    fun night(person:Int)=stageRows.map { values[it][person]?.value }.takeIf { row -> row.all { it!=null } }?.map { it!! }
+    val myNight=night(0)
+    val theirNight=if(active>0) night(active) else null
+    val split=myNight!=null || theirNight!=null
+    sections.forEachIndexed { n,(title,all) ->
+        val rows=if(n==0) (all+metrics.indices.filter { metrics[it].first in pinned && it!in all }) else all.filter { has(it) && metrics[it].first !in pinned }
+        if(n==1 && split) {
+            HorizontalDivider()
+            Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+            val longest=maxOf(myNight?.sum() ?: 0,theirNight?.sum() ?: 0)
+            listOf("You" to myNight,them to theirNight).forEach { (who,parts) ->
+                if(active>0 || parts!=null) Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text(who,style=MaterialTheme.typography.titleMedium)
+                    if(parts==null) Text(if(who=="You") "Tap each stage below to read yours" else "Not all stages shared",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant) else SplitBar(parts,longest)
+                }
+            }
+            Column {
+                all.forEachIndexed { k,i ->
+                    Row(Modifier.fillMaxWidth().then(if(sample) Modifier else Modifier.clickable { pick(i) }).semantics(mergeDescendants=true) {}.heightIn(min=if(sample) 32.dp else 48.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(LargeText()) 8.dp else 16.dp)) {
+                        Dotted(listOf("Deep","REM","Light","Awake")[k],s.stages[k],square=true,modifier=Modifier.weight(1f))
+                        Text(values[i][0]?.let { shown(i,it.value) } ?: "–",style=MaterialTheme.typography.titleMedium)
+                        if(active>0) Text(values[i][active]?.let { shown(i,it.value) } ?: "–",Modifier.widthIn(min=72.dp),textAlign=TextAlign.End,style=MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        } else if(rows.isNotEmpty()) {
+            if(n>0) { HorizontalDivider();Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge) }
+            Column {
+                rows.forEachIndexed { k,i -> if(k>0) HorizontalDivider();Stat(i) }
+                if(n==0) Text((if(rows.any { usual(metrics[it].first)!=null }) "The grey band is your usual range. " else "")+(if(names.size>2) "Grey dots are your other friends. " else "")+if(sample) "" else "Tap a stat for details and sharing.",
+                    Modifier.padding(top=4.dp),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
             }
         }
     }
-    val others=sections.drop(1).map { (title,items) -> title to items.filter { it !in available } }.filter { it.second.isNotEmpty() }
-    if(!sample && others.isNotEmpty()) Fold("All other stats") {
+    val week=GroupPulse.week(xp,xp.firstOrNull { it!=null }?.date.orEmpty())
+    if(active==0 && span==7 && week.contributors>=2) {
+        HorizontalDivider()
+        Together(week)
+        if(previous!=null && mine!=null) {
+            val delta=(mine.value-previous)/PersonalXp.DAILY.toInt()
+            Text(if(delta==0) "You saved as many days as the week before." else "You saved ${abs(delta)} "+(if(abs(delta)==1) "day " else "days ")+(if(delta>0) "more" else "fewer")+" than the week before.",style=MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val others=sections.drop(1).map { (title,items) -> title to items.filter { !has(it) && metrics[it].first !in pinned } }.filter { it.second.isNotEmpty() }
+    if(!sample && others.isNotEmpty()) Fold("More stats") {
         others.forEach { (title,items) ->
             Text(title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                items.forEach { i ->
-                    OutlinedButton(onClick={pick(i)},modifier=Modifier.heightIn(min=48.dp)) { Text(nameFor(i)) }
-                }
-            }
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { items.forEach { i -> FilledTonalButton(onClick={pick(i)}) { Text(nameFor(i)) } } }
         }
     }
-    Text(if(sample) "Fictional group · No personal data" else "Each chart has its own scale. Averages use recorded days. Only device XP has places.",
+    Text(if(sample) "Fictional group. No personal data." else "Averages use recorded days. XP is 50 per saved day, reported by each phone. Only XP has places.",
         style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
 }
 
-@Composable private fun StatLanes(i:Int,names:List<String>,rows:List<SharedAverage?>,colors:List<Color>,
-    focus:Int,t:Float,sample:Boolean,group:FriendContrast?,yesterday:DayContrast?,missing:List<String>,pick:()->Unit) {
-    val c=MaterialTheme.colorScheme
-    val peak=maxOf(1,rows.maxOfOrNull { it?.value ?: 0 } ?: 0)
-    val title=nameFor(i)
-    val summary=names.indices.joinToString(". ") { n ->
-        names[n]+", "+(rows[n]?.let { label(it.metric,it.value)+", ${it.samples} of ${it.days} days" } ?: missing[n])
-    }
-    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),color=c.surface,
-        border=BorderStroke(1.dp,c.outlineVariant.copy(.55f))) {
-        Column(Modifier.fillMaxWidth()
-            .then(if(sample) Modifier else Modifier.clickable(onClickLabel="Open $title for all friends",onClick=pick))
-            .semantics(mergeDescendants=true) { contentDescription="$title. $summary" }
-            .padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                if(!sample) Text("›",Modifier.clearAndSetSemantics {},color=c.primary,style=MaterialTheme.typography.titleLarge)
-            }
-            val key=metrics[i].first
-            if(group!=null) {
-                val comparison=if(group.peers==1) "1 friend" else "the average of ${group.peers} friends"
-                Text(differenceText(key,group.difference)+" "+comparison+" · Full periods only",
-                    style=MaterialTheme.typography.bodyMedium,color=c.primary)
-            }
-            if(focus>0) {
-                val delta=WeeklyRhythm.gap(rows.first(),rows[focus])
-                if(delta!=null) {
-                    val code=metrics[i].first
-                    val gap=if(delta==0) "Same result" else (if(code=="steps") "%,d steps".format(abs(delta)) else label(code,abs(delta)))+" apart"
-                    Text(gap+" · You & "+names[focus],style=MaterialTheme.typography.bodyMedium,color=c.primary)
-                }
-            }
-            if(yesterday!=null) {
-                Column(Modifier.fillMaxWidth().background(c.primary.copy(.07f),RoundedCornerShape(14.dp)).padding(12.dp)) {
-                    Text("Yesterday · "+chartValue(key,yesterday.amount),style=MaterialTheme.typography.titleSmall)
-                    Text(yesterday.contextLine(key),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
-                }
-            }
-            val large=LocalDensity.current.fontScale>1.35f
-            val order=(listOf(0,focus)+names.indices).distinct()
-            order.forEach { n ->
-                val name=names[n]
-                val item=rows[n]
-                val tone=colors[n]
-                val person=name
-                val value=item?.let { if(it.metric=="steps") "%,d".format(it.value) else label(it.metric,it.value) } ?: missing[n]
-                Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    val caption=if(item!=null && item.days>1 && item.samples<item.days) "$person · ${item.samples}/${item.days} days" else person
-                    val weight=if(n==focus) FontWeight.Bold else FontWeight.Medium
-                    if(large) {
-                        Text(caption,style=MaterialTheme.typography.bodyMedium)
-                        Text(value,style=MaterialTheme.typography.titleMedium,fontWeight=weight)
-                    } else Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text(caption,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium,fontWeight=weight)
-                        Text(value,Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End,
-                            style=MaterialTheme.typography.bodyMedium,fontWeight=weight,color=if(item==null) c.onSurfaceVariant else c.onSurface)
-                    }
-                    if(item!=null) Canvas(Modifier.fillMaxWidth().height(if(i==0 || i==8) 13.dp else 8.dp)) {
-                        val r=CornerRadius(size.height/2)
-                        drawRoundRect(c.onSurface.copy(.08f),cornerRadius=r)
-                        val len=size.width*t*item.value/peak
-                        if(len>0) drawRoundRect(Brush.horizontalGradient(listOf(tone.copy(.57f),tone),endX=len),
-                            size=Size(len,size.height),cornerRadius=r)
-                        if(i==8) repeat(9) { k ->
-                            val x=(k+1)*size.width/10
-                            drawLine(c.surface,Offset(x,0f),Offset(x,size.height),2.dp.toPx())
-                        }
-                        if(i==0 && len>0) {
-                            val dot=Offset(len.coerceIn(size.height/2,size.width-size.height/2),size.height/2)
-                            drawCircle(c.surface,size.height*.34f,dot)
-                            drawCircle(tone,size.height*.19f,dot)
-                        }
-                    }
-                }
-            }
-        }
-    }
+@Composable internal fun Together(week:GroupPulse.Week) {
+    Text("${week.days} days saved together",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+    SevenDays(7-week.remaining,LocalStrideColors.current.you)
+    Text(if(week.remaining==0) "Milestone reached: "+week.milestones+" sets of 7" else
+        "${week.remaining} more to reach ${week.days+week.remaining}, from ${week.contributors} people",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }

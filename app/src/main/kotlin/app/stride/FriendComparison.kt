@@ -8,11 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
@@ -25,8 +22,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.stride.domain.*
 import kotlinx.coroutines.*
 import java.time.*
+import java.time.format.DateTimeFormatter
 
-private suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,end:LocalDate,series:((List<Pair<LocalDate,Long?>>)->Unit)?=null):SharedAverage? {
+internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,end:LocalDate,series:((List<Pair<LocalDate,Long?>>)->Unit)?=null):SharedAverage? {
     val zone=ZoneId.systemDefault()
     val dates=(0 until span).map { end.minusDays(it.toLong()) }
     if(key=="xp") {
@@ -59,7 +57,7 @@ internal fun label(key:String,n:Int)=when(key) {
     "sleep",in stages->CompareStats.sleepLabel(n)
     "exercise"->"$n min"
     "pulse","bpm"->"$n bpm"
-    "steps"->"$n steps"
+    "steps"->"%,d steps".format(n)
     "distance"->"%.2f km".format(n/1000.0)
     "floors"->"$n floors"
     "oxygen"->"$n%"
@@ -71,64 +69,15 @@ internal fun label(key:String,n:Int)=when(key) {
     else->"$n XP"
 }
 
-private data class Line(val name:String,val sample:SharedAverage?,val status:String="Not shared")
-
 internal val metrics=listOf("sleep" to "Sleep","exercise" to "Exercise","pulse" to "Pulse","xp" to "XP",
     "deep" to "Deep sleep","light" to "Light sleep","rem" to "REM sleep","awake" to "Awake time",
     "steps" to "Steps","distance" to "Distance","floors" to "Floors",
     "load" to "Cardio load estimate","z1" to "Zone 1","z2" to "Zone 2","z3" to "Zone 3","z4" to "Zone 4","z5" to "Zone 5",
     "bpm" to "Heart rate","hrv" to "HRV","oxygen" to "Oxygen saturation","resp" to "Breathing rate","vo2" to "VO₂ max")
 private val periods=listOf(1,7,30)
-
-@Composable private fun ComparisonCard(metric:String,title:String,period:String,lines:List<Line>) {
-    val places=if(metric=="xp") FriendBoard.xpPlaces(lines.map { it.sample?.value }) else emptyList()
-    val standings=lines.mapIndexed { i,line ->
-        val rank=places.getOrNull(i)
-        i to (if(rank==null) line else line.copy(name="#$rank  "+line.name))
-    }.sortedByDescending { if(metric=="xp") it.second.sample?.value else null }
-    val peak=maxOf(1,lines.maxOfOrNull { it.sample?.value ?: 0 } ?: 0)
-    val t=revealProgress(listOf(metric,period))
-    val c=MaterialTheme.colorScheme
-    val theme=app.stride.design.LocalStrideTheme.current
-    val series=theme.series
-    val soft=c.onSurfaceVariant
-    Surface(shape=MaterialTheme.shapes.large,color=c.surface,contentColor=c.onSurface,
-        border=BorderStroke(1.dp,c.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(series[0].copy(.07f),Color.Transparent,series[1].copy(.04f))))) {
-            Box(Modifier.fillMaxWidth()) {
-                SportPhoto(true,Modifier.matchParentSize())
-                Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(.93f),Color.Black.copy(.54f)))))
-                Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    CoverTitle(title.uppercase(),size=30)
-                    Text(period,style=MaterialTheme.typography.bodyMedium,color=Color.White)
-                }
-            }
-            Column(Modifier.padding(horizontal=19.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
-                standings.forEach { (index,line) ->
-                    val color=if(index==0) series.first() else series[1+(index-1)%3]
-                    val row=line.sample
-                    val value=row?.let { label(metric,it.value) } ?: line.status
-                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants=true) {},verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Text(line.name,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                            Text(value,Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.End,color=if(row==null) soft else color,
-                                fontSize=if(row==null) 14.sp else 20.sp,fontWeight=FontWeight.Bold)
-                        }
-                        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-                            val r=androidx.compose.ui.geometry.CornerRadius(size.height/2)
-                            drawRoundRect(c.onSurface.copy(.12f),cornerRadius=r)
-                            val w=t*size.width*(row?.value ?: 0)/peak
-                            if(w>0) drawRoundRect(Brush.horizontalGradient(listOf(color.copy(.56f),color)),
-                                size=androidx.compose.ui.geometry.Size(w,size.height),cornerRadius=r)
-                        }
-                        if(row!=null && metric!="xp" && row.days>1)
-                            Text("${row.samples} of ${row.days} days recorded",style=MaterialTheme.typography.bodySmall,color=soft)
-                    }
-                }
-            }
-        }
-    }
-}
+/** Your own result, as last sent to a friend, when every copy agrees. */
+internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summaries.values.flatten()
+    .filter { it.self && it.metric==code && it.days==span && it.date==end.toString() }.distinct().singleOrNull()
 
 @Composable fun ComparisonPreview() {
     val raw=listOf(455,42,62,250,74,265,116,24,8234,5420,12,64,22,12,6,0,0,78,48,97,15,43)
@@ -141,7 +90,8 @@ private val periods=listOf(1,7,30)
         SharedAverage(metrics[i].first,7,"",value,7,n==0)
     } }
     Text("Last 7 days · Fictional data",style=MaterialTheme.typography.bodyMedium)
-    AllStats(listOf("You","Maya","Alex","Noah"),values,7,true,previous=200,changes=mapOf("sleep" to listOf("Maya"),"steps" to listOf("Alex"))) {}
+    var focus by rememberSaveable { mutableIntStateOf(1) }
+    AllStats(listOf("You","Maya","Alex","Noah"),values,7,sample=true,focus=focus,choose={focus=it},previous=200,changes=mapOf("sleep" to listOf("Maya"),"steps" to listOf("Alex"))) {}
 }
 
 @Composable private fun SharePreference(enabled:Boolean, count:Int, busy:Boolean, change:(Boolean)->Unit) {
@@ -156,29 +106,29 @@ private val periods=listOf(1,7,30)
     }
 }
 
-@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,friends:()->Unit) {
+/** [open] is the chosen friend, or "" for everyone. Null opens the saved favourite. */
+@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},groups:()->Unit={},friends:()->Unit) {
     val ctx=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(false) }
     DisposableEffect(lifecycle) {
-        val window=generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()?.window
-        val flag=android.view.WindowManager.LayoutParams.FLAG_SECURE
-        val was=((window?.attributes?.flags ?: 0) and flag)!=0
-        window?.addFlags(flag)
         val observer=LifecycleEventObserver { _,event ->
             if(event==Lifecycle.Event.ON_RESUME) active=true
             if(event==Lifecycle.Event.ON_PAUSE) active=false
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer);if(!was) window?.clearFlags(flag) }
+        onDispose { lifecycle.removeObserver(observer) }
     }
+    SecureScreen()
+    healthGlance()
     if(!active && !androidx.compose.ui.platform.LocalInspectionMode.current) return
     val account=model.session?.userId
     if(account==null || model.friends.isEmpty()) {
+        header()
         val signedIn=account!=null
         if(model.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); return }
         val incoming=model.requests.count { it.receiver==account }
-        if(!signedIn) PhotoHeader("MOVE TOGETHER",track=true)
+        if(!signedIn) Text("See your week next to a friend’s",style=MaterialTheme.typography.headlineMedium)
         Text(when {
             !signedIn -> "Sign in to find your friends, invitations and shared results. Health access is separate."
             model.profile==null -> "Your profile couldn’t load. Try again."
@@ -250,7 +200,6 @@ private val periods=listOf(1,7,30)
         }
         val mineByStat=remember(end) { mutableStateMapOf<Pair<String,Int>,SharedAverage>() }
         val statuses=remember(end) { mutableStateMapOf<Pair<String,Int>,String>() }
-        val brief=remember(end,span,pins) { mutableStateMapOf<String,DayContrast>() }
         var refresh by remember { mutableIntStateOf(0) }
         var syncing by remember { mutableStateOf(false) }
         var previousWeek by remember(end) { mutableStateOf<Int?>(null) }
@@ -270,16 +219,14 @@ private val periods=listOf(1,7,30)
             syncing=true
             try {
                 val pending=mutableListOf<SharedAverage>()
-                val selected=metrics.map { it.first }.filter { it in pins || it=="xp" }
+                // Steps, sleep and saved days are always read for this screen. Only pinned stats can be sent.
+                val selected=metrics.map { it.first }.filter { it in pins || it in listOf("xp","steps","sleep") }
                 for(code in selected) {
                     val k=code to span
                     statuses[k]="Reading…"
                     mineByStat.remove(k)
                     try {
-                        brief.remove(code)
-                        val row=snapshot(ctx,code,span,end) { days ->
-                            DailyBrief.day(days,end)?.let { brief[code]=it }
-                        }
+                        val row=snapshot(ctx,code,span,end)
                         if(row==null) statuses[k]=if(code=="xp") "No saved days" else "No records"
                         else {
                             statuses.remove(k)
@@ -327,41 +274,32 @@ private val periods=listOf(1,7,30)
                 changes[span]=checkChanges(ctx,account,span,end.toString(),model.summaries)
             }
         }
+        var options by rememberSaveable { mutableStateOf(false) }
+        var favorite by remember(account) { mutableStateOf(prefs.getString("spotlight",null)) }
+        val focus=ids.indexOf(open?.takeIf { it.isEmpty() || it in ids } ?: favorite)+1
         if(!detail) {
-            SectionPicker(listOf("Yesterday","7 days","30 days"),periods.indexOf(span)) {
-                span=periods[it]
-                prefs.edit().putInt("period",span).apply()
-            }
+            header()
             val dateFormat=java.time.format.DateTimeFormatter.ofPattern("d MMM")
             val dates=if(span==1) end.format(dateFormat) else end.minusDays(span-1L).format(dateFormat)+" – "+end.format(dateFormat)
-            var tools by remember { mutableIntStateOf(0) }
-            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                TextButton(onClick={refresh++;model.loadBoard()},enabled=!model.busy && !syncing) { Text(if(syncing || model.busy) "Checking…" else "Refresh") }
-                TextButton(onClick={tools=if(tools==1) 0 else 1}) { Text(if(tools==1) "Done" else "Choose stats") }
-                TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins) "Sharing on" else "Sharing") }
-            }
+            var tools by remember(options) { mutableIntStateOf(0) }
             val time=model.lastBoardRead?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-            Text(dates+(if(time!=null && !model.busy) "   ·   Checked $time" else ""),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             if(model.busy || syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
             model.message?.let { Text(it,Modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
             val board=remember(ids,model.summaries,span,end,mineByStat.toMap(),statuses.toMap()) {
                 metrics.map { (code,_) ->
                     val peers=FriendBoard.matching(ids,model.summaries,code,span,end.toString())
-                    val mine=mineByStat[code to span] ?: if((code to span) in statuses) null else model.summaries.values.flatten().filter {
-                        it.self && it.metric==code && it.days==span && it.date==end.toString()
-                    }.distinct().singleOrNull()
+                    val mine=mineByStat[code to span] ?: if((code to span) in statuses) null else model.sharedByMe(code,span,end)
                     listOf(mine)+ids.map { peers[it] }
                 }
             }
-            if(tools==0 && pins.isEmpty()) {
-                OutlinedButton(onClick={updatePins(setOf("steps","sleep"))},enabled=!syncing && !model.busy,
-                    modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-                    Text("Pin steps and sleep · Read on opening")
-                }
-                Text("Uses allowed data on this phone. Pinning does not share it.",style=MaterialTheme.typography.bodySmall)
+            @Composable fun Tools() {
+            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                TextButton(onClick={refresh++;model.loadBoard()},enabled=!model.busy && !syncing) { Text(if(syncing || model.busy) "Checking…" else "Refresh") }
+                TextButton(onClick={tools=if(tools==1) 0 else 1}) { Text(if(tools==1) "Done" else "Choose stats") }
+                TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins) "Sharing on" else "Sharing") }
             }
             if(tools==1) {
-                Text("${pins.size} of 6 pinned · Refreshes from this phone when Compare opens. XP uses saved days.")
+                Text("${pins.size} of 6 pinned. Pinned stats are read from this phone when you open Compare. Sleep, steps and saved days always are.")
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     metrics.forEach { (code,title) ->
                         FilterChip(selected=code in pins,onClick={
@@ -384,6 +322,7 @@ private val periods=listOf(1,7,30)
                 if(autoShare || sendPins) TextButton(onClick={setSharing(false)}) { Text("Pause all automatic sharing") }
                 ManageShares()
             }
+            }
             val status=metrics.map { (code,_) ->
                 listOf(statuses[code to span] ?: "Tap to read")+ids.map { id ->
                     val old=model.summaries[id]?.find { !it.self && it.days==span && it.metric==code }
@@ -395,24 +334,43 @@ private val periods=listOf(1,7,30)
                     }
                 }
             }
-            var favorite by remember(account) { mutableStateOf(prefs.getString("spotlight",null)) }
-            val featured=favorite?.let { ids.indexOf(it)+1 } ?: 0
-            AllStats(listOf("You")+ids.map { name(it) },board,span,featured=featured,follow={ pos ->
+            AllStats(listOf("You")+ids.map { name(it) },board,span,focus=focus,choose={ choose(ids.getOrNull(it-1).orEmpty()) },
+                favourite=ids.indexOf(favorite)+1,
+                between={
+                    SectionPicker(listOf("Yesterday","7 days","30 days"),periods.indexOf(span)) {
+                        span=periods[it]
+                        prefs.edit().putInt("period",span).apply()
+                    }
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(listOfNotNull(dates,time?.takeIf { !model.busy }?.let { "checked $it" },if(autoShare || sendPins) "sharing on" else null).joinToString(", "),Modifier.weight(1f),
+                            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick={options=!options}) { Text(if(options) "Close" else "Options") }
+                    }
+                    if(options) Tools()
+                },
+                actions={ pos ->
+                    val friend=ids.getOrNull(pos-1)
+                    if(friend!=null) Button(onClick={duel(friend)},modifier=Modifier.heightIn(min=48.dp)) { Text("Challenge") }
+                    else {
+                        FilledTonalButton(onClick=groups) { Text("Group challenges") }
+                        FilledTonalButton(onClick={duel("")}) { Text("Challenge a friend") }
+                    }
+                },follow={ pos ->
+                choose(ids.getOrNull(focus-1).orEmpty())
                 favorite=ids.getOrNull(pos-1)
                 prefs.edit().putString("spotlight",favorite).apply()
-            },pinned=pins,brief=brief,missing=status,previous=previousWeek,changes=changes[span].orEmpty().mapValues { (_,updated) -> updated.map { name(it) } }) {
+            },pinned=pins,usual={ HealthGlance.usual(it) },missing=status,previous=previousWeek,changes=changes[span].orEmpty().mapValues { (_,updated) -> updated.map { name(it) } }) {
                 returnOffset=scroll?.value ?: 0
                 publishNext=autoShare
                 index=it
                 prefs.edit().putInt("metric",it).apply()
                 detail=true
             }
-            TextButton(onClick=friends) { Text("Add a friend") }
             return
         }
         androidx.activity.compose.BackHandler { closeDetail() }
         FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            TextButton(onClick=::closeDetail) { Text("← All stats") }
+            TextButton(onClick=::closeDetail) { Text("Back to all stats") }
             TextButton(onClick={updatePins(if(metric in pins) pins-metric else pins+metric)},
                 enabled=!syncing && !model.busy && (metric in pins || pins.size<6)) {
                 Text(when { metric in pins -> "Unpin $title"; pins.size>=6 -> "6 of 6 pinned"; else -> "Pin $title" })
@@ -440,22 +398,14 @@ private val periods=listOf(1,7,30)
                     else note="All friends have this result."
                 }
             }
-            val period=if(span==1) "Yesterday · $end" else (if(metric=="xp") "Total" else "Daily average")+" · $span days to $end"
-            val lines=rows.map { (id,sample) ->
-                val old=model.summaries[id]?.find { !it.self && it.days==span && it.metric==metric }
-                Line(name(id),sample,when {
-                    id in model.unavailable -> "Refresh needed"
-                    id !in model.summaries -> if(model.busy) "Loading…" else "Refresh needed"
-                    old!=null -> "Last shared "+old.date
-                    else -> "Not shared"
-                })
-            }
+            val period=end.format(DateTimeFormatter.ofPattern("d MMMM")).let { if(span==1) "Yesterday, $it" else (if(metric=="xp") "Total" else "Daily average")+", $span days to $it" }
+            val places=if(metric=="xp") FriendBoard.xpPlaces(listOf((local ?: mineByStat[metric to span])?.value)+rows.values.map { it?.value }) else emptyList()
             var series by remember { mutableStateOf<List<Pair<LocalDate,Long?>>>(emptyList()) }
-            val saved=model.summaries.values.flatten().filter { it.self && it.metric==metric && it.days==span && it.date==end.toString() }.distinct().singleOrNull()
+            val saved=model.sharedByMe(metric,span,end)
             val own=local ?: saved?.takeIf { note.isEmpty() && !loading }
-            if(series.size>1 && series.any { it.second!=null }) DailyChart(metric,"Your "+title.lowercase(),series)
-            ComparisonCard(metric,if(metric=="pulse") "Resting pulse" else if(metric=="xp" && span==7) "Weekly XP" else title,period,
-                listOf(Line(if(local==null && saved!=null) "You · shared" else "You",own,if(loading) "Reading…" else "No data"))+lines)
+            val colors=app.stride.design.LocalStrideColors.current
+            Text(nameFor(index),Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
+            Text(period,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             SectionPicker(listOf("Yesterday","7 days","30 days"),periods.indexOf(span)) {
                 if(span!=periods[it]) {
                     publishNext=autoShare
@@ -463,6 +413,26 @@ private val periods=listOf(1,7,30)
                     prefs.edit().putInt("period",span).apply()
                 }
             }
+            fun amount(sample:SharedAverage)=if(metric=="steps") "%,d".format(sample.value) else label(metric,sample.value)
+            fun note(sample:SharedAverage?)=sample?.let(::partly) ?: ""
+            fun place(i:Int)=places.getOrNull(i)?.let { "#$it  " } ?: ""
+            val people=FriendBoard.displayNames(ids.map(::name))
+            val bars=listOf(PersonBar(place(0)+"You",own?.value,own?.let(::amount) ?: if(loading) "Reading…" else "No data",colors.you,note(own)))+rows.entries.mapIndexed { i,(id,sample) ->
+                val old=model.summaries[id]?.find { !it.self && it.days==span && it.metric==metric }
+                PersonBar(place(i+1)+people[i],sample?.value,sample?.let(::amount) ?: when {
+                    id in model.unavailable -> "Refresh needed"
+                    id !in model.summaries -> if(model.busy) "Loading…" else "Refresh needed"
+                    old!=null -> "Last shared "+LocalDate.parse(old.date).format(DateTimeFormatter.ofPattern("d MMM"))
+                    else -> "Not shared"
+                },if(i+1==focus) colors.them else colors.mute,note(sample))
+            }
+            PersonBars(if(metric=="xp") bars.sortedByDescending { it.value ?: -1 } else bars)
+            if(local==null && saved!=null) Text("Yours is the result you last shared.",style=MaterialTheme.typography.bodySmall)
+            if(series.size>1 && series.any { it.second!=null }) {
+                HorizontalDivider()
+                DailyChart(metric,"Your days",series,usual=HealthGlance.usual(metric))
+            }
+            HorizontalDivider()
             if(metric in zones) Text("Estimated load uses minutes in five heart-rate bands. Gaps over 60 seconds are skipped.",style=MaterialTheme.typography.bodySmall)
             if(metric in stages) Text("Calendar-day minutes from recorded stages. Missing days stay blank.",style=MaterialTheme.typography.bodySmall)
             if(metric=="xp") Text("50 XP per saved day with steps or sleep. Device scores are unverified. Ties share a place.",style=MaterialTheme.typography.bodySmall)
@@ -485,10 +455,8 @@ private val periods=listOf(1,7,30)
                         }
                         mineByStat.remove(metric to span)
                         statuses.remove(metric to span)
-                        brief.remove(metric)
                         local=snapshot(ctx,metric,span,end) { days ->
                             series=days
-                            if(metric in pins) DailyBrief.day(days,end)?.let { brief[metric]=it }
                         }
                         local?.let {
                             mineByStat[metric to span]=it
@@ -496,7 +464,7 @@ private val periods=listOf(1,7,30)
                         }
                         if(local==null) note="No records for these dates. Check Health access or saved XP."
                     } catch(e:CancellationException) {throw e}
-                    catch(e:SecurityException){ note="Allow this measurement in Health → Access." }
+                    catch(e:SecurityException){ note="Allow this measurement in Health, under Data and permissions." }
                     catch(e:Exception){ note="Could not read this measurement. Check Health Connect." }
                     finally { loading=false;if(local==null) statuses[metric to span]=if(note.startsWith("Allow")) "Allow access" else if(note.startsWith("No records")) "No records" else "Check Health" }
                 }

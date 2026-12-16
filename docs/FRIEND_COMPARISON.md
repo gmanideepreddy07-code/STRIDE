@@ -1,5 +1,9 @@
 # Compare with friends
 
+## Unreleased · Face to face
+
+Pick Everyone or a friend at the top. Your result is on the left, theirs is on the right, and bars grow from the middle on one scale per stat. A missing result has a reason and no bar. Everyone shows your XP place and the average of friends with complete matching periods. Open standings for the XP list and group milestone. Options holds Refresh, Choose stats and Sharing. Home shows your favourite, or your first friend, for seven days. It reads your own pinned stats and never shares. Older sections below describe earlier layouts.
+
 ## 0.37.0 · Daily context
 
 With friends and no pins, select Pin steps and sleep to include both in the normal foreground reads. Pin or unpin directly on a detail. Changing pins pauses sendPins. It does not turn off the independent opened-stat sharing preference. All pins remain local to the account on this device.

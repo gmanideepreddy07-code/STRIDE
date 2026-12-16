@@ -20,9 +20,4 @@ object WeeklyRhythm {
             mine.days!=other.days || mine.samples!=mine.days || other.samples!=other.days) return null
         return mine.value-other.value
     }
-    fun page(count:Int,offset:Int):IntRange {
-        require(count>0 && offset in 0..(count-1)/7)
-        val end=count-offset*7
-        return maxOf(0,end-7) until end
-    }
 }

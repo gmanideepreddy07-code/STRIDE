@@ -13,7 +13,7 @@ import app.stride.domain.*
 import com.android.tools.screenshot.PreviewTest
 import java.time.*
 
-@Composable private fun HistoryFixture(theme:StrideTheme=StrideTheme.Midnight) {
+@Composable private fun HistoryFixture(theme:StrideTheme=StrideTheme.Dark) {
     val history=HealthHistory((0..6).map { i -> HealthDay(LocalDate.of(2026,12,2).plusDays(i.toLong()),mapOf(HealthMetric.Steps to listOf(4210L,5805L,9450L,null,6100L,10346L,7850L)[i],HealthMetric.SleepMinutes to listOf(406L,480L,370L,511L,null,396L,462L)[i])) },HealthMetric.entries.toSet(),Instant.parse("2026-12-08T12:00:00Z"),ZoneId.of("Asia/Kolkata"))
     StrideDesign(theme) {
         Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
@@ -26,7 +26,7 @@ import java.time.*
 @PreviewTest @Preview(widthDp=360,heightDp=1200,fontScale=1.5f) @Composable fun HealthHistoryLargeText() { HistoryFixture() }
 
 @PreviewTest @Preview(widthDp=360,heightDp=1500,fontScale=1.3f) @Composable fun AllHealthAccessPhone() {
-    StrideDesign(StrideTheme.Midnight) {
+    StrideDesign(StrideTheme.Dark) {
         Surface { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text("SYNTHETIC PERMISSION PREVIEW",style=MaterialTheme.typography.labelSmall)
             HealthAccessChoices(healthDataCatalog.map { it.permission }.toSet(),emptySet(),emptySet(),false) {}
@@ -35,4 +35,4 @@ import java.time.*
     }
 }
 
-@PreviewTest @Preview(widthDp=400,heightDp=1190) @Composable fun HealthApple() { HistoryFixture(StrideTheme.Apple) }
+@PreviewTest @Preview(widthDp=400,heightDp=1190) @Composable fun HealthHistoryLight() { HistoryFixture(StrideTheme.Light) }

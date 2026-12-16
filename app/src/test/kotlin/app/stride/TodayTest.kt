@@ -1,0 +1,35 @@
+package app.stride
+
+import app.stride.design.StrideTheme
+import org.junit.Assert.*
+import org.junit.Test
+
+class TodayTest {
+    private val sleep=420L..480L
+    private val steps=7000L..9000L
+    @Test fun daySentenceNeverJudgesTodaysSteps() {
+        assertEquals("You slept about as usual, with 1,200 steps so far.",daySentence(450,1200,sleep,steps,true))
+        assertEquals("You slept less than usual and walked more than usual.",daySentence(300,12000,sleep,steps,false))
+    }
+    @Test fun missingIsNotZero() {
+        assertEquals("You walked 0 steps.",daySentence(null,0,null,null,false))
+        assertEquals("Nothing was recorded this day.",daySentence(null,null,sleep,steps,false))
+        assertEquals("You slept 7h 5m.",daySentence(425,null,null,steps,false))
+    }
+    @Test fun scaleGrowsInsteadOfClipping() {
+        assertEquals(0f,scaleOf("steps",listOf(0,15000)).at(0))
+        assertEquals(1f,scaleOf("steps",listOf(0,15000)).at(15000))
+        assertEquals(.5f,scaleOf("sleep",listOf(450)).at(450))
+    }
+    @Test fun axisHasRoundReadableSteps() {
+        assertEquals(listOf(360L,420L,480L,540L),ticks("sleep",360f..540f).filter { it%60==0L })
+        assertEquals(listOf("2k","4k","6k","8k","10k","12k"),ticks("steps",2000f..12000f).map { tickLabel("steps",it) })
+        for(top in listOf(1f,7f,60f,1400f,99999f)) assertTrue(ticks("xp",0f..top).size in 2..6)
+    }
+    @Test fun oldThemesKeepTheirBrightness() {
+        assertEquals(StrideTheme.Phone,StrideTheme.restore(null))
+        assertEquals(StrideTheme.Light,StrideTheme.restore("Apple"))
+        assertEquals(StrideTheme.Dark,StrideTheme.restore("Midnight"))
+        StrideTheme.entries.forEach { assertEquals(it,StrideTheme.restore(it.name)) }
+    }
+}

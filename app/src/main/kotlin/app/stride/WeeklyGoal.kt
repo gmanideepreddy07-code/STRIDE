@@ -7,86 +7,77 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.stride.design.LocalStrideColors
 import app.stride.domain.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@Composable internal fun WeeklyGoal(xp:PersonalXp,today:LocalDate) {
+@Composable internal fun WeeklyGoal(xp:PersonalXp,today:LocalDate,saving:Boolean=false,note:String="",save:()->Unit={}) {
     val ctx=LocalContext.current
     val prefs=if(LocalInspectionMode.current) null else remember { ctx.getSharedPreferences("stride_week",0) }
     var goal by remember { mutableIntStateOf(prefs?.getInt("days",3)?.coerceIn(1,7) ?: 3) }
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var offset by rememberSaveable(today.toString()) { mutableIntStateOf(0) }
     val weeks=remember(xp,today) { WeeklyRhythm.history(xp.dates,today) }
-    val week=weeks[offset]
-    val fmt=DateTimeFormatter.ofPattern("d MMM")
+    val days=weeks[0].days
+    val done=today in weeks[0].logged
     val c=MaterialTheme.colorScheme
-    val series=app.stride.design.LocalStrideTheme.current.series
-    val total=weeks.sumOf { it.days }
-    val complete=week.days>=goal
-    val left=goal-week.days
-    val t=revealProgress(listOf(week,goal))
-    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),color=c.surface,
-        border=BorderStroke(1.dp,c.primary.copy(.18f))) {
-        Column(Modifier.background(Brush.linearGradient(listOf(c.primary.copy(.085f),c.surface))).padding(18.dp),
-            verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(if(offset==0) "Weekly goal" else if(offset==1) "Last week" else "$offset weeks ago",
-                    Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.titleLarge)
-                TextButton(onClick={editing=!editing}) { Text(if(editing) "Done" else "Set goal") }
+    val s=LocalStrideColors.current
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(10.dp),itemVerticalAlignment=Alignment.CenterVertically) {
+            Column {
+                Text((if(days>goal) "$days days" else "$days of $goal "+(if(goal==1) "day" else "days"))+" this week",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+                Text(if(days>=goal) "Goal of $goal reached" else if(done) "Today is saved" else "Steps or sleep count today",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
             }
-            if(editing) {
-                Text("How many days a week would you like to save? Steps or sleep count once per day. No penalties or bonus XP.")
-                FlowRow(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                    for(day in 1..7) FilterChip(selected=day==goal,onClick={
-                        goal=day
-                        prefs?.edit()?.putInt("days",day)?.apply()
-                        offset=0
-                    },label={Text("$day")},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).semantics { contentDescription=if(day==1) "1 day per week" else "$day days per week" })
-                }
-                Text("Your target repeats each Monday. Past weeks use your current target.",style=MaterialTheme.typography.bodySmall)
+            if(!done) Button(onClick=save,enabled=!saving) { Text(if(saving) "Saving…" else "Save today") }
+        }
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {},horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            repeat(maxOf(goal,days)) { i ->
+                Box(Modifier.weight(1f).height(10.dp).background(if(i<days) s.you else s.fill,RoundedCornerShape(2.dp)).border(1.dp,if(i<days) Color.Transparent else s.mute,RoundedCornerShape(2.dp)))
             }
-            Text(week.monday.format(fmt)+" – "+week.monday.plusDays(6).format(fmt),color=c.onSurfaceVariant,style=MaterialTheme.typography.labelLarge)
-            Text("${week.days} of $goal "+if(goal==1) "day" else "days",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,
-                modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
-            LinearProgressIndicator(progress={ t*(week.days.toFloat()/goal).coerceAtMost(1f) },modifier=Modifier.fillMaxWidth().height(10.dp),
-                color=series[0],trackColor=c.onSurface.copy(.10f))
-            Text(when {
-                week.days==0 && offset!=0 -> "No saved dates for this week"
-                complete -> "Goal reached · ${week.points} XP saved"
-                offset!=0 -> "${week.points} XP saved"
-                today in week.logged -> "Today is saved · $left more "+(if(left==1) "day" else "days")+" to go"
-                else -> "Import steps or sleep in Health, then save XP to count today."
-            },style=MaterialTheme.typography.bodyMedium)
-            HorizontalDivider(color=c.outlineVariant)
-            Text("Six weeks · $total saved days",style=MaterialTheme.typography.titleMedium)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                weeks.indices.reversed().forEach { i ->
-                    val w=weeks[i]
-                    Column(Modifier.weight(1f).heightIn(min=100.dp).background(if(i==offset) c.primary.copy(.12f) else androidx.compose.ui.graphics.Color.Transparent,RoundedCornerShape(12.dp))
-                        .clickable(onClickLabel="View week"){offset=i}.semantics(mergeDescendants=true) {
-                            selected=i==offset
-                            contentDescription="Week of ${w.monday.format(fmt)}, ${w.days} saved days"
-                        }.padding(4.dp),verticalArrangement=Arrangement.spacedBy(4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        for(day in 6 downTo 0) {
-                            val date=w.monday.plusDays(day.toLong())
-                            val fill=when {
-                                date in w.logged -> if(w.days>=goal) series[2] else series[0]
-                                date>today -> c.onSurface.copy(.025f)
-                                else -> c.onSurface.copy(.11f)
-                            }
-                            Box(Modifier.fillMaxWidth().height(7.dp).background(fill,CircleShape))
-                        }
-                        Text(if(w.days>0) w.days.toString() else "–",style=MaterialTheme.typography.labelMedium)
-                    }
-                }
+        }
+        if(note.isNotEmpty()) Text(note,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        Fold("Goal, past weeks and level","weekly goal") {
+            Text("Days to save each week",style=MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                for(day in 1..7) FilterChip(selected=day==goal,onClick={ goal=day;prefs?.edit()?.putInt("days",day)?.apply() },
+                    label={Text("$day")},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).semantics { contentDescription=if(day==1) "1 day per week" else "$day days per week" })
             }
-            Text("Oldest to newest · Tap a week for its recap",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            PastWeeks(weeks,goal,today)
+            val next=Progression.threshold(xp.level+1)
+            Text("Level ${xp.level} · ${Progression.rank(xp.level)}",style=MaterialTheme.typography.titleMedium)
+            LinearProgressIndicator(progress={(xp.total-Progression.threshold(xp.level)).toFloat()/(next-Progression.threshold(xp.level))},modifier=Modifier.fillMaxWidth().height(8.dp),color=s.you,trackColor=s.fill,drawStopIndicator={})
+            Text("%,d XP saved, %,d to level ${xp.level+1}. Each day counts once and rest days cost nothing.".format(xp.total,next-xp.total),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         }
     }
+}
+
+@Composable private fun PastWeeks(weeks:List<WeekLog>,goal:Int,today:LocalDate) {
+    val c=MaterialTheme.colorScheme
+    val s=LocalStrideColors.current
+    val fmt=DateTimeFormatter.ofPattern("d MMM")
+    var offset by rememberSaveable(today.toString()) { mutableIntStateOf(0) }
+    Text("Last six weeks",style=MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+        weeks.indices.reversed().forEach { i ->
+            val week=weeks[i]
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(i==offset) s.fill else Color.Transparent)
+                .clickable(onClickLabel="View week") { offset=i }.semantics(mergeDescendants=true) {
+                    selected=i==offset
+                    contentDescription="Week of ${week.monday.format(fmt)}, ${week.days} saved days"
+                }.padding(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                for(day in 6 downTo 0) {
+                    val date=week.monday.plusDays(day.toLong())
+                    Box(Modifier.fillMaxWidth().height(8.dp).background(when { date in week.logged -> s.you;date>today -> Color.Transparent;else -> s.band },RoundedCornerShape(2.dp)))
+                }
+                Text("${week.days}",style=MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+    val week=weeks[offset]
+    Text(week.monday.format(fmt)+" to "+week.monday.plusDays(6).format(fmt)+": ${week.days} saved, ${week.points} XP"+if(week.days>=goal) ". Goal reached." else ".",
+        Modifier.semantics { liveRegion=LiveRegionMode.Polite },style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
 }

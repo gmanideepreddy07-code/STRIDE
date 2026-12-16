@@ -32,7 +32,7 @@ data class RoomCup(val id:String,val category:String,val start:Instant?,val play
         val joined=cup.players.any { it.self }
         var expanded by remember { mutableStateOf(index==0) }
         val state=if(done) "Final standings" else if(end==null) "Registration" else "In progress"
-        ElevatedCard(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(cup.category+" · "+state,style=MaterialTheme.typography.titleLarge)
                 end?.let { Text("Finish · "+it.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm z"))) }
@@ -69,8 +69,7 @@ data class RoomCup(val id:String,val category:String,val start:Instant?,val play
             Text("#$place  @"+player.name+if(player.self) " · You" else "",Modifier.weight(1f))
             Text(player.score.toString()+" / 7")
         }
-        LinearProgressIndicator(progress={player.score/7f},modifier=Modifier.fillMaxWidth().height(8.dp),
-            color=if(player.self) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+        SevenDays(player.score,app.stride.design.LocalStrideColors.current.let { if(player.self) it.you else it.dot })
     }
     if(players.size>1) {
         var matches by remember { mutableStateOf(false) }

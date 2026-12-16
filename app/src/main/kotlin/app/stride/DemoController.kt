@@ -35,7 +35,6 @@ interface DemoController {
     val liked: Boolean
     val reducedMotion: Boolean
     val xp: Long
-    val navigationOrder: List<Destination>
     fun welcome()
     fun join(id: String)
     fun leaveQuest(id: String) {}
@@ -43,7 +42,6 @@ interface DemoController {
     fun like()
     fun reset()
     fun changeReducedMotion(value: Boolean)
-    fun moveDestination(destination: Destination, offset: Int)
 }
 
 enum class Destination(val route: String) {
