@@ -11,7 +11,8 @@ object FriendBoard {
         }
     }
     fun inviteId(input:String):String? {
-        val raw=input.trim()
+        // A pasted invite message has the link between other words.
+        val raw=input.trim().split(Regex("\\s+")).let { words -> words.firstOrNull { "/STRIDE-updates/#invite=" in it } ?: input.trim() }
         val clean=when {
             raw.startsWith("stride://app/invite/") -> raw.substringAfter("stride://app/invite/")
             raw.startsWith("https://gmanideepreddy07-code.github.io/STRIDE-updates/#invite=") -> raw.substringAfter("#invite=")

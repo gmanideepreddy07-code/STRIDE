@@ -256,6 +256,18 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     } }
 }
 
+@Composable private fun SampleCheck() {
+    val end=java.time.LocalDate.of(2026,12,12)
+    val mine=app.stride.domain.SharedAverage("steps",7,"2026-12-12",1,7)
+    StrideDesign(StrideTheme.Dark) { Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        SharingCheckContent(listOf(SharingStep("Account","Signed in.",true),SharingStep("Steps and sleep","STRIDE can read them.",true),
+            SharingStep("Google Health","Not connected. Friends only get your steps, sleep and saved days.",null,"Optional"),SharingStep("Automatic sharing","On. Last sent 13 Dec, 09:41.",true),
+            friendStep("Maya",listOf(mine,mine.copy(self=false)),false,end),friendStep("Alex",listOf(mine),false,end)),false,{},{})
+    } } }
+}
+@PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun SharingCheckPhone() { SampleCheck() }
+@PreviewTest @Preview(widthDp=360,heightDp=1600,fontScale=1.8f) @Composable fun SharingCheckLargeText() { SampleCheck() }
+
 @PreviewTest @Preview(widthDp=390,heightDp=1500) @Composable fun FriendsAverage() {
     StrideDesign(StrideTheme.Light) {
         CompositionLocalProvider(LocalReducedMotion provides true) {

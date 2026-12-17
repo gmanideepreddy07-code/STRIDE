@@ -16,6 +16,8 @@ object ReleaseNotes {
             "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
             "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",
             "Today shows when your stats were last sent. Turn sharing off there and every kind of automatic sharing stops.",
+            "Sharing check, under You, shows whether you’re signed in, what each friend has from you and what you have from them, and why a send failed. It shows no health numbers.",
+            "Tap or hold your friend ID to copy it, or a friend’s name in Your friends to copy theirs. You can paste an ID, link or whole invite when adding a friend.",
             "On tablets the menu is a slim bar at the bottom, or a narrow one at the side in landscape. Today uses the full width, with two columns in landscape.",
             "Face-off moved below your stats. Screen readers no longer read a stray pause after a result."
         ),"Each friend needs this version and has to agree once too. Sharing runs while STRIDE is open, not in the background. Weight, body, calorie and temperature stats stay private. Heart-rate zones and cardio load show here only when a friend shares them; yours are in Compare."),

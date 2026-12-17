@@ -229,6 +229,7 @@ class MainActivity : ComponentActivity() {
                             }
                         } }
                         composable("profile/account") { PageContent(demo=false) { if(online!=null) OnlineAccountScreen(online) { navController.popBackStack() } else Text("Account preview") } }
+                        composable("profile/sharing") { PageContent(demo=false) { SharingCheck(online) { navController.popBackStack() } } }
                         composable("profile/updates") { PageContent(demo=false) { ReleaseOverview(false) { navController.popBackStack() } } }
                         composable("profile/collection") { PageContent { CollectionsScreen(model) { navController.popBackStack() } } }
                         composable("challenge/{draftId}") { entry -> PageContent { OfflineStorageStatus(model);CompositionLocalProvider(LocalChallengeNavigationGuard provides draftGuard) { ChallengeBuilder(model,entry.arguments?.getString("draftId") ?: "new") { navController.popBackStack() } } } }
@@ -378,6 +379,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
         ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
         ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
+        ActionTile(2,"Sharing check","See what friends get, and what’s stopping it") { open("profile/sharing") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }

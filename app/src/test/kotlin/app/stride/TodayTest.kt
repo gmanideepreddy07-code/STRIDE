@@ -12,6 +12,18 @@ class TodayTest {
         assertEquals(setOf("steps","xp"),sent.map { it.metric }.toSet())
         assertEquals(mapOf(1 to 4000,7 to 4000,30 to 5000),sent.filter { it.metric=="steps" }.associate { it.days to it.value })
     }
+    @Test fun sharingCheckNamesTheMissingSide() {
+        cloudStats.flatMap { it.codes }.forEach { assertTrue(it,statName(it).isNotBlank()) }
+        val end=java.time.LocalDate.of(2026,12,16)
+        val mine=app.stride.domain.SharedAverage("steps",7,"2026-12-16",7123,7)
+        val theirs=mine.copy(self=false)
+        assertEquals(true,friendStep("Maya",listOf(mine,theirs),false,end).ok)
+        assertNull(friendStep("Maya",listOf(mine,theirs.copy(date="2026-12-14")),false,end).ok)
+        assertEquals(false,friendStep("Maya",listOf(mine),false,end).ok)
+        assertTrue("nothing from them" in friendStep("Maya",listOf(mine),false,end).detail)
+        assertEquals(false,friendStep("Maya",null,false,end).ok)
+        assertFalse("7123" in friendStep("Maya",listOf(mine,theirs),false,end).detail)
+    }
     private val sleep=420L..480L
     private val steps=7000L..9000L
     @Test fun daySentenceNeverJudgesTodaysSteps() {

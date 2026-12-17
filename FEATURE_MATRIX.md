@@ -1363,4 +1363,4 @@ Built: daily face-off, step calls, week runs, badges, opt-in daily reminder and 
 
 ## 0.40.0 · 2026-12-17 · not released
 
-Built: all stats and friend comparison on Today, automatic sharing after one consent, slim tablet navigation. Two-account test pending.
+Built: all stats and friend comparison on Today, automatic sharing after one consent, Sharing check, slim tablet navigation. Two-account test pending.
