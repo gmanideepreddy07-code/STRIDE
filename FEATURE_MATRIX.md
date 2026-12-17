@@ -1360,3 +1360,7 @@ Implemented three-tab navigation, the Today track, one-tap save, usual ranges, o
 ## 0.39.0 daily play · 2026-12-16 · not released
 
 Built: daily face-off, step calls, week runs, badges, opt-in daily reminder and pull-down refresh. Unit tests and previews cover the rules and layouts. A face-off between two real accounts is untested.
+
+## 0.40.0 · 2026-12-17 · not released
+
+Built: all stats and friend comparison on Today, automatic sharing after one consent, slim tablet navigation. Two-account test pending.

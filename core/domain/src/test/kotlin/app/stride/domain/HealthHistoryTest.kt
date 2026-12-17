@@ -67,7 +67,7 @@ class HealthHistoryTest {
         val source=Source();val progress=mutableListOf<Int>()
         HealthHistoryImporter(source).read(7,now,ZoneOffset.UTC) { done,total -> assertEquals(7,total);progress.add(done) }
         assertEquals((0..7).toList(),progress)
-        try { HealthHistoryImporter(source).read(31,now,ZoneOffset.UTC);fail("Expected bounded range") }
+        try { HealthHistoryImporter(source).read(32,now,ZoneOffset.UTC);fail("Expected bounded range") }
         catch(expected: IllegalArgumentException) { assertEquals(7,source.calls.size) }
     }
 }

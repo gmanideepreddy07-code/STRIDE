@@ -11,6 +11,14 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(43,"0.40.0","Everything on Today",listOf(
+            "Today shows every stat STRIDE can read, grouped as in Health, for yesterday, 7 or 30 days.",
+            "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
+            "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",
+            "Today shows when your stats were last sent. Turn sharing off there and every kind of automatic sharing stops.",
+            "On tablets the menu is a slim bar at the bottom, or a narrow one at the side in landscape. Today uses the full width, with two columns in landscape.",
+            "Face-off moved below your stats. Screen readers no longer read a stray pause after a result."
+        ),"Each friend needs this version and has to agree once too. Sharing runs while STRIDE is open, not in the background. Weight, body, calorie and temperature stats stay private. Heart-rate zones and cardio load show here only when a friend shares them; yours are in Compare."),
         ReleaseNote(42,"0.39.0","Straight from your watch",listOf(
             "Fitbit and Pixel Watch: sleep and steps from Google Health now appear in Today, Health, Compare and saved days. Before, they stayed on the import screen.",
             "Connect Google Health at the top of Health, or in Data and permissions. If you connected it before, tap Connect once more.",

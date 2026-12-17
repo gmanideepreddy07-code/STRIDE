@@ -31,7 +31,7 @@
 
 Google sign-in restores your STRIDE profile, friends, requests, groups and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or grant access to Google Health cloud records.
 
-Daily readings stay on your phone. Friends see the summaries you share. You can share manually or enable automatic sharing separately for opened stats and pinned results. Changing your pins pauses automatic sharing of pinned results. Use **Friends, Options, Sharing** to pause automatic sharing or remove existing results.
+STRIDE asks once whether to share your stats with friends automatically, and you can turn it off on Today. Daily readings stay on your phone. Friends see the summaries you share. You can share manually or enable automatic sharing separately for opened stats and pinned results. Changing your pins pauses automatic sharing of pinned results. Use **Friends, Options, Sharing** to pause automatic sharing or remove existing results.
 
 ## Preview status
 

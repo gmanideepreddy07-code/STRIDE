@@ -25,6 +25,8 @@ import kotlinx.coroutines.*
 
 private const val WEEK=7
 private const val LANES=6
+/** Tablets use the width instead of a centred phone column. */
+private val WIDE=1200.dp
 
 /** [person] is a position in the names list, where 0 is you. */
 internal data class News(val person:Int,val stat:Int,val value:String)
@@ -91,6 +93,8 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
         }
     }
     val glance=healthGlance()
+    if(!preview) LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { GoogleHealth.load(ctx) } }
+    if(GoogleHealth.more.isNotEmpty()) SecureScreen()
     val scope=rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var note by remember(date) { mutableStateOf("") }
@@ -108,22 +112,20 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             catch(_:Exception) { note="Couldn’t read your health data. Check it in Health, under Data and permissions." }
             finally { saving=false }
         }
-    },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null)
+    },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
+        stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null) {
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null) {
     Track(lanes,find,profile,compare)
-    Column(Modifier.widthIn(max=720.dp).padding(horizontal=20.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
+    @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
         else WeeklyGoal(xp,date,saving,note,save)
-        if(faceoff!=null) { HorizontalDivider();faceoff() }
-        HorizontalDivider()
-        if(history!=null) {
-            DayView(history,health)
-            if(HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) }
-        }
+    }
+    @Composable fun Day() {
+        if(history!=null) DayView(history,health)
         else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("Steps and sleep",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
             when(state) {
@@ -134,22 +136,36 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
                 }
             }
         }
-        if(lanes.news.isNotEmpty()) {
-            HorizontalDivider()
-            Column {
-                Text("New from friends",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-                lanes.news.take(4).forEach { item ->
-                    Row(Modifier.fillMaxWidth().clickable { compare(item.person) }.heightIn(min=64.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.size(40.dp).background(LocalStrideColors.current.fill,CircleShape).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
-                            Text(initial(lanes.names[item.person]),style=MaterialTheme.typography.titleMedium)
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(lanes.names[item.person]+" shared "+nameFor(item.stat).replaceFirstChar { if(item.stat==3) it else it.lowercaseChar() },style=MaterialTheme.typography.titleMedium)
-                            Text(item.value+(if(metrics[item.stat].first=="xp") " in 7 days" else " a day, last 7 days"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Chevron()
-                    }
+    }
+    @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
+    BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=20.dp,vertical=20.dp)) {
+        val two=maxWidth>=760.dp && !LargeText()
+        Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
+            if(two) Row(horizontalArrangement=Arrangement.spacedBy(32.dp)) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(20.dp)) { Goal();Call() }
+                Column(Modifier.weight(1f)) { Day() }
+            } else { Goal();HorizontalDivider();Day() }
+            if(stats!=null) { HorizontalDivider();stats() }
+            if(faceoff!=null) { HorizontalDivider();faceoff() }
+            if(!two) Call()
+            if(lanes.news.isNotEmpty()) { HorizontalDivider();FriendNews(lanes,compare) }
+        }
+    }
+}
+
+@Composable private fun FriendNews(lanes:Lanes,compare:(Int)->Unit) {
+    Column {
+        Text("New from friends",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        lanes.news.take(4).forEach { item ->
+            Row(Modifier.fillMaxWidth().clickable { compare(item.person) }.heightIn(min=64.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(40.dp).background(LocalStrideColors.current.fill,CircleShape).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
+                    Text(initial(lanes.names[item.person]),style=MaterialTheme.typography.titleMedium)
                 }
+                Column(Modifier.weight(1f)) {
+                    Text(lanes.names[item.person]+" shared "+nameFor(item.stat).replaceFirstChar { if(item.stat==3) it else it.lowercaseChar() },style=MaterialTheme.typography.titleMedium)
+                    Text(item.value+(if(metrics[item.stat].first=="xp") " in 7 days" else " a day, last 7 days"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Chevron()
             }
         }
     }
@@ -162,7 +178,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
     // You always keep a lane, even when more than six people have results.
     val order=lanes.names.indices.sortedByDescending { lanes.xp[it]?.value ?: -1 }
     val shown=order.take(LANES).let { if(0 in it) it else it.dropLast(1)+0 }
-    Box(Modifier.fillMaxWidth().background(red),contentAlignment=Alignment.TopCenter) { Column(Modifier.widthIn(max=720.dp).padding(bottom=18.dp)) {
+    Box(Modifier.fillMaxWidth().background(red),contentAlignment=Alignment.TopCenter) { Column(Modifier.widthIn(max=WIDE).padding(bottom=18.dp)) {
         Row(Modifier.fillMaxWidth().padding(start=20.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
             Wordmark(Modifier.weight(1f),Color.White)
             IconAction(10,"Find anything",Color.White,click=find)

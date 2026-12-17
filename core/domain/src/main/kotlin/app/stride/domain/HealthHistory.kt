@@ -50,7 +50,7 @@ class HealthHistoryImporter(private val source: HealthHistorySource) {
         zone: ZoneId,
         progress: (completed: Int, total: Int) -> Unit = { _,_ -> },
     ): HealthHistory {
-        require(dayCount in 1..30)
+        require(dayCount in 1..31)
         val allowed=source.grantedMetrics().toSet()
         if(allowed.isEmpty()) throw HealthAccessChanged()
         val today=now.atZone(zone).toLocalDate()
