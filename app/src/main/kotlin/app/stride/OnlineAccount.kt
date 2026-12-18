@@ -258,7 +258,7 @@ class OnlineAccount: ViewModel() {
                 if(coroutineScope { batch.map { async { put("share",it) } }.awaitAll() }.any { !it }) complete=false
             }
             // Parallel answers can arrive out of order, so finish with one fresh read.
-            if(due.isNotEmpty()) put("list",null)
+            if(due.isNotEmpty() && !put("list",null)) complete=false
         }
         return complete
     }

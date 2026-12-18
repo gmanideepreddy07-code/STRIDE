@@ -262,7 +262,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     val mine=app.stride.domain.SharedAverage("steps",7,"2026-12-12",1,7)
     StrideDesign(StrideTheme.Dark) { Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         SharingCheckContent(listOf(SharingStep("Account","Signed in.",true),SharingStep("Steps and sleep","STRIDE can read them.",true),
-            SharingStep("Google Health","Not connected. STRIDE uses what you allow in Health Connect.",null,"Optional"),SharingStep("Other stats","Exercise, Resting pulse.",true),SharingStep("Automatic sharing","On. Last sent 13 Dec, 09:41.",true),
+            SharingStep("Google Health","Not connected. STRIDE uses what you allow in Health Connect.",null,"Optional"),SharingStep("Other stats","Exercise, Resting pulse.",true),SharingStep("Automatic sharing","Choose whether to share all stats. Your existing Compare settings still apply.",null,"Optional",{}),
             friendStep("Maya",listOf(mine,mine.copy(self=false)),false,end),friendStep("Alex",listOf(mine),false,end)),false,{},{})
     } } }
 }

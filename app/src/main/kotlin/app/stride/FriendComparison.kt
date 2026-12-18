@@ -117,7 +117,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         SharedAverage(metrics[i].first,7,"",value,7,n==0)
     } }
     Text("Last 7 days · Fictional data",style=MaterialTheme.typography.bodyMedium)
-    var focus by rememberSaveable { mutableIntStateOf(1) }
+    var focus by rememberSaveable { mutableIntStateOf(0) }
     AllStats(listOf("You","Maya","Alex","Noah"),values,7,sample=true,focus=focus,choose={focus=it},previous=200,changes=mapOf("sleep" to listOf("Maya"),"steps" to listOf("Alex"))) {}
 }
 
@@ -155,9 +155,9 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         val signedIn=account!=null
         if(model.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); return }
         val incoming=model.requests.count { it.receiver==account }
-        if(!signedIn) Text("See your week next to a friend’s",style=MaterialTheme.typography.headlineMedium)
+        if(!signedIn) Text("See everyone side by side",style=MaterialTheme.typography.headlineMedium)
         Text(when {
-            !signedIn -> "Sign in to find your friends, invitations and shared results. Health access is separate."
+            !signedIn -> "Compare steps, sleep and XP in one chart. You decide what to share."
             model.profile==null -> "Your profile couldn’t load. Try again."
             incoming>0 -> if(incoming==1) "You have a pending friend request." else "You have $incoming pending friend requests."
             else -> "Add a friend to start comparing."
@@ -182,7 +182,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         }
         model.message?.let { Text(it) }
         HorizontalDivider()
-        Fold("View example") { ComparisonPreview() }
+        Fold("Try a sample comparison") { ComparisonPreview() }
         return
     }
     key(account) {
@@ -323,7 +323,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             @Composable fun Tools() {
             FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 TextButton(onClick={refresh++;model.loadBoard()},enabled=!model.busy && !syncing) { Text(if(syncing || model.busy) "Checking…" else "Refresh") }
-                TextButton(onClick={tools=if(tools==1) 0 else 1}) { Text(if(tools==1) "Done" else "Choose stats") }
+                TextButton(onClick={tools=if(tools==1) 0 else 1}) { Text(if(tools==1) "Done" else "Pin stats") }
                 TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins || shareAll) "Sharing on" else "Sharing") }
             }
             if(tools==1) {
@@ -373,7 +373,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     Row(verticalAlignment=Alignment.CenterVertically) {
                         Text(listOfNotNull(dates,time?.takeIf { !model.busy }?.let { "checked $it" },if(autoShare || sendPins || shareAll) "sharing on" else null).joinToString(", "),Modifier.weight(1f),
                             style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick={options=!options}) { Text(if(options) "Close" else "Options") }
+                        TextButton(onClick={options=!options}) { Text(if(options) "Close" else "Settings") }
                     }
                     if(options) Tools()
                 },

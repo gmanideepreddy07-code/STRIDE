@@ -29,19 +29,16 @@ import kotlin.math.*
 
 @Composable internal fun LargeText()=LocalDensity.current.fontScale>1.35f
 
-/** The underlined tabs inside a screen. [SectionPicker] is for changing what a chart shows. */
 @Composable internal fun SubTabs(labels:List<String>,active:Int,pick:(Int)->Unit) {
-    val c=MaterialTheme.colorScheme
-    Column {
-        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(22.dp)) {
-            labels.forEachIndexed { i,label ->
-                Box(Modifier.selectable(i==active,role=Role.Tab) { pick(i) }.heightIn(min=48.dp).width(IntrinsicSize.Max),contentAlignment=Alignment.Center) {
-                    Text(label,style=MaterialTheme.typography.titleMedium,color=if(i==active) c.onSurface else c.onSurfaceVariant)
-                    if(i==active) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(c.onSurface))
-                }
+    Row(Modifier.fillMaxWidth().innerGlass(30).horizontalScroll(rememberScrollState()).selectableGroup().padding(4.dp),
+        horizontalArrangement=Arrangement.SpaceEvenly) {
+        labels.forEachIndexed { i,label ->
+            val selected=i==active
+            Box(Modifier.clip(CircleShape).then(if(selected) Modifier.background(lime) else Modifier)
+                .selectable(selected,role=Role.Tab) { pick(i) }.heightIn(min=48.dp).padding(horizontal=12.dp),contentAlignment=Alignment.Center) {
+                Text(label,style=MaterialTheme.typography.labelLarge,color=if(selected) lagoon else MaterialTheme.colorScheme.onSurface)
             }
         }
-        HorizontalDivider()
     }
 }
 

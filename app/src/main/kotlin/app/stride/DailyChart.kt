@@ -63,7 +63,7 @@ internal fun DayContrast.contextLine(code:String):String =
         usual!=null -> if(value<usual.first) "Below your usual range" else if(value>usual.last) "Above your usual range" else "Within your usual range"
         else -> DailyBrief.day(points,day,partial)?.contextLine(code) ?: "Recorded by your device"
     }
-    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().innerGlass().padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
         if(title.isNotEmpty()) Text(title,style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics { heading() })
         Text(day.format(stamp),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         Text(if(value==null) "No record" else chartValue(code,value),style=MaterialTheme.typography.displayLarge,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
