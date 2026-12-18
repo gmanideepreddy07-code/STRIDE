@@ -127,19 +127,22 @@ class MainActivity : ComponentActivity() {
                     if(next!=null && route==initialDestination.route && next!=initialDestination) navigateNow(next)
                 }
             }
-            val expanded=maxWidth>=600.dp
+            KeepStatsShared(online)
+            val tablet=maxWidth>=600.dp
+            // A side menu only where height is scarcer than width.
+            val rail=tablet && maxWidth>maxHeight
             Row(Modifier.fillMaxSize()) {
-                if(expanded) {
-                    Column(Modifier.width(112.dp).fillMaxHeight().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                if(rail) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start+WindowInsetsSides.Vertical)).width(64.dp*androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f,1.6f)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth()) }
                     }
                     VerticalDivider()
                 }
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
-                    if(!expanded) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                    if(!rail) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
                         HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp)) {
-                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=if(tablet) 0.dp else 4.dp)) {
+                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f),slim=tablet) }
                         }
                     }
                 }) { full ->
@@ -226,6 +229,7 @@ class MainActivity : ComponentActivity() {
                             }
                         } }
                         composable("profile/account") { PageContent(demo=false) { if(online!=null) OnlineAccountScreen(online) { navController.popBackStack() } else Text("Account preview") } }
+                        composable("profile/sharing") { PageContent(demo=false) { SharingCheck(online) { navController.popBackStack() } } }
                         composable("profile/updates") { PageContent(demo=false) { ReleaseOverview(false) { navController.popBackStack() } } }
                         composable("profile/collection") { PageContent { CollectionsScreen(model) { navController.popBackStack() } } }
                         composable("challenge/{draftId}") { entry -> PageContent { OfflineStorageStatus(model);CompositionLocalProvider(LocalChallengeNavigationGuard provides draftGuard) { ChallengeBuilder(model,entry.arguments?.getString("draftId") ?: "new") { navController.popBackStack() } } } }
@@ -302,8 +306,16 @@ private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analyti
 private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
 private val Destination.caption:String get()=when(this) { Destination.Compete->"Friends"; Destination.Analytics->"Health"; else->"Today" }
 
-@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier) {
+@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, slim:Boolean=false) {
     val c=MaterialTheme.colorScheme
+    if(slim) {
+        Row(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=48.dp),
+            horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
+            NavGlyph(tab.glyph,active)
+            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) c.onSurface else c.onSurfaceVariant)
+        }
+        return
+    }
     Column(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=6.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
         NavGlyph(tab.glyph,active)
@@ -367,6 +379,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
         ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
         ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
+        ActionTile(2,"Sharing check","See what friends get, and what’s stopping it") { open("profile/sharing") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }

@@ -1,12 +1,20 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 Prepared 2026-12-16 (Asia/Calcutta)
-Latest released application 0.38.0. 0.39.0 is in development, unsigned and unreleased.
+Latest released application 0.39.0. 0.40.0 is in development, unsigned and unreleased.
 READ THIS FIRST
 # Project status
 
 16 December 2026 · Documentation only. Refreshed README for 0.37.0 with an app introduction, three synthetic previews, installation and comparison walkthrough, daily recaps, XP, Google account and sharing boundaries, known limitations and developer links. Checked relative links and images. No APK change.
 
-## 0.39.0-github (42) | 16 December 2026 | NOT RELEASED
+## 0.40.0-github (43) | 17 December 2026 | NOT RELEASED
+
+Today lists every stat (HomeStats.kt): Google Health values plus steps and sleep, over 1, 7 or 30 full days, next to matching friend summaries. Reading sends nothing. Automatic sharing (StatSharing.kt, OnlineAccount.keepShared) asks once per account, then sends every shareable stat and XP for 1, 7 and 30 full days to all accepted friends on open, on pull and every 15 minutes while open. It only sends what changed. Off stops the older per-stat and pinned sharing too, and Remove turns it off. Sharing check (SharingCheck.kt, under You) shows account, health access, sending and each friend's results as dates and counts, never values. Cause of the empty comparisons: sharing used to send one stat for one period only when that stat was opened. The server is unchanged. Own cardio load and zones are not read on Today because they need extra Health Connect reads.
+
+Tablet layout: bottom bar of 48 dp in portrait, 64 dp side bar only when the window is wider than tall. Today uses up to 1200 dp and two columns from 760 dp.
+
+Tablet check of released 0.39.0 (Galaxy Tab A7 Lite, portrait): real Google Health data reads in all sections, all main pages open, no crash. Nothing was shared, accepted or changed. Not checked: automatic sharing between two real accounts, the consent dialog on a signed-in device, TalkBack.
+
+## 0.39.0-github (42) | 16 December 2026 | RELEASED as v0.39.0-42 on 17 December
 
 Google Health steps and sleep now feed Today, Health, Compare (steps and sleep only), Save today, XP and sync on open through readDays. GoogleHealth keeps 31 days in memory, refreshes after five minutes, clears when the app leaves the screen and stores only the connected choice. Google comes first; Health Connect fills missing days; never summed. Authorization is silent after consent. Connect card on Health and Data and permissions, with Refresh and Disconnect. The seven-day preview and its XP button are removed.
 

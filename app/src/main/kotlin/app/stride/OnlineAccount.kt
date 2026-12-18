@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.*
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
@@ -225,7 +226,42 @@ class OnlineAccount: ViewModel() {
     fun pull()=if(session==null) null else launchAction { refreshData();exchange(friends,"list",null) }
     fun loadBoard() = updateBoard(friends,"list",null)
     fun shareBoard(ids:List<String>,sample:SharedAverage) = updateBoard(ids,"share",sample)
-    fun removeShares(id:String) = updateBoard(listOf(id),"remove",null)
+    // Waits for results already on their way, so none arrives after the removal.
+    fun removeShares(id:String) = run { shareLock.withLock { exchange(listOf(id),"remove",null) } }
+    private val shareLock=Mutex()
+
+    /** Why the last automatic send failed, for Sharing check. */
+    var shareIssue by mutableStateOf(""); private set
+
+    /** Sends what each friend doesn't have yet, without blocking the screen. False when anything failed; the next call sends the rest. */
+    // shortcut: one request per result and friend, about 50 each on a new day. Add a bulk server call if friend lists grow past a dozen.
+    suspend fun keepShared(owner:String,values:List<SharedAverage>,allowed:()->Boolean):Boolean {
+        while(busy) delay(200)
+        if(System.currentTimeMillis()>=renewAt) launchAction {}?.join()
+        shareIssue=""
+        var complete=true
+        for(id in friends) {
+            suspend fun put(op:String,sample:SharedAverage?):Boolean {
+                fun live()=session?.userId==owner && id in friends && allowed()
+                if(!live()) return false
+                return try {
+                    val rows=fetchSummary(id,op,sample)
+                    if(session?.userId==owner && id in friends) summaries=summaries+(id to rows)
+                    true
+                } catch(e:CancellationException) { throw e }
+                catch(e:OnlineFailure) { shareIssue=if(e.status==401) "Sign in again." else "The server refused them (code ${e.status}).";false }
+                catch(_:Exception) { shareIssue="STRIDE’s server couldn’t be reached.";false }
+            }
+            if(!put("list",null)) { complete=false;continue }
+            val due=values.filter { app.stride.domain.AutoShare.targets(it,listOf(id),summaries).isNotEmpty() }
+            for(batch in due.chunked(4)) shareLock.withLock {
+                if(coroutineScope { batch.map { async { put("share",it) } }.awaitAll() }.any { !it }) complete=false
+            }
+            // Parallel answers can arrive out of order, so finish with one fresh read.
+            if(due.isNotEmpty()) put("list",null)
+        }
+        return complete
+    }
 
     private fun updateBoard(ids:List<String>,op:String,sample:SharedAverage?) = run { exchange(ids,op,sample) }
 

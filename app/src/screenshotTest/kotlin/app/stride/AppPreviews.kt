@@ -206,8 +206,8 @@ private fun sampleHistory():app.stride.domain.HealthHistory {
         mapOf(app.stride.domain.HealthMetric.Steps to steps[i]?.toLong(),app.stride.domain.HealthMetric.SleepMinutes to sleep[i]?.toLong())) },
         app.stride.domain.HealthMetric.entries.toSet(),java.time.Instant.parse("2026-12-13T09:41:00Z"),java.time.ZoneId.of("UTC"))
 }
-@PreviewTest @Preview(widthDp=390,heightDp=2250) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
-@PreviewTest @Preview(widthDp=390,heightDp=2250) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
 @PreviewTest @Preview(widthDp=340,heightDp=5400,fontScale=2f) @Composable fun TodayLargeText() { TodayFixture(StrideTheme.Light) }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthLight() { HealthFixture(StrideTheme.Light,"sleep") }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthDark() { HealthFixture(StrideTheme.Dark,"steps") }
@@ -225,6 +225,20 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
         Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) { HealthHomeContent(sampleHistory(),Glance.Ready,code,{},{},more) {} } }
     } }
 }
+@PreviewTest @Preview(widthDp=601,heightDp=2600) @Composable fun TodayTabletPortrait() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=1006,heightDp=1900) @Composable fun TodayTabletLandscape() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=340,heightDp=2600,fontScale=2f) @Composable fun StatsLargeText() {
+    StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Box(Modifier.padding(20.dp)) { SampleStats(false) } } } }
+}
+@Composable private fun SampleStats(everyone:Boolean) {
+    fun row(code:String,value:Int,days:Int=7)=app.stride.domain.SharedAverage(code,7,"2026-12-12",value,days)
+    val lines=listOf(StatLine("sleep",row("sleep",445),listOf(row("sleep",431),row("sleep",470)),425L..460L),StatLine("steps",row("steps",7400),listOf(row("steps",8728),null),6000L..9000L),
+        StatLine("pulse",row("pulse",66),listOf(row("pulse",62),null),63L..69L),StatLine("hrv",row("hrv",48),listOf(null,null),40L..56L),StatLine("oxygen",row("oxygen",98),listOf(row("oxygen",97),null),null),
+        StatLine("vo2",row("vo2",42),listOf(row("vo2",45),null),null),StatLine("exercise",row("exercise",42,4),listOf(row("exercise",38,5),null),null),
+        StatLine("distance",row("distance",5120),listOf(null,null),null),StatLine("calories",row("calories",2200),listOf(null,null),null),
+        StatLine("deep",row("deep",75),listOf(row("deep",68),null),null),StatLine("rem",null,listOf(row("rem",84),null),null,false),StatLine("skin",row("skin",340),listOf(null,null),null))
+    StatsBoard(lines,1,{},listOf("You","Maya","Alex"),if(everyone) 1 else 0,{}) { SharingRow(true,"On. Last sent 13 Dec, 09:41.") {} }
+}
 @Composable private fun TodayFixture(theme:StrideTheme) {
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
         Surface { Column(Modifier.fillMaxSize()) {
@@ -237,10 +251,22 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
                         Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
                         Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
-                })
+                },stats={ SampleStats(true) })
         } }
     } }
 }
+
+@Composable private fun SampleCheck() {
+    val end=java.time.LocalDate.of(2026,12,12)
+    val mine=app.stride.domain.SharedAverage("steps",7,"2026-12-12",1,7)
+    StrideDesign(StrideTheme.Dark) { Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        SharingCheckContent(listOf(SharingStep("Account","Signed in.",true),SharingStep("Steps and sleep","STRIDE can read them.",true),
+            SharingStep("Google Health","Not connected. Friends only get your steps, sleep and saved days.",null,"Optional"),SharingStep("Automatic sharing","On. Last sent 13 Dec, 09:41.",true),
+            friendStep("Maya",listOf(mine,mine.copy(self=false)),false,end),friendStep("Alex",listOf(mine),false,end)),false,{},{})
+    } } }
+}
+@PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun SharingCheckPhone() { SampleCheck() }
+@PreviewTest @Preview(widthDp=360,heightDp=1600,fontScale=1.8f) @Composable fun SharingCheckLargeText() { SampleCheck() }
 
 @PreviewTest @Preview(widthDp=390,heightDp=1500) @Composable fun FriendsAverage() {
     StrideDesign(StrideTheme.Light) {

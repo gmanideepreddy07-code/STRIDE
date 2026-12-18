@@ -202,10 +202,11 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         var returnOffset by rememberSaveable { mutableIntStateOf(0) }
         var detail by rememberSaveable { mutableStateOf(false) }
         var restoring by remember { mutableStateOf(false) }
-        var autoShare by remember { mutableStateOf(prefs.getBoolean("autoShareOpened",false)) }
+        val shareAll=StatSharing.choice(ctx,account)==true
+        var autoShare by remember(shareAll) { mutableStateOf(prefs.getBoolean("autoShareOpened",false)) }
         var publishNext by remember { mutableStateOf(false) }
         var pins by remember { mutableStateOf(prefs.getStringSet("pins",emptySet()).orEmpty().toSet()) }
-        var sendPins by remember { mutableStateOf(prefs.getBoolean("sendPins",false)) }
+        var sendPins by remember(shareAll) { mutableStateOf(prefs.getBoolean("sendPins",false)) }
         fun setSendPins(enabled:Boolean) {
             sendPins=enabled
             prefs.edit().putBoolean("sendPins",enabled).apply()
@@ -217,7 +218,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         }
         fun setSharing(enabled:Boolean) {
             autoShare=enabled
-            if(!enabled) {publishNext=false;setSendPins(false)}
+            if(!enabled) {publishNext=false;setSendPins(false);if(StatSharing.choice(ctx,account)==true) StatSharing.stop(ctx,account)}
             prefs.edit().putBoolean("autoShareOpened",enabled).apply()
         }
         fun closeDetail() { publishNext=false; restoring=true; detail=false }
@@ -323,7 +324,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(2.dp)) {
                 TextButton(onClick={refresh++;model.loadBoard()},enabled=!model.busy && !syncing) { Text(if(syncing || model.busy) "Checking…" else "Refresh") }
                 TextButton(onClick={tools=if(tools==1) 0 else 1}) { Text(if(tools==1) "Done" else "Choose stats") }
-                TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins) "Sharing on" else "Sharing") }
+                TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins || shareAll) "Sharing on" else "Sharing") }
             }
             if(tools==1) {
                 Text("${pins.size} of 6 pinned. Pinned stats are read from this phone when you open Compare. Sleep, steps and saved days always are.")
@@ -338,15 +339,16 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             }
             if(tools==2) {
                 TextButton(onClick=friends) { Text("Add a friend") }
-                SharePreference(autoShare,ids.size,model.busy,::setSharing)
-                if(pins.isNotEmpty()) Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(sendPins,role=Role.Switch,onValueChange=::setSendPins)) {
+                SharingStatus(account)
+                if(!shareAll) SharePreference(autoShare,ids.size,model.busy,::setSharing)
+                if(!shareAll && pins.isNotEmpty()) Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(sendPins,role=Role.Switch,onValueChange=::setSendPins)) {
                     Column(Modifier.weight(1f)) {
                         Text("Share pinned results on refresh",style=MaterialTheme.typography.titleMedium)
                         Text("Send "+metrics.filter { it.first in pins }.joinToString { it.second }+" for the selected period, date and day counts to all "+ids.size+" friends, including future friends. Runs now, on opening Compare, refreshing and when the date or period changes. Changing pins turns this off.",style=MaterialTheme.typography.bodySmall)
                     }
                     Switch(sendPins,null)
                 }
-                if(autoShare || sendPins) TextButton(onClick={setSharing(false)}) { Text("Pause all automatic sharing") }
+                if(autoShare || sendPins || shareAll) TextButton(onClick={setSharing(false)}) { Text("Pause all automatic sharing") }
                 ManageShares()
             }
             }
@@ -369,7 +371,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                         prefs.edit().putInt("period",span).apply()
                     }
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Text(listOfNotNull(dates,time?.takeIf { !model.busy }?.let { "checked $it" },if(autoShare || sendPins) "sharing on" else null).joinToString(", "),Modifier.weight(1f),
+                        Text(listOfNotNull(dates,time?.takeIf { !model.busy }?.let { "checked $it" },if(autoShare || sendPins || shareAll) "sharing on" else null).joinToString(", "),Modifier.weight(1f),
                             style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick={options=!options}) { Text(if(options) "Close" else "Options") }
                     }
@@ -495,11 +497,11 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 publishNext=false
                 readMine(auto,send)
             }
-            SharePreference(autoShare,ids.size,model.busy || loading) {
+            if(shareAll) SharingStatus(account) else SharePreference(autoShare,ids.size,model.busy || loading) {
                 setSharing(it)
                 pendingSample=if(it) local else null
             }
-            if(!autoShare && own!=null) {
+            if(!autoShare && !shareAll && own!=null) {
                 Button(onClick={sharing=true},enabled=!loading && !model.busy,
                     modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Share with specific friends") }
             }

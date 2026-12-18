@@ -66,3 +66,7 @@ Today, Health and Compare read up to 30 days of allowed steps and sleep from Hea
 ## 0.39.0 daily play · 2026-12-16
 
 Tapping Play sends yesterday’s steps and sleep and the 30-day averages to all accepted friends, after a one-time explanation. Who won each day stays on this phone. Step calls and their results stay on this phone and are deleted with private XP. The optional reminder is local and holds no health values.
+
+## Automatic sharing (0.40.0)
+
+Off until the person agrees once per account. While STRIDE is open it then sends averages and recorded-day counts for yesterday, 7 and 30 full days, plus saved-day totals, to every accepted friend, including future friends. Covers sleep and stages, steps, exercise, distance, floors, heart, oxygen, breathing and VO₂ max. Never sends weight, body fat, temperature, glucose, calories or other Health-only stats. Turning it off stops all automatic sharing; results already sent stay until replaced, removed or unfriended. The public privacy page must say this before 0.40.0 is published.

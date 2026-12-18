@@ -33,7 +33,7 @@ internal fun nameFor(i:Int)=when(i) {
 }
 private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".format(value) else label(it,value) }
 
-@Composable private fun PersonChip(name:String,on:Boolean,favourite:Boolean,click:()->Unit) {
+@Composable internal fun PersonChip(name:String,on:Boolean,favourite:Boolean,click:()->Unit) {
     val s=LocalStrideColors.current
     Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(on) s.them else Color.Transparent)
         .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(12.dp)).selectable(on,role=Role.Tab,onClick=click)
@@ -134,7 +134,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         }
         val right=if(place!=null) "#$place" else value?.let { shown(i,it) }
         val range=usual(code)
-        val words=listOfNotNull("You, "+(row[0]?.let { shown(i,it.value)+" "+partly(it) } ?: absent(i,0)),them+", "+listOfNotNull(right,note.ifEmpty { null }).joinToString(" "),
+        val words=listOfNotNull("You, "+(row[0]?.let { (shown(i,it.value)+" "+partly(it)).trim() } ?: absent(i,0)),them+", "+listOfNotNull(right,note.ifEmpty { null }).joinToString(" "),
             if(active>0) friendGap(i,row[0],other) else null,range?.let { "Your usual day is "+chartValue(code,it.first)+" to "+chartValue(code,it.last) }).joinToString(". ")
         StatRow(i,row[0],absent(i,0),right,note,words,if(sample) null else { { pick(i) } }) {
             Ruler(code,row[0]?.value?.toLong(),value?.toLong(),if(active>0) initial(display[active]) else "",active==0,

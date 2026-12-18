@@ -32,7 +32,7 @@ internal suspend fun readDays(ctx:Context,days:Int,now:Instant=Instant.now()):He
 
 internal enum class Glance { Loading,Ready,NoAccess,Failed }
 
-/** Thirty days for Today, Health and your usual range. Memory only: cleared when the app leaves the screen. */
+/** Today and thirty full days for Today, Health and your usual range. Memory only: cleared when the app leaves the screen. */
 internal object HealthGlance {
     var state by mutableStateOf(Glance.Loading); private set
     var history by mutableStateOf<HealthHistory?>(null); private set
@@ -57,7 +57,7 @@ internal object HealthGlance {
         // shortcut: each load is about 60 Health Connect reads, reuse it for five minutes to stay far from its rate limit
         if(old!=null && Duration.between(old.readAt,now).toMinutes()<keepMinutes && old.today==LocalDate.now(old.zone)) return@withLock
         try {
-            val fresh=readDays(ctx,30,now)
+            val fresh=readDays(ctx,31,now)
             history=fresh;state=Glance.Ready
         } catch(e:CancellationException) { throw e }
         catch(_:SecurityException) { history=null;state=Glance.NoAccess }

@@ -1,5 +1,6 @@
 package app.stride
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -112,14 +113,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             if(section==0) {
             Text("Add a friend",style=MaterialTheme.typography.titleLarge)
             Text("Enter the friend ID they shared with you.")
-            OutlinedTextField(friendName,{friendName=it.trim().removePrefix("@").take(24)},label={Text("Friend ID")},enabled=!model.busy,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(friendName,{friendName=app.stride.domain.FriendBoard.inviteId(it) ?: it.trim().removePrefix("@").take(24)},label={Text("Friend ID")},enabled=!model.busy,modifier=Modifier.fillMaxWidth())
             Button(onClick={pending="Send a friend request to @${friendName.trim()}?" to {model.sendRequest(friendName)}},enabled=!model.busy && friendName.trim().length>=3) { Text("Send request") }
             val incomingCount=model.requests.count { it.receiver==session.userId }
             if(incomingCount>0) TextButton(onClick={section=2}) { Text("View requests ($incomingCount)") }
             Text("Friends · ${model.friends.size}",style=MaterialTheme.typography.titleLarge)
             if(model.friends.isEmpty()) Text("Accepted requests appear here. Check Requests for invitations.")
             model.friends.forEach { id ->
-                Text(model.memberLabels[id] ?: "Member ${id.take(8)}")
+                val label=model.memberLabels[id]
+                Box(Modifier.fillMaxWidth().then(if(label!=null && " · @" in label) Modifier.copiesId(label.substringAfterLast(" · @")) else Modifier).heightIn(min=48.dp),
+                    contentAlignment=androidx.compose.ui.Alignment.CenterStart) { Text(label ?: "Member ${id.take(8)}") }
                 Fold("Manage friendship") {
                     TextButton(onClick={pending="Remove this friend and clear shared challenges and end shared room access?" to {model.removeFriend(id)}},enabled=!model.busy) { Text("Remove") }
                     TextButton(onClick={pending="Block this member and end the friendship, shared challenges and shared room access?" to {model.block(id,true)}},enabled=!model.busy) { Text("Block") }
@@ -268,6 +271,16 @@ internal fun GoogleEntry(model:OnlineAccount, before:()->Unit = {}) {
         style=MaterialTheme.typography.bodySmall)
 }
 
+/** Copies "@id" on a tap or a long press. Android 13 and later confirm a copy themselves. */
+@Composable private fun Modifier.copiesId(username:String):Modifier {
+    val context=LocalContext.current
+    fun copy() {
+        context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Friend ID","@$username"))
+        if(android.os.Build.VERSION.SDK_INT<33) android.widget.Toast.makeText(context,"Friend ID copied",android.widget.Toast.LENGTH_SHORT).show()
+    }
+    return combinedClickable(onClickLabel="Copy friend ID",onLongClickLabel="Copy friend ID",onLongClick=::copy,onClick=::copy)
+}
+
 @Composable
 internal fun FriendPass(model:OnlineAccount) {
     val person=model.profile ?: return
@@ -275,7 +288,10 @@ internal fun FriendPass(model:OnlineAccount) {
     Surface(shape=MaterialTheme.shapes.extraLarge,color=MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("Your friend ID",style=MaterialTheme.typography.labelLarge)
-            Text("@"+person.username,style=MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxWidth().copiesId(person.username).heightIn(min=48.dp),verticalArrangement=Arrangement.Center) {
+                Text("@"+person.username,style=MaterialTheme.typography.titleLarge)
+                Text("Tap or hold to copy",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Allow requests by ID",Modifier.weight(1f))
                 Switch(checked=person.discoverable,onCheckedChange=model::allowRequests,enabled=!model.busy,

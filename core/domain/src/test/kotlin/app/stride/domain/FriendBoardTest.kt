@@ -23,6 +23,8 @@ class FriendBoardTest {
         assertEquals("amy_2",FriendBoard.inviteId("stride://app/invite/Amy_2"))
         assertEquals("amy_2",FriendBoard.inviteId("@Amy_2"))
         assertEquals("amy_2",FriendBoard.inviteId("https://gmanideepreddy07-code.github.io/STRIDE-updates/#invite=amy_2"))
+        assertEquals("amy_2",FriendBoard.inviteId("Compare with me on STRIDE · @amy_2\nhttps://gmanideepreddy07-code.github.io/STRIDE-updates/#invite=amy_2\nIf the link doesn’t open, paste my ID in Compare."))
+        assertNull(FriendBoard.inviteId("hello https://example.org/STRIDE-updates/#invite=amy_2"))
         listOf("a","a/b","x".repeat(25),"amy?send=1","https://example.org").forEach { assertNull(FriendBoard.inviteId(it)) }
     }
     @Test fun earnedDaysOnly() {
