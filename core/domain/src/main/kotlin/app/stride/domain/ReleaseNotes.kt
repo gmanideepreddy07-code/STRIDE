@@ -12,6 +12,7 @@ object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
         ReleaseNote(43,"0.40.0","Everything on Today",listOf(
+            "Today has a new step ring, sleep and heart or saved-day cards, and an XP comparison. Edit goal changes the ring only. Tap a reading to see its chart. Phones have a new navigation bar.",
             "Today shows every stat STRIDE can read, grouped as in Health, for yesterday, 7 or 30 days.",
             "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
             "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",

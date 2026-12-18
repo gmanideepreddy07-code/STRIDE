@@ -24,7 +24,6 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
 
 private const val WEEK=7
-private const val LANES=6
 /** Tablets use the width instead of a centred phone column. */
 private val WIDE=1200.dp
 
@@ -118,11 +117,11 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
     find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null) {
-    Track(lanes,find,profile,compare)
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
-        else WeeklyGoal(xp,date,saving,note,save)
+        else WeeklyGoal(xp,date,saving,"",save)
     }
     @Composable fun Day() {
         if(history!=null) DayView(history,health)
@@ -171,60 +170,6 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
     }
 }
 
-/** A lane per person and a mark per saved day. Only saved days are ranked, never health readings. */
-@Composable private fun Track(lanes:Lanes,find:()->Unit,profile:()->Unit,compare:(Int)->Unit) {
-    val red=LocalStrideColors.current.track
-    val line=Color.White.copy(.66f)
-    // You always keep a lane, even when more than six people have results.
-    val order=lanes.names.indices.sortedByDescending { lanes.xp[it]?.value ?: -1 }
-    val shown=order.take(LANES).let { if(0 in it) it else it.dropLast(1)+0 }
-    Box(Modifier.fillMaxWidth().background(red),contentAlignment=Alignment.TopCenter) { Column(Modifier.widthIn(max=WIDE).padding(bottom=18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start=20.dp,end=8.dp),verticalAlignment=Alignment.CenterVertically) {
-            Wordmark(Modifier.weight(1f),Color.White)
-            IconAction(10,"Find anything",Color.White,click=find)
-            IconAction(4,"Your profile and settings",Color.White,click=profile)
-        }
-        Text(FriendBoard.lead(lanes.names,lanes.xp.map { it?.value }),Modifier.padding(horizontal=20.dp).padding(top=8.dp).semantics { heading() },color=Color.White,style=MaterialTheme.typography.headlineLarge)
-        Text("Days saved in the last 7, 50 XP each",Modifier.padding(horizontal=20.dp).padding(top=2.dp,bottom=14.dp),color=Color.White,style=MaterialTheme.typography.bodySmall)
-        HorizontalDivider(color=line,thickness=1.5.dp)
-        shown.forEach { i ->
-            val score=lanes.xp[i]?.value
-            val days=(score ?: 0)/PersonalXp.DAILY.toInt()
-            val move=revealProgress("lane"+lanes.names[i]+score)
-            val name=lanes.names[i]
-            val words=if(score==null) "$name, ${lanes.missing[i]}" else "$name, $days of 7 days, $score XP"
-            Row(Modifier.fillMaxWidth().clickable(onClickLabel=if(i==0) "Compare" else "Compare with $name") { compare(i) }
-                .clearAndSetSemantics { contentDescription=words;role=Role.Button;onClick { compare(i);true } }.padding(horizontal=20.dp).heightIn(min=48.dp),
-                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                Text(name,Modifier.width(64.dp*LocalDensity.current.fontScale.coerceIn(1f,1.6f)),color=Color.White,style=MaterialTheme.typography.titleSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
-                Lane(days,score!=null,i==0,if(i==0) "" else initial(name),move,Modifier.weight(1f))
-                Text(score?.toString() ?: "–",Modifier.width(36.dp*LocalDensity.current.fontScale.coerceAtLeast(1f)),color=Color.White,style=MaterialTheme.typography.titleMedium,textAlign=TextAlign.End)
-            }
-            HorizontalDivider(color=line,thickness=1.5.dp)
-        }
-        if(lanes.ids.isEmpty()) FilledTonalButton(onClick={compare(0)},modifier=Modifier.padding(start=20.dp,top=16.dp)) { Text("Run it with friends") }
-        else if(order.size>shown.size) TextButton(onClick={compare(0)},modifier=Modifier.padding(start=8.dp)) { Text("See all ${lanes.ids.size} friends",color=Color.White) }
-    } }
-}
-
-@Composable private fun Lane(days:Int,shared:Boolean,me:Boolean,letter:String,move:Float,modifier:Modifier) {
-    val red=LocalStrideColors.current.track
-    BoxWithConstraints(modifier.height(48.dp)) {
-        val disc=26.dp
-        val length=maxWidth-disc
-        Canvas(Modifier.matchParentSize()) {
-            val start=disc.toPx()/2
-            val step=(size.width-2*start)/7
-            for(n in 0..7) drawLine(Color.White.copy(if(n==7) 1f else .36f),Offset(start+n*step,0f),Offset(start+n*step,size.height),(if(n==7) 3.dp else 1.5.dp).toPx())
-            if(days>0) drawLine(Color.White,Offset(start,center.y),Offset(start+step*days*move,center.y),3.dp.toPx())
-        }
-        if(shared) Box(Modifier.align(Alignment.CenterStart).offset(x=length*(days/7f*move)).size(disc).background(Color.White,CircleShape)
-            .then(if(me) Modifier.padding(2.5.dp).background(Color(0xFF141414),CircleShape) else Modifier),contentAlignment=Alignment.Center) {
-            if(!me) Text(letter,color=red,fontSize=with(LocalDensity.current) { 13.dp.toSp() },lineHeight=with(LocalDensity.current) { 14.dp.toSp() },fontWeight=FontWeight.Bold)
-        }
-    }
-}
-
 private fun against(value:Long,usual:LongRange)=if(value<usual.first) "less than usual" else if(value>usual.last) "more than usual" else "about as usual"
 
 /** [today] is still running, so its steps are never judged against a full day. */
@@ -245,7 +190,7 @@ internal fun daySentence(sleep:Long?,steps:Long?,usualSleep:LongRange?,usualStep
     val today=history.today
     val days=history.days.sortedBy { it.date }.takeLast(WEEK)
     var picked by remember(history) { mutableStateOf(today) }
-    val day=days.first { it.date==picked }
+    val day=days.firstOrNull { it.date==picked } ?: days.lastOrNull() ?: return
     val long=DateTimeFormatter.ofPattern("EEEE, d MMMM")
     val sleepUsual=DailyBrief.usual(history.points(HealthMetric.SleepMinutes),today)
     val stepsUsual=DailyBrief.usual(history.points(HealthMetric.Steps),today)

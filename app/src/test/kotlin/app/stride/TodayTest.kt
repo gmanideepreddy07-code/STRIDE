@@ -5,6 +5,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun stepRingKeepsMissingSeparateAndCapsTheDrawingOnly() {
+        assertNull(stepFraction(null,10000))
+        assertNull(stepFraction(-1,10000))
+        assertNull(stepFraction(10,0))
+        assertEquals(0f,stepFraction(0,10000))
+        assertEquals(.5f,stepFraction(5000,10000))
+        assertEquals(1f,stepFraction(20000,10000))
+    }
     @Test fun sharesFullDaysAndKeepsPrivateStatsHome() {
         val end=java.time.LocalDate.of(2026,12,16)
         val days=mapOf("steps" to mapOf(end.plusDays(1) to 9000L,end to 4000L,end.minusDays(29) to 6000L),"weight" to mapOf(end to 71000L),"calories" to mapOf(end to 2000L))

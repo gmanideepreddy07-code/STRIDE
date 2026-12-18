@@ -134,15 +134,15 @@ class MainActivity : ComponentActivity() {
             Row(Modifier.fillMaxSize()) {
                 if(rail) {
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start+WindowInsetsSides.Vertical)).width(64.dp*androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f,1.6f)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth()) }
+                        tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth(),vertical=true) }
                     }
                     VerticalDivider()
                 }
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
                     if(!rail) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-                        HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=if(tablet) 0.dp else 4.dp)) {
-                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f),slim=tablet) }
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp)
+                            .clip(RoundedCornerShape(34.dp)).background(lagoon).padding(5.dp)) {
+                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
                     }
                 }) { full ->
@@ -273,7 +273,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     val pageScroll=rememberScrollState()
     LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
-        Spacer(Modifier.fillMaxWidth().background(if(track) LocalStrideColors.current.track else Color.Transparent).statusBarsPadding())
+        Spacer(Modifier.fillMaxWidth().background(if(track) lagoon else Color.Transparent).statusBarsPadding())
         val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=720.dp)).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
             if(!track) Spacer(Modifier.height(1.dp))
             if(demo) Eyebrow("Offline demo")
@@ -306,13 +306,15 @@ private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analyti
 private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
 private val Destination.caption:String get()=when(this) { Destination.Compete->"Friends"; Destination.Analytics->"Health"; else->"Today" }
 
-@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, slim:Boolean=false) {
+@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
-    if(slim) {
-        Row(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=48.dp),
-            horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
-            NavGlyph(tab.glyph,active)
-            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) c.onSurface else c.onSurfaceVariant)
+    val tint=if(active) lagoon else Color.White
+    if(!vertical) {
+        Row(modifier.clip(RoundedCornerShape(28.dp)).background(if(active) Color(0xFFABF5DE) else Color.Transparent)
+            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=50.dp).padding(horizontal=2.dp),
+            horizontalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
+            if(!LargeText()) Glyph(tab.glyph,tint)
+            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
         }
         return
     }
