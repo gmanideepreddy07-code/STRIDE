@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.*
 }
 
 @Composable fun ActionTile(index:Int,title:String,description:String,click:()->Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick=click).heightIn(min=64.dp).padding(vertical=10.dp),
+    Row(Modifier.fillMaxWidth().padding(vertical=4.dp).innerGlass().clickable(onClick=click).heightIn(min=64.dp).padding(12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-        Glyph(index,MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.size(40.dp).background(lime,androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center) { Glyph(index,lagoon) }
         Column(Modifier.weight(1f)) {
             Text(title,style=MaterialTheme.typography.titleMedium)
             if(description.isNotBlank()) Text(description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)

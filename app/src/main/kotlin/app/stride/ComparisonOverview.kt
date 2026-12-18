@@ -51,8 +51,8 @@ private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".
             if(note.isNotEmpty()) Text(note,Modifier.fillMaxWidth(),textAlign=align,style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         }
     }
-    Column(Modifier.fillMaxWidth().then(if(click==null) Modifier else Modifier.clickable(onClickLabel="Open $title for all friends",onClick=click))
-        .clearAndSetSemantics { contentDescription="$title. $summary";if(click!=null) { role=Role.Button;onClick { click();true } } }.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical=4.dp).innerGlass().then(if(click==null) Modifier else Modifier.clickable(onClickLabel="Open $title for all friends",onClick=click))
+        .clearAndSetSemantics { contentDescription="$title. $summary";if(click!=null) { role=Role.Button;onClick { click();true } } }.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         if(LargeText()) Text(title,style=MaterialTheme.typography.titleMedium)
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             Value(left?.let { shown(i,it.value) },if(left==null) leftMissing else partly(left),Modifier.weight(1f),TextAlign.Start)

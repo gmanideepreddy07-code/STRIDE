@@ -137,7 +137,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
         }
     }
     @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
-    BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=20.dp,vertical=20.dp)) {
+    BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=10.dp,vertical=6.dp).windowGlass().padding(15.dp)) {
         val two=maxWidth>=760.dp && !LargeText()
         Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
             if(two) Row(horizontalArrangement=Arrangement.spacedBy(32.dp)) {

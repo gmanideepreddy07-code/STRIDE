@@ -19,14 +19,14 @@ import app.stride.domain.*
 
 @Composable fun SectionPicker(labels:List<String>,active:Int,enabled:Boolean=true,onPick:(Int)->Unit) {
     val c=MaterialTheme.colorScheme
-    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().background(c.surfaceVariant,RoundedCornerShape(12.dp)).padding(3.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().innerGlass(27).padding(4.dp)) {
         val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
         val vertical=maxWidth.value/scale < labels.size*(if(labels.size==4) 80 else 94)
         @Composable fun item(i:Int,m:Modifier) {
             val chosen=i==active
             Surface(modifier=m.selectable(chosen,enabled,Role.Tab) {onPick(i)},
-                shape=RoundedCornerShape(10.dp),color=if(chosen) (if(app.stride.design.LocalStrideColors.current.dark) androidx.compose.ui.graphics.Color(0xFF3A3A3B) else c.surface) else androidx.compose.ui.graphics.Color.Transparent,
-                shadowElevation=if(chosen) 1.dp else 0.dp,contentColor=if(chosen) c.onSurface else c.onSurfaceVariant) {
+                shape=RoundedCornerShape(24.dp),color=if(chosen) c.primary else androidx.compose.ui.graphics.Color.Transparent,
+                shadowElevation=if(chosen) 1.dp else 0.dp,contentColor=if(chosen) c.onPrimary else c.onSurfaceVariant) {
                 Box(Modifier.heightIn(min=48.dp).padding(horizontal=6.dp,vertical=6.dp),contentAlignment=Alignment.Center) {
                     Text(labels[i],style=MaterialTheme.typography.labelLarge,fontWeight=if(chosen) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium)
                 }

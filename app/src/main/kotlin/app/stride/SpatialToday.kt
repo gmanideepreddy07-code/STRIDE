@@ -26,8 +26,8 @@ import kotlin.math.*
 private val foam=Color(0xFFACF8DF)
 internal val lagoon=Color(0xFF102B28)
 private val frost=Brush.linearGradient(listOf(Color(0xED374844),Color(0xEA192B2C)))
-private val lime=Brush.linearGradient(listOf(Color(0xFFE3FBB0),Color(0xFF8EF0D6),Color(0xFF50CEBD)))
-private fun Modifier.pane(brush:Brush=frost,r:Int=25):Modifier {
+internal val lime=Brush.linearGradient(listOf(Color(0xFFE3FBB0),Color(0xFF8EF0D6),Color(0xFF50CEBD)))
+internal fun Modifier.pane(brush:Brush=frost,r:Int=25):Modifier {
     val shape=RoundedCornerShape(r.dp)
     return this.clip(shape).background(brush).border(1.dp,Color.White.copy(.29f),shape)
 }
@@ -192,8 +192,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
             Minis(Modifier.weight(1f))
         }
     }
-    Box(Modifier.fillMaxWidth().background(lagoon)) {
-        Image(painterResource(R.drawable.stride_room),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
+    Box(Modifier.fillMaxWidth()) {
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x9F071711),Color(0x40102B28),Color(0xED102B28)))))
         BoxWithConstraints(Modifier.align(Alignment.TopCenter).widthIn(max=1040.dp).fillMaxWidth().padding(horizontal=15.dp).padding(bottom=18.dp)) {
             val wide=maxWidth>=700.dp && !LargeText()
@@ -228,4 +227,24 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
             }
         }
     }
+}
+
+@Composable internal fun BoxScope.RoomBackdrop() {
+    Image(painterResource(R.drawable.stride_room),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
+    val dark=app.stride.design.LocalStrideColors.current.dark
+    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+        if(dark) listOf(Color(0xA40A201D),Color(0x56102B28),Color(0xB8102926))
+        else listOf(Color(0xABE9FFF4),Color(0x18102B28),Color(0x60102926)))))
+}
+
+@Composable internal fun Modifier.windowGlass():Modifier {
+    val dark=app.stride.design.LocalStrideColors.current.dark
+    return pane(Brush.linearGradient(if(dark) listOf(Color(0xEB243B37),Color(0xDC0B2120))
+        else listOf(Color(0xECF7FFFA),Color(0xD3E2F5EE))),30)
+}
+
+@Composable internal fun Modifier.innerGlass(radius:Int=22):Modifier {
+    val dark=app.stride.design.LocalStrideColors.current.dark
+    return pane(Brush.linearGradient(if(dark) listOf(Color(0x2029A88D),Color(0x13FFFFFF))
+        else listOf(Color(0xDBFFFFFF),Color(0x7ADAF5ED))),radius)
 }
