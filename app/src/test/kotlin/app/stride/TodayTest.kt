@@ -24,6 +24,19 @@ class TodayTest {
         assertEquals(false,friendStep("Maya",null,false,end).ok)
         assertFalse("7123" in friendStep("Maya",listOf(mine,theirs),false,end).detail)
     }
+    @Test fun googleWinsForStatsItHas() {
+        val day=java.time.LocalDate.of(2026,12,16)
+        val merged=preferCloud(mapOf("pulse" to mapOf(day to 60L),"hrv" to emptyMap()),mapOf("pulse" to mapOf(day to 70L,day.minusDays(1) to 71L),"hrv" to mapOf(day to 40L)))
+        assertEquals(mapOf(day to 60L),merged["pulse"]);assertEquals(mapOf(day to 40L),merged["hrv"])
+    }
+    @Test fun invitesShowOnlyWhatNeedsMyAnswer() {
+        val now=java.time.Instant.parse("2026-12-17T10:00:00Z")
+        fun duel(host:String,guest:String,status:String,days:Long)=FriendDuel("d",host,guest,"activity",status,now.minus(java.time.Duration.ofDays(days)))
+        val list=invites("me",listOf(OnlineRequest("1","a","me","pending"),OnlineRequest("2","me","b","pending")),
+            listOf(duel("a","me","pending",1),duel("a","me","pending",8),duel("me","a","pending",1),duel("a","me","accepted",1)),mapOf("a" to "Maya · @maya_1"),now)
+        assertEquals(listOf("Maya wants to be friends","Maya challenged you"),list.map { it.title })
+        assertTrue(invites(null,emptyList(),emptyList(),emptyMap(),now).isEmpty())
+    }
     private val sleep=420L..480L
     private val steps=7000L..9000L
     @Test fun daySentenceNeverJudgesTodaysSteps() {

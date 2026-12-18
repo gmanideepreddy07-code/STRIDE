@@ -68,7 +68,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
 }
 
 /** [compare] takes a friend ID, or "" for everyone. */
-@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit) {
+@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,invite:(String)->Unit={}) {
     val ctx=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -93,8 +93,8 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
         }
     }
     val glance=healthGlance()
-    if(!preview) LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { GoogleHealth.load(ctx) } }
-    if(GoogleHealth.more.isNotEmpty()) SecureScreen()
+    if(!preview) LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { loadStats(ctx) } }
+    if(allStats.isNotEmpty()) SecureScreen()
     val scope=rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var note by remember(date) { mutableStateOf("") }
@@ -113,11 +113,15 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             finally { saving=false }
         }
     },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
+        waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now()),invite=invite,
+        recap=remember(xp,glance.history,date) { WeekRecap.of(xp?.dates.orEmpty(),glance.history?.points(HealthMetric.SleepMinutes).orEmpty(),glance.history?.points(HealthMetric.Steps).orEmpty(),date) },
+        faceoffs={ start -> model?.session?.userId?.let { weekTally(ctx,it,start) } ?: emptyList() },
         stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null) {
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,
+    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() }) {
     Track(lanes,find,profile,compare)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
@@ -141,10 +145,12 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
     BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=20.dp,vertical=20.dp)) {
         val two=maxWidth>=760.dp && !LargeText()
         Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
+            if(waiting.isNotEmpty()) InviteList(waiting,invite)
             if(two) Row(horizontalArrangement=Arrangement.spacedBy(32.dp)) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(20.dp)) { Goal();Call() }
                 Column(Modifier.weight(1f)) { Day() }
             } else { Goal();HorizontalDivider();Day() }
+            if(recap!=null) { HorizontalDivider();RecapCard(recap,faceoffs(recap.start)) }
             if(stats!=null) { HorizontalDivider();stats() }
             if(faceoff!=null) { HorizontalDivider();faceoff() }
             if(!two) Call()

@@ -26,7 +26,7 @@ internal fun recordFor(key:String):KClass<out Record> = when(key) {
     else -> HeartRateRecord::class
 }
 
-private suspend fun <T:Record> HealthConnectClient.recordsFor(type:KClass<T>,range:TimeRangeFilter):List<T> {
+internal suspend fun <T:Record> HealthConnectClient.recordsFor(type:KClass<T>,range:TimeRangeFilter):List<T> {
     val all=mutableListOf<T>()
     var token:String?=null
     do {

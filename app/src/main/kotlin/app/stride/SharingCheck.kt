@@ -53,11 +53,14 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
             Glance.Failed -> SharingStep("Steps and sleep","Couldn’t be read. Try again.",false)
         })
         add(when {
-            !GoogleHealth.connected(ctx) -> SharingStep("Google Health","Not connected. Friends only get your steps, sleep and saved days.",null,"Optional")
+            !GoogleHealth.connected(ctx) -> SharingStep("Google Health","Not connected. STRIDE uses what you allow in Health Connect.",null,"Optional")
             GoogleHealth.problem.isNotEmpty() -> SharingStep("Google Health",GoogleHealth.problem,false)
             missing.isNotEmpty() -> SharingStep("Google Health","Connected, but couldn’t read: "+missing.joinToString { statName(it) }+".",false)
             else -> SharingStep("Google Health","Connected.",true)
         })
+        val ready=allStats.filter { it.key in shareable && it.value.isNotEmpty() }.keys
+        add(if(ready.isEmpty()) SharingStep("Other stats","None found. Connect Google Health, or allow more in Data and permissions.",null,"Optional")
+            else SharingStep("Other stats",ready.joinToString { statName(it) }+".",true))
         if(account!=null) {
             val choice=StatSharing.choice(ctx,account)
             val last=StatSharing.last(ctx,account)?.atZone(ZoneId.systemDefault())?.format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))

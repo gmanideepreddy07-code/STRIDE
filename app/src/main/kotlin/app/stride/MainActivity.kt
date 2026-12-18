@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
         HealthSyncOnOpen()
-        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear() }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear();PhoneStats.clear() }
         val bright=!LocalStrideColors.current.dark
         val activity=androidx.activity.compose.LocalActivity.current
         val onTrack=route==Destination.Home.route && model.welcomed && !model.updateOverviewPending
@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                     when(tab) {
                                         Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") })
+                                            health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
                                             BackRow("Friends") { navController.popBackStack() }

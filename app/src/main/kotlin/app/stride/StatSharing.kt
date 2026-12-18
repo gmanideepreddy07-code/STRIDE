@@ -58,8 +58,8 @@ internal object StatSharing {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while(true) {
                 try {
-                    HealthGlance.load(ctx);GoogleHealth.load(ctx)
-                    val values=shareValues(statDays(HealthGlance.history,GoogleHealth.more),PrivateHealthStore(ctx).progress(),LocalDate.now().minusDays(1))
+                    HealthGlance.load(ctx);loadStats(ctx)
+                    val values=shareValues(statDays(HealthGlance.history,allStats),PrivateHealthStore(ctx).progress(),LocalDate.now().minusDays(1))
                     if(values.isNotEmpty()) {
                         if(model.keepShared(account,values) { StatSharing.choice(ctx,account)==true }) StatSharing.done(ctx,account)
                         else if(StatSharing.choice(ctx,account)==true) StatSharing.failed=true

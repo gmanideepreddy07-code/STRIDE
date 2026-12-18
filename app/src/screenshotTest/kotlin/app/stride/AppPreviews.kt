@@ -251,7 +251,8 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
                         Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
                         Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
-                },stats={ SampleStats(true) })
+                },stats={ SampleStats(true) },waiting=listOf(Invite("Maya challenged you","Seven days of activity. Reply by Sun 20 Dec, 18:37","challengeDuels"),Invite("Alex wants to be friends","Accept or decline","requests")),
+                    recap=app.stride.domain.WeekRecap(java.time.LocalDate.of(2026,12,7),5,452,440,7100,7650),faceoffs={ listOf(3,1,2) })
         } }
     } }
 }
@@ -261,7 +262,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     val mine=app.stride.domain.SharedAverage("steps",7,"2026-12-12",1,7)
     StrideDesign(StrideTheme.Dark) { Surface { Column(Modifier.fillMaxSize().padding(20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         SharingCheckContent(listOf(SharingStep("Account","Signed in.",true),SharingStep("Steps and sleep","STRIDE can read them.",true),
-            SharingStep("Google Health","Not connected. Friends only get your steps, sleep and saved days.",null,"Optional"),SharingStep("Automatic sharing","On. Last sent 13 Dec, 09:41.",true),
+            SharingStep("Google Health","Not connected. STRIDE uses what you allow in Health Connect.",null,"Optional"),SharingStep("Other stats","Exercise, Resting pulse.",true),SharingStep("Automatic sharing","On. Last sent 13 Dec, 09:41.",true),
             friendStep("Maya",listOf(mine,mine.copy(self=false)),false,end),friendStep("Alex",listOf(mine),false,end)),false,{},{})
     } } }
 }
