@@ -31,7 +31,8 @@ internal class StatLine(val code:String,val mine:SharedAverage?,val theirs:List<
     var span by remember(account) { mutableIntStateOf(prefs.getInt("period",7).takeIf { it in spans } ?: 7) }
     var focus by rememberSaveable(account,favourite,ids.size) { mutableIntStateOf(if(ids.size==1) 1 else favourite) }
     val end=date.minusDays(1)
-    val more=GoogleHealth.more
+    val more=allStats
+    var hidden by remember(account) { mutableStateOf(prefs.getStringSet("homeHidden",emptySet()).orEmpty().toSet()) }
     val days=remember(history,more) { statDays(history,more) }
     val board=model?.summaries.orEmpty()
     val lines=remember(days,board,ids,span,end) {
@@ -43,8 +44,12 @@ internal class StatLine(val code:String,val mine:SharedAverage?,val theirs:List<
         }
     }
     if(lines.isEmpty()) return
-    StatsBoard(lines,spans.indexOf(span),{ span=spans[it];prefs.edit().putInt("period",span).apply() },names,focus,{ focus=it },open,
-        latest=ids.map { id -> board[id].orEmpty().filter { !it.self }.maxOfOrNull { it.date }?.let(LocalDate::parse) }) { if(account!=null && ids.isNotEmpty()) SharingStatus(account) }
+    val visible=lines.filter { it.code !in hidden }.ifEmpty { lines }
+    StatsBoard(visible,spans.indexOf(span),{ span=spans[it];prefs.edit().putInt("period",span).apply() },names,focus,{ focus=it },open,
+        latest=ids.map { id -> board[id].orEmpty().filter { !it.self }.maxOfOrNull { it.date }?.let(LocalDate::parse) }) {
+        StatChooser(lines.map { it.code },hidden) { hidden=it;prefs.edit().putStringSet("homeHidden",it).apply() }
+        if(account!=null && ids.isNotEmpty()) SharingStatus(account)
+    }
 }
 
 internal fun statDays(history:HealthHistory?,more:Map<String,Map<LocalDate,Long>>)=more+listOf("sleep" to HealthMetric.SleepMinutes,"steps" to HealthMetric.Steps)

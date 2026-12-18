@@ -94,7 +94,7 @@ private fun settle(ctx:Context,account:String,board:Map<String,List<SharedAverag
     }
 }
 
-private fun wins(r:List<Int>)="${r[0]} won, ${r[2]} lost"+if(r[1]>0) ", ${r[1]} drawn" else ""
+internal fun wins(r:List<Int>)="${r[0]} won, ${r[2]} lost"+if(r[1]>0) ", ${r[1]} drawn" else ""
 
 @Composable internal fun FaceoffContent(day:LocalDate,matches:List<Match>,played:Boolean,busy:Boolean=false,note:String="",play:()->Unit={}) {
     val c=MaterialTheme.colorScheme

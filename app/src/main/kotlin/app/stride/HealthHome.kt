@@ -7,8 +7,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.*
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.stride.domain.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -17,7 +20,10 @@ import kotlinx.coroutines.launch
 
 @Composable internal fun HealthHome(code:String,pick:(String)->Unit,compare:()->Unit,data:()->Unit) {
     val glance=healthGlance()
-    val more=GoogleHealth.more
+    val more=allStats
+    val ctx=LocalContext.current.applicationContext
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { loadStats(ctx) } }
     if(more.isNotEmpty()) SecureScreen()
     HealthHomeContent(glance.history,glance.state,code,pick,compare,more,GoogleHealth.failed,top={ GoogleHealthCard(always=false) },data=data)
 }
@@ -74,13 +80,13 @@ import kotlinx.coroutines.launch
     }
 }
 
-/** Latest value of every other Google Health stat. Tapping one opens it in the chart above. */
+/** Latest value of every other stat. Tapping one opens it in the chart above. */
 @Composable private fun MoreStats(more:Map<String,Map<LocalDate,Long>>,failed:Set<String>,code:String,pick:(String)->Unit) {
     val c=MaterialTheme.colorScheme
     val scroll=LocalPageScroll.current
     val scope=rememberCoroutineScope()
     HorizontalDivider()
-    Text("More from Google Health",style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics { heading() })
+    Text("More stats",style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics { heading() })
     cloudSections.forEach { (title,codes) ->
         val rows=codes.mapNotNull { key -> more[key]?.maxByOrNull { it.key }?.let { key to it } }
         if(rows.isNotEmpty()) Column {

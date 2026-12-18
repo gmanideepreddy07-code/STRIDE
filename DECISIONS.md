@@ -169,3 +169,5 @@ Make Compare the launch destination while preserving tab order. Aggregate friend
 2026-12-16 — Daily face-off: the owner asked for more competitive, daily features. This narrows the earlier rule that health results are never ranked. Two friends may now win or lose a day on steps and sleep, but each is scored only against their own 30-day average. Raw numbers are never compared, steps above the average add nothing, a rest day keeps half the points, no XP is awarded and there is no ranked list across friends. Playing is a tap each time, never automatic. Week runs and badges count saved days, where sleep alone is enough. The reminder is opt-in and never mentions runs or losing anything.
 
 2026-12-17 — All stats on Today, requested by the owner, so comparing no longer needs the Friends tab. Friends are shown side by side without places or winners. Sharing is automatic after one clear question per account, because results sent one at a time left comparisons empty. Nothing is sent before a yes.
+
+2026-12-17 — The weekly recap states changes without praise, so a rest week never reads as a loss. No home-screen widget yet: it would show health numbers outside the app.

@@ -45,11 +45,11 @@ internal object HealthGlance {
     suspend fun pull(ctx:Context) {
         // Repeated pulls within 15 seconds reuse the last read, for the rate limit below.
         if(history?.let { Duration.between(it.readAt,Instant.now()).seconds in 0 until 15 }!=true) {
-            GoogleHealth.expire()
+            GoogleHealth.expire();PhoneStats.expire()
             load(ctx,0)
         }
         pulls++
-        GoogleHealth.load(ctx)
+        loadStats(ctx)
     }
     suspend fun load(ctx:Context,keepMinutes:Long=5)=lock.withLock {
         val old=history
@@ -65,7 +65,7 @@ internal object HealthGlance {
     }
     fun clear() { history=null;state=Glance.Loading }
     fun usual(code:String):LongRange? {
-        GoogleHealth.more[code]?.let { return DailyBrief.usual(it.toSortedMap().toList(),LocalDate.now()) }
+        allStats[code]?.let { return DailyBrief.usual(it.toSortedMap().toList(),LocalDate.now()) }
         val metric=when(code) { "steps"->HealthMetric.Steps;"sleep"->HealthMetric.SleepMinutes;else->return null }
         return history?.let { DailyBrief.usual(it.points(metric),it.today) }
     }

@@ -159,7 +159,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         Text(when {
             !signedIn -> "Sign in to find your friends, invitations and shared results. Health access is separate."
             model.profile==null -> "Your profile couldn’t load. Try again."
-            incoming>0 -> "You have $incoming pending friend requests."
+            incoming>0 -> if(incoming==1) "You have a pending friend request." else "You have $incoming pending friend requests."
             else -> "Add a friend to start comparing."
         })
         if(signedIn && model.profile!=null) {
