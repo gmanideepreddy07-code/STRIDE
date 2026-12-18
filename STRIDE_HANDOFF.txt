@@ -1,7 +1,8 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
-Prepared 2026-12-16 (Asia/Calcutta)
-Latest released application 0.39.0. 0.40.0 is in development, unsigned and unreleased.
+Prepared 2026-12-18 (Asia/Calcutta)
+Latest released application 0.39.0. 0.40.0 is signed and installed locally, awaiting publication approval.
 READ THIS FIRST
+18 December 2026 · 0.40.0 (43) ready for publication approval. Source 1f8238d merged unchanged as b89cee4. Live privacy 4ccf8b8 verified. 128 JVM tests and 55 screenshot checks passed. Lint 0 errors, 45 warnings, 2 hints. Both APKs signed and checked for matching certificates, version, non-debuggable status and embedded release settings against 0.39.0. A001T upgraded from 42 to 43 using the legacy APK with the original installation date, account and visible XP and saved-day progress retained. Long press verified by pasting the ID in an unsaved field. You > Sharing check finished with friend results. Consent dismissed without choosing. No two-account automatic send test. Not now preserves earlier Compare settings. A failed final refresh can leave stale counts. See ../STRIDE-0.40.0-overview.html. No release tag or APK publication yet.
 # Project status
 
 16 December 2026 · Documentation only. Refreshed README for 0.37.0 with an app introduction, three synthetic previews, installation and comparison walkthrough, daily recaps, XP, Google account and sharing boundaries, known limitations and developer links. Checked relative links and images. No APK change.
