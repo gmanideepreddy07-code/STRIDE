@@ -23,6 +23,15 @@ import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
 internal object ReleaseFeed {
+    fun status(tag:String,installed:Int):String {
+        val publicCode=requireNotNull(code(tag))
+        val version=tag.substringBeforeLast("-").removePrefix("v")
+        return when {
+            publicCode<installed -> "This phone is ahead of the public release · $version ($publicCode)"
+            publicCode==installed -> "Latest public version installed · $version ($publicCode)"
+            else -> "Update available · $version ($publicCode)"
+        }
+    }
     const val repo="gmanideepreddy07-code/STRIDE-updates"
     const val maxBytes=150_000_000L
     fun code(tag:String)=Regex("""v[0-9]+[.][0-9]+[.][0-9]+-([1-9][0-9]*)""")
@@ -57,7 +66,7 @@ private fun <T> request(address:String,read:(HttpsURLConnection)->T):T {
 private fun Context.installedSigners()=packageManager.getPackageInfo(packageName,PackageManager.GET_SIGNING_CERTIFICATES)
     .signingInfo!!.apkContentsSigners.toSet().also { require(it.isNotEmpty()) }
 
-private fun latest(context:Context):NewBuild? {
+private fun latest(context:Context):Pair<String,NewBuild?> {
     val json=request("https://api.github.com/repos/"+ReleaseFeed.repo+"/releases/latest") { c ->
         val body=StringBuilder()
         c.inputStream.bufferedReader().use { reader ->
@@ -74,7 +83,7 @@ private fun latest(context:Context):NewBuild? {
     require(!json.getBoolean("draft") && !json.getBoolean("prerelease"))
     val tag=json.getString("tag_name")
     val code=requireNotNull(ReleaseFeed.code(tag))
-    if(code<=BuildConfig.VERSION_CODE) return null
+    if(code<=BuildConfig.VERSION_CODE) return tag to null
     val legacy=context.installedSigners().any {
         MessageDigest.getInstance("SHA-1").digest(it.toByteArray()).toHex()=="f5784554725bb8e5b5211d810d156cde82e3456b"
     }
@@ -87,7 +96,7 @@ private fun latest(context:Context):NewBuild? {
     require(size in 1..ReleaseFeed.maxBytes)
     val digest=item.getString("digest")
     require(digest.matches(Regex("sha256:[0-9a-f]{64}")))
-    return NewBuild(tag.substringBeforeLast("-"),code,json.optString("body").take(4000),url,digest.substringAfter(':'),size)
+    return tag to NewBuild(tag.substringBeforeLast("-"),code,json.optString("body").take(4000),url,digest.substringAfter(':'),size)
 }
 
 private fun ByteArray.toHex()=joinToString("") { "%02x".format(it) }
@@ -124,7 +133,7 @@ private suspend fun download(ctx:Context,build:NewBuild):File=withContext(Dispat
 
 private object Updates {
     var busy by mutableStateOf(false)
-    var status by mutableStateOf("Check for updates")
+    var status by mutableStateOf("")
     var pending by mutableStateOf<NewBuild?>(null)
     var manual by mutableIntStateOf(0)
 }
@@ -138,8 +147,12 @@ catch(_:SecurityException) { false }
 @Composable internal fun UpdateControl() {
     val ctx=LocalContext.current
     if(remember { ctx.supportsUpdates() }) {
+        Column(Modifier.fillMaxWidth().innerGlass().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text("Installed · "+BuildConfig.VERSION_NAME.removeSuffix("-github")+" ("+BuildConfig.VERSION_CODE+")",style=MaterialTheme.typography.titleMedium)
+            if(Updates.status.isNotEmpty()) Text(Updates.status,style=MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick={Updates.manual++},enabled=!Updates.busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-            Text(if(Updates.busy) "Checking GitHub…" else Updates.status)
+            Text(if(Updates.busy) "Checking GitHub…" else "Check for updates")
+        }
         }
     }
 }
@@ -157,14 +170,15 @@ catch(_:SecurityException) { false }
         if(Updates.pending!=null || (!manual && !ReleaseFeed.due(System.currentTimeMillis(),prefs.getLong("last",0)))) return@LaunchedEffect
         Updates.busy=true
         try {
-            Updates.pending=withContext(Dispatchers.IO) {
+            val (tag,candidate)=withContext(Dispatchers.IO) {
                 File(ctx.cacheDir,"updates").listFiles()?.filter { it.name.startsWith("stride-") && it.lastModified()<System.currentTimeMillis()-86400000 }?.forEach { it.delete() }
                 latest(ctx)
             }
             prefs.edit().putLong("last",System.currentTimeMillis()).apply()
-            Updates.status=if(Updates.pending==null) "Up to date · Check again" else "Check for updates"
+            Updates.pending=candidate
+            Updates.status=ReleaseFeed.status(tag,BuildConfig.VERSION_CODE)
         } catch(e:CancellationException) {throw e}
-        catch(_:Exception) { Updates.status="Update check unavailable · Retry" }
+        catch(_:Exception) { Updates.status="Could not reach the release feed. Try again." }
         finally { Updates.busy=false }
     }
     val build=Updates.pending ?: return

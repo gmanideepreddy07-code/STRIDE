@@ -16,7 +16,7 @@ import app.stride.design.LocalStrideColors
 import app.stride.domain.*
 import kotlin.math.*
 
-private val sections=listOf(
+internal val comparisonSections=listOf(
     "Daily" to listOf(3,0,8,1,11),
     "Sleep stages" to listOf(4,6,5,7),
     "Movement" to listOf(9,10),
@@ -88,11 +88,12 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         names.indices.drop(1).forEach { i -> PersonChip(display[i],active==i,i==favourite) { choose(i) } }
     }
     between()
+    GroupChart(display,values,active,span,::absent,if(sample) null else pick)
     val xp=values[3]
     val mine=xp[0]
     Row(verticalAlignment=Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(if(active==0) "You and your friends" else "You and "+display[active],Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+            Text(if(active==0) "XP summary" else "You and "+display[active],Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
             Text(if(active==0) FriendBoard.recap(xp.map { it?.value }) else xp[active].let { theirs -> when {
                 mine==null || theirs==null -> "Share saved days to see the gap"
                 mine.value==theirs.value -> "Level on saved days"
@@ -101,7 +102,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         }
         if(follow!=null && active>0) IconAction(if(active==favourite) 12 else 11,if(active==favourite) "Clear favourite" else "Always open with "+display[active]) { follow(if(active==favourite) 0 else active) }
     }
-    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { actions(active) }
+    if(active>0) FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { actions(active) }
     val updated=metrics.indices.mapNotNull { i ->
         changes[metrics[i].first].orEmpty().filter { active==0 || it==names[active] }.takeIf { it.isNotEmpty() }?.let { i to it }
     }
@@ -115,6 +116,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
             }
         }
     }
+    Text("All stats",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
     Row(Modifier.fillMaxWidth().padding(top=6.dp).clearAndSetSemantics {},horizontalArrangement=Arrangement.SpaceBetween) { Dotted("You",s.you);Dotted(them,s.them,square=active==0) }
     fun has(i:Int)=values[i][0]!=null || (if(active==0) values[i].any { it!=null } else values[i][active]!=null)
     val ranks=FriendBoard.xpPlaces(xp.map { it?.value })
@@ -141,13 +143,13 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
                 row.indices.drop(1).filter { it!=active }.mapNotNull { row[it]?.value?.toLong() },range)
         }
     }
-    val stageRows=sections[1].second
+    val stageRows=comparisonSections[1].second
     // Only draw a split night when every stage is known, so a missing stage never looks like none.
     fun night(person:Int)=stageRows.map { values[it][person]?.value }.takeIf { row -> row.all { it!=null } }?.map { it!! }
     val myNight=night(0)
     val theirNight=if(active>0) night(active) else null
     val split=myNight!=null || theirNight!=null
-    sections.forEachIndexed { n,(title,all) ->
+    comparisonSections.forEachIndexed { n,(title,all) ->
         val rows=if(n==0) (all+metrics.indices.filter { metrics[it].first in pinned && it!in all }) else all.filter { has(it) && metrics[it].first !in pinned }
         if(n==1 && split) {
             HorizontalDivider()
@@ -177,6 +179,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
             }
         }
     }
+    if(active==0) FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { actions(active) }
     val week=GroupPulse.week(xp,xp.firstOrNull { it!=null }?.date.orEmpty())
     if(active==0 && span==7 && week.contributors>=2) {
         HorizontalDivider()
@@ -186,7 +189,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
             Text(if(delta==0) "You saved as many days as the week before." else "You saved ${abs(delta)} "+(if(abs(delta)==1) "day " else "days ")+(if(delta>0) "more" else "fewer")+" than the week before.",style=MaterialTheme.typography.bodyMedium)
         }
     }
-    val others=sections.drop(1).map { (title,items) -> title to items.filter { !has(it) && metrics[it].first !in pinned } }.filter { it.second.isNotEmpty() }
+    val others=comparisonSections.drop(1).map { (title,items) -> title to items.filter { !has(it) && metrics[it].first !in pinned } }.filter { it.second.isNotEmpty() }
     if(!sample && others.isNotEmpty()) Fold("More stats") {
         others.forEach { (title,items) ->
             Text(title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })

@@ -13,6 +13,8 @@ object ReleaseNotes {
     val history = listOf(
         ReleaseNote(43,"0.40.0","Everything on Today",listOf(
             "Friends, Health, You and detail screens now share a room backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
+            "STRIDE opens on Compare. Switch between steps, sleep, XP and more stats to see named bars for the whole group or a single friend. Only XP is ranked. Challenges and groups have their own tabs.",
+            "Open your profile from Compare to see the installed and public versions. The updater explains when your phone is ahead of GitHub. The original teal running track stays in place.",
             "Today has a new step ring, sleep and heart or saved-day cards, and an XP comparison. Edit goal changes the ring only. Tap a reading to see its chart. Phones have a new navigation bar.",
             "Today shows every stat STRIDE can read, grouped as in Health, for yesterday, 7 or 30 days.",
             "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
