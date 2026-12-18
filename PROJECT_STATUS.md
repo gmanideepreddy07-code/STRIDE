@@ -1,5 +1,11 @@
 # Project status
 
+## Sharing check patch · local only
+
+18 December 2026 · Local fix/sharing-check-43 patch for unreleased 0.40.0 (43). Main remains at b89cee4. Original signed build on A001T showed Fix this for unanswered consent and missing outgoing data. Incoming results were older. Dismissing the prompt could prevent the switch reopening it. The patch reopens consent from Today or Review sharing without changing stored permission. Off/Optional and Waiting distinguish preferences and missing or stale data from errors. Updated hint, switch text, check time, account-specific failure state, final read handling, release notes and three previews. No server changes. 130 JVM tests, 55 preview validations passed, lint 0 errors, 45 warnings, 2 hints. Both patch APKs signed with existing identities and embedded configuration verified. See ../STRIDE-0.40.0-sharing-overview.html. Phone disconnected. Patch not installed or published. Next use adb install -r with the matching patch legacy APK, verify Back, reopening, scroll, account and progress. Owner chooses consent. Verify two-way results before requesting publication. Do not publish the patch as the unmodified 1f8238d build.
+STRIDE-legacy.apk b7bfeaec26979cbd8b622330ff113488607c11b37231657568afbe5075ba14e1
+STRIDE.apk 98da36ea17e66ab363834ccbf77f4670951f11ba6b6ad6621b71ed2627f4e1d0
+
 ## 0.40.0-github (43) | 17 December 2026 | NOT RELEASED
 
 Today lists every stat (HomeStats.kt): Google Health values plus steps and sleep, over 1, 7 or 30 full days, next to matching friend summaries. Reading sends nothing. Automatic sharing (StatSharing.kt, OnlineAccount.keepShared) asks once per account, then sends every shareable stat and XP for 1, 7 and 30 full days to all accepted friends on open, on pull and every 15 minutes while open. It only sends what changed. Off stops the older per-stat and pinned sharing too, and Remove turns it off. Sharing check (SharingCheck.kt, under You) shows account, health access, sending and each friend's results as dates and counts, never values. Cause of the empty comparisons: sharing used to send one stat for one period only when that stat was opened. The server is unchanged. Own cardio load and zones are not read on Today because they need extra Health Connect reads.

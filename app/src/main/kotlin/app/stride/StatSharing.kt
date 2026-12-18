@@ -29,12 +29,15 @@ internal fun shareValues(days:Map<String,Map<LocalDate,Long>>,xp:PersonalXp?,end
 /** One answer per account. Null until the person has been asked, and nothing is sent before a yes. */
 internal object StatSharing {
     private var revision by mutableIntStateOf(0)
-    var failed by mutableStateOf(false)
+    var failedFor by mutableStateOf<String?>(null)
+    // Explicit requests re-open a dismissed dialog without changing stored consent.
+    var requestedFor by mutableStateOf<String?>(null)
     private fun prefs(ctx:Context,account:String)=ctx.getSharedPreferences("comparison_$account",Context.MODE_PRIVATE)
     fun choice(ctx:Context,account:String):Boolean? { revision;return prefs(ctx,account).let { if("shareAll" in it) it.getBoolean("shareAll",false) else null } }
-    fun choose(ctx:Context,account:String,value:Boolean?) {
-        prefs(ctx,account).edit().apply { if(value==null) remove("shareAll") else putBoolean("shareAll",value) }.apply()
-        failed=false;revision++
+    fun choose(ctx:Context,account:String,value:Boolean) {
+        prefs(ctx,account).edit().putBoolean("shareAll",value).apply()
+        requestedFor=null
+        failedFor=null;revision++
     }
     /** Off means off: the older per-stat and pinned sharing in Compare stop too. */
     fun stop(ctx:Context,account:String) {
@@ -42,8 +45,11 @@ internal object StatSharing {
         choose(ctx,account,false)
     }
     fun last(ctx:Context,account:String):Instant? { revision;return prefs(ctx,account).getLong("shareAllAt",0).takeIf { it>0 }?.let(Instant::ofEpochMilli) }
-    fun done(ctx:Context,account:String) { prefs(ctx,account).edit().putLong("shareAllAt",System.currentTimeMillis()).apply();failed=false;revision++ }
+    fun done(ctx:Context,account:String) { prefs(ctx,account).edit().putLong("shareAllAt",System.currentTimeMillis()).apply();failedFor=null;revision++ }
 }
+
+internal fun showSharingPrompt(choice:Boolean?,dismissed:Boolean,requested:Boolean):Boolean =
+    choice!=true && (requested || (choice==null && !dismissed))
 
 /** Sends new results whenever STRIDE is open, and asks the first time there is a friend to share with. */
 @Composable internal fun KeepStatsShared(model:OnlineAccount?) {
@@ -62,18 +68,21 @@ internal object StatSharing {
                     val values=shareValues(statDays(HealthGlance.history,GoogleHealth.more),PrivateHealthStore(ctx).progress(),LocalDate.now().minusDays(1))
                     if(values.isNotEmpty()) {
                         if(model.keepShared(account,values) { StatSharing.choice(ctx,account)==true }) StatSharing.done(ctx,account)
-                        else if(StatSharing.choice(ctx,account)==true) StatSharing.failed=true
+                        else if(StatSharing.choice(ctx,account)==true) StatSharing.failedFor=account
                     }
                 } catch(e:CancellationException) { throw e }
-                catch(_:Exception) { StatSharing.failed=true }
+                catch(_:Exception) { StatSharing.failedFor=account }
                 // Catches a late watch sync and a new day while the app stays open.
                 delay(900000)
             }
         }
     }
     var later by remember(account) { mutableStateOf(false) }
-    LaunchedEffect(choice) { if(choice!=null) later=false }
-    if(choice==null && !later) AlertDialog(onDismissRequest={later=true},title={Text("Share your stats with friends automatically?")},
+    val requested=StatSharing.requestedFor==account
+    DisposableEffect(account) {
+        onDispose { if(StatSharing.requestedFor==account) StatSharing.requestedFor=null }
+    }
+    if(showSharingPrompt(choice,later,requested)) AlertDialog(onDismissRequest={later=true;StatSharing.requestedFor=null},title={Text("Share your stats with friends automatically?")},
         text={Text("Each time you open STRIDE, it sends your averages for yesterday, 7 and 30 days to every friend, including friends you add later. That covers saved days, "+
             metrics.map { it.first }.filter { code -> code in shareable && code !in zones }.joinToString { code -> statName(code).let { if(it.startsWith("VO") || it.startsWith("REM")) it else it.replaceFirstChar(Char::lowercase) } }+
             ".\n\nWeight, body fat, temperature, glucose and calories are never sent. You’re asked once and can stop any time on Today.",Modifier.verticalScroll(rememberScrollState()))},
@@ -87,11 +96,11 @@ internal object StatSharing {
     val on=StatSharing.choice(ctx,account)==true
     val last=StatSharing.last(ctx,account)?.atZone(ZoneId.systemDefault())?.format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))
     SharingRow(on,when {
-        !on -> "Off. Only results you share in Compare are sent."
-        StatSharing.failed -> "Some results didn’t send. STRIDE tries again, or pull down now."
-        last!=null -> "On. Last sent $last."
+        !on -> "All-stat sharing is off. Check individual settings in Compare."
+        StatSharing.failedFor==account -> "Couldn’t verify all results. STRIDE tries again, or pull down now."
+        last!=null -> "On. Last checked $last."
         else -> "On. Sending your first results."
-    }) { if(it) StatSharing.choose(ctx,account,null) else StatSharing.stop(ctx,account) }
+    }) { if(it) StatSharing.requestedFor=account else StatSharing.stop(ctx,account) }
 }
 @Composable internal fun SharingRow(on:Boolean,status:String,change:(Boolean)->Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(on,role=Role.Switch,onValueChange=change),verticalAlignment=Alignment.CenterVertically) {

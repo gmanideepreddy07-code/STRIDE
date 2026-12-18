@@ -17,6 +17,7 @@ object ReleaseNotes {
             "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",
             "Today shows when your stats were last sent. Turn sharing off there and every kind of automatic sharing stops.",
             "Sharing check, under You, shows whether you’re signed in, what each friend has from you and what you have from them, and why a send failed. It shows no health numbers.",
+            "Review sharing reopens the choice even after Back. Off and Optional describe your settings. Waiting means results are missing or older. A failed refresh no longer counts as a successful check.",
             "Tap or hold your friend ID to copy it, or a friend’s name in Your friends to copy theirs. You can paste an ID, link or whole invite when adding a friend.",
             "On tablets the menu is a slim bar at the bottom, or a narrow one at the side in landscape. Today uses the full width, with two columns in landscape.",
             "Face-off moved below your stats. Screen readers no longer read a stray pause after a result."

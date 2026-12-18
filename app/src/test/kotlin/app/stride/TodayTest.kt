@@ -19,10 +19,29 @@ class TodayTest {
         val theirs=mine.copy(self=false)
         assertEquals(true,friendStep("Maya",listOf(mine,theirs),false,end).ok)
         assertNull(friendStep("Maya",listOf(mine,theirs.copy(date="2026-12-14")),false,end).ok)
-        assertEquals(false,friendStep("Maya",listOf(mine),false,end).ok)
-        assertTrue("nothing from them" in friendStep("Maya",listOf(mine),false,end).detail)
+        assertNull(friendStep("Maya",listOf(mine),false,end).ok)
+        assertTrue("No results from them" in friendStep("Maya",listOf(mine),false,end).detail)
         assertEquals(false,friendStep("Maya",null,false,end).ok)
         assertFalse("7123" in friendStep("Maya",listOf(mine,theirs),false,end).detail)
+    }
+    @Test fun dismissedPromptReopensOnlyOnAnExplicitRequest() {
+        assertTrue(showSharingPrompt(null,false,false))
+        assertFalse(showSharingPrompt(null,true,false))
+        assertTrue(showSharingPrompt(null,true,true))
+        assertFalse(showSharingPrompt(false,false,false))
+        assertTrue(showSharingPrompt(false,true,true))
+        assertFalse(showSharingPrompt(true,false,true))
+    }
+    @Test fun missingResultsAreNotConnectionFailures() {
+        val end=java.time.LocalDate.of(2026,12,16)
+        val theirs=app.stride.domain.SharedAverage("steps",7,"2026-12-15",7123,7,false)
+        for(rows in listOf(emptyList(),listOf(theirs))) {
+            val step=friendStep("Alex",rows,false,end)
+            assertNull(step.ok)
+            assertEquals("Waiting",step.idle)
+        }
+        assertNull(friendStep("Alex",null,true,end).ok)
+        assertEquals(false,friendStep("Alex",null,false,end).ok)
     }
     private val sleep=420L..480L
     private val steps=7000L..9000L
