@@ -159,7 +159,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,compareLoad:()->Unit) {
     val more=allStats
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -220,9 +220,9 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                     }
                 }
                 if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();FriendGlass(lanes,compare) }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();LoadWeek(date,compareLoad,data);FriendGlass(lanes,compare) }
                     Column(Modifier.weight(1f)) { Gauges() }
-                } else { Hero();Gauges();FriendGlass(lanes,compare) }
+                } else { Hero();LoadWeek(date,compareLoad,data);Gauges();FriendGlass(lanes,compare) }
                 if(note.isNotEmpty()) Text(note,Modifier.pane().padding(12.dp).semantics { liveRegion=LiveRegionMode.Polite },color=Color.White)
             }
         }

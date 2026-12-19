@@ -4,15 +4,15 @@
 
 [Download the latest Android release](https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/latest) · [Privacy notice](https://gmanideepreddy07-code.github.io/STRIDE-updates/privacy.html) · [Comparison guide](docs/FRIEND_COMPARISON.md)
 
-**Android 10+** · 0.39.0 released, 0.40.0 awaiting release · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
+**Android 10+** · 0.41.0 released, 0.42.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
 
-This page describes 0.40.0. The download above is still 0.39.0, which has a **Friends** tab where 0.40.0 has **Compare**, and no automatic sharing of all stats. The in-app updater offers 0.40.0 once it is published.
+This page describes 0.42.0. The public 0.41.0 does not yet show Health Connect stats beyond steps, sleep and cardio load on Today, invitations or last week's summary on Today, or **Choose stats**. The in-app updater offers each version once it is published.
 
 | Your day | Compare with friends | Explore your history |
 |:---:|:---:|:---:|
 | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/TodayLight_0ef7a2ff_0.png" width="240" alt="Step goal ring, sleep, saved days, friends' XP, and every stat next to a friend's"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteLight_767864aa_0.png" width="240" alt="Named bars comparing steps for you and three friends"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/HealthLight_8779b68d_0.png" width="240" alt="Thirty days of sleep against a usual range"> |
 
-*Screenshots show 0.40.0 with fictional data.*
+*Screenshots show 0.42.0 with fictional data.*
 
 ## Your first comparison
 
@@ -25,7 +25,7 @@ This page describes 0.40.0. The download above is still 0.39.0, which has a **Fr
 
 - **Today** shows a step goal ring, sleep, saved days and every stat STRIDE can read, next to a friend's result or your friends' average when they shared the same days. Invitations waiting for you are at the top. Hide the stats you don't want with **Choose stats**.
 - **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
-- **Compare** shows named bars for the whole group or one friend. Everyone compares your result with the average of friends who shared the same complete period.
+- **Compare** opens on cardio load, an estimate from heart rate in Health Connect. Steps, sleep and XP are one tap away. Named bars show the whole group or one friend. Cardio load is shared only from its **Details**. Everyone compares your result with the average of friends who shared the same complete period.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
 - **Weekly goals** count days with saved progress. Choose one to seven days and revisit six weeks on Today. A date with qualifying imported steps or sleep earns 50 XP once. Only XP has standings. Scores are device-reported.
 - **Daily play** has a face-off on yesterday's steps and sleep, and a guess at tomorrow's steps. Neither gives XP.

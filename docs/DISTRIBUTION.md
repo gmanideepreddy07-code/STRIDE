@@ -1,6 +1,10 @@
 # STRIDE direct releases
 
-## 0.39.0-github (42) | 16 December 2026 | NOT RELEASED
+## 0.41.0-github (44) | 19 December 2026 | LIVE
+
+19 December 2026 · STRIDE 0.41.0-github (44) published as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.41.0-44 via the GitHub Releases API after local signing and draft digest checks. Both public files downloaded and verified. SHA256 STRIDE.apk e77b3a6a66450e2ae5c4e86da56d3494448a0867fd9359f6cc5df6aeb7807b9d, STRIDE-legacy.apk 79500cef895b7383fa1fe44ee80a3d3faf9820db44b601617c5878c78ca32e95. No workflow changes. Source on feature/spatial-android-43. Compare starts on Load with named bars, plus steps, sleep and XP shortcuts. Today has a seven-complete-day cardio load card, coverage, missing states, access shortcut and group comparison. Uses heart rate in Health Connect. Manual load sharing remains available in Details even with general auto-sharing on. No expanded sharing consent, new permissions, database or XP changes. 134 unit tests passed, lint 0 errors, 46 warnings, 2 hints. Regenerated preview references and inspected sample layouts. Verified legacy and release package IDs, versions, certificates, non-debuggable builds and client configuration. Installed over build 43 on A001T, hash and original install time verified. Phone locked at launch. Live two-account results and the device walkthrough remain unverified. Local overview STRIDE-0.41.0-overview.html in the original preparation folder.
+
+## 0.39.0-github (42) | 17 December 2026 | PREVIOUS RELEASE
 
 The privacy notice and home page on STRIDE-updates already describe it (8e340e1). Remaining steps, for the owner of the Google Cloud project and both signing keys:
 
