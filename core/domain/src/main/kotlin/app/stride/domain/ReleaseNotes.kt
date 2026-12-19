@@ -11,8 +11,23 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
-        ReleaseNote(44,"0.40.0","Everything on Today",listOf(
-            "Friends, Health, You and detail screens now share a room backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
+        ReleaseNote(45,"0.42.0","More stats without Google Health",listOf(
+            "No Google Health? Today and Health now also show the exercise, heart, oxygen, breathing, VO₂ max, distance, floors and sleep stages you allow in Health Connect, and automatic sharing includes them. Before, that only worked one stat at a time in Compare.",
+            "Friend requests and challenges waiting for your answer appear at the top of Today.",
+            "From Monday to Wednesday, Today sums up last week: days saved, sleep, steps and face-offs.",
+            "Choose stats hides the ones you don’t want on Today. Sharing stays as it is.",
+            "The heart card on Today also reads Health Connect. Sharing check lists the other stats STRIDE found.",
+            "Directions for removing shared results now say Compare, Settings, Sharing, matching the button.",
+            "Cardio load, the track background and everything else from 0.41.0 stay the same."
+        ),"Cardio load still needs heart rate in Health Connect and is shared only from its Details. Friends need 0.40.0 or newer, with automatic sharing on, to send their stats automatically."),
+        ReleaseNote(44,"0.41.0","Cardio load with friends",listOf(
+            "Compare opens on cardio load. See named bars for everyone or pick one friend. Switch between yesterday, 7 days and 30 days. Only XP is ranked.",
+            "Today shows your estimated daily load over the last seven full days. Tap Compare to see everyone over the same dates.",
+            "Open Details to share cardio load with selected friends. Existing sharing choices stay in place. Steps, sleep and XP remain shortcuts.",
+            "Coming from 0.39? Explore the new track background, goal ring, sharing check and version status. Open your profile from Compare for settings and updates."
+        ),"Load is estimated from Health Connect heart-rate samples, not a watch score. Missing readings stay blank and gaps over a minute are skipped. Friends need to share matching dates."),
+        ReleaseNote(43,"0.40.0","Everything on Today",listOf(
+            "Friends, Health, You and detail screens now share a track backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
             "STRIDE opens on Compare. Switch between steps, sleep, XP and more stats to see named bars for the whole group or a single friend. Only XP is ranked. Challenges and groups have their own tabs.",
             "Open your profile from Compare to see the installed and public versions. The updater explains when your phone is ahead of GitHub. The original teal running track stays in place.",
             "Today has a new step ring, sleep and heart or saved-day cards, and an XP comparison. Edit goal changes the ring only. Tap a reading to see its chart. Phones have a new navigation bar.",
@@ -20,10 +35,6 @@ object ReleaseNotes {
             "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
             "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",
             "Today shows when your stats were last sent. Turn sharing off there and every kind of automatic sharing stops.",
-            "No Google Health? Today and Health now also show the exercise, heart, oxygen, breathing, VO₂ max, distance, floors and sleep stages you allow in Health Connect, and automatic sharing includes them. Before, that only worked one stat at a time in Compare.",
-            "Friend requests and challenges waiting for your answer appear at the top of Today.",
-            "From Monday to Wednesday, Today sums up last week: days saved, sleep, steps and face-offs.",
-            "Choose stats hides the ones you don’t want on Today. Sharing stays as it is.",
             "Sharing check, under You, shows whether you’re signed in, what each friend has from you and what you have from them, and why a send failed. It shows no health numbers.",
             "Review sharing reopens the choice even after Back. Off and Optional describe your settings. Waiting means results are missing or older. A failed refresh no longer counts as a successful check.",
             "Tap or hold your friend ID to copy it, or a friend’s name in Your friends to copy theirs. You can paste an ID, link or whole invite when adding a friend.",

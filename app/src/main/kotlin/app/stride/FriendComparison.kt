@@ -41,7 +41,7 @@ internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,en
         return SharedAverage(key,span,end.toString(),value,n)
     }
     // One source per stat: Google when it has any of these days, otherwise Health Connect.
-    if(GoogleHealth.connected(ctx)) {
+    if(key !in zones && GoogleHealth.connected(ctx)) {
         GoogleHealth.load(ctx,listOf(key))
         val days=dates.map { it to GoogleHealth.more[key]?.get(it) }
         CompareStats.average(days.map { it.second })?.let { (value,n) ->
@@ -134,7 +134,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
 }
 
 /** [open] is the chosen friend, or "" for everyone. Null opens the saved favourite. */
-@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},groups:()->Unit={},friends:()->Unit) {
+@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,weekLoad:Boolean=false,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},groups:()->Unit={},friends:()->Unit) {
     val ctx=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(false) }
@@ -157,7 +157,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         val incoming=model.requests.count { it.receiver==account }
         if(!signedIn) Text("See everyone side by side",style=MaterialTheme.typography.headlineMedium)
         Text(when {
-            !signedIn -> "Compare steps, sleep and XP in one chart. You decide what to share."
+            !signedIn -> "Compare cardio load, steps, sleep and XP. You decide what to share."
             model.profile==null -> "Your profile couldn’t load. Try again."
             incoming>0 -> if(incoming==1) "You have a pending friend request." else "You have $incoming pending friend requests."
             else -> "Add a friend to start comparing."
@@ -188,7 +188,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     key(account) {
         val prefs=remember(account) { ctx.getSharedPreferences("comparison_"+account,android.content.Context.MODE_PRIVATE) }
         var index by rememberSaveable { mutableIntStateOf(prefs.getInt("metric",0).coerceIn(0,metrics.lastIndex)) }
-        var span by rememberSaveable { mutableIntStateOf(prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
+        var span by rememberSaveable { mutableIntStateOf(if(weekLoad) 7 else prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
         val (metric,title)=metrics[index]
         var end by remember { mutableStateOf(LocalDate.now().minusDays(1)) }
         LaunchedEffect(Unit) { while(true) { delay(30000);end=LocalDate.now().minusDays(1) } }
@@ -247,8 +247,8 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             syncing=true
             try {
                 val pending=mutableListOf<SharedAverage>()
-                // Steps, sleep and saved days are always read for this screen. Only pinned stats can be sent.
-                val selected=metrics.map { it.first }.filter { it in pins || it in listOf("xp","steps","sleep") }
+                // Cardio load, steps, sleep and saved days are read for this screen. Only pinned stats can be sent.
+                val selected=metrics.map { it.first }.filter { it in pins || it in listOf("xp","steps","sleep","load") }
                 for(code in selected) {
                     val k=code to span
                     statuses[k]="Reading…"
@@ -327,7 +327,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 TextButton(onClick={tools=if(tools==2) 0 else 2}) { Text(if(tools==2) "Done" else if(autoShare || sendPins || shareAll) "Sharing on" else "Sharing") }
             }
             if(tools==1) {
-                Text("${pins.size} of 6 pinned. Pinned stats are read from this phone when you open Compare. Sleep, steps and saved days always are.")
+                Text("${pins.size} of 6 pinned. Pinned stats are read from this phone when you open Compare. Load, sleep, steps and saved days always are.")
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                     metrics.forEach { (code,title) ->
                         FilterChip(colors=chipColors(),selected=code in pins,onClick={
@@ -501,9 +501,9 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 setSharing(it)
                 pendingSample=if(it) local else null
             }
-            if(!autoShare && !shareAll && own!=null) {
+            if(own!=null && (metric=="load" || (!autoShare && !shareAll))) {
                 Button(onClick={sharing=true},enabled=!loading && !model.busy,
-                    modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Share with specific friends") }
+                    modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(metric=="load") "Share cardio load with friends" else "Share with specific friends") }
             }
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 TextButton(onClick={model.loadBoard()},enabled=!model.busy){Text("Refresh friends")}
