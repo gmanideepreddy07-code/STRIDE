@@ -88,7 +88,7 @@ private fun settle(ctx:Context,account:String,board:Map<String,List<SharedAverag
         }
         FaceoffContent(end,matches,played,playing || model.busy,note) { if(prefs.getBoolean("faceoffAgreed",false)) play() else confirm=true }
         if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Play with "+(if(ids.size==1) names[0] else "all ${ids.size} friends")+"?")},
-            text={Text("Each time you tap Play, STRIDE sends yesterday’s steps and sleep and your 30-day averages to every friend you have then. They can see those numbers in Compare. Remove them any time under Compare, Options, Sharing.")},
+            text={Text("Each time you tap Play, STRIDE sends yesterday’s steps and sleep and your 30-day averages to every friend you have then. They can see those numbers in Compare. Remove them any time under Compare, Settings, Sharing.")},
             confirmButton={TextButton(onClick={confirm=false;prefs.edit().putBoolean("faceoffAgreed",true).apply();play()}) { Text("Play") }},
             dismissButton={TextButton(onClick={confirm=false}) { Text("Cancel") }})
     }

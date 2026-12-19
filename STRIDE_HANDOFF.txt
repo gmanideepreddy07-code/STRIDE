@@ -3,6 +3,8 @@ Prepared 2026-12-18 (Asia/Calcutta)
 Latest released application 0.39.0. 0.40.0 is signed and installed locally, awaiting publication approval.
 READ THIS FIRST
 
+19 December 2026 · 0.40.0 (44), NOT RELEASED. The face-off question and Data and permissions now say Compare, Settings, Sharing, matching the renamed button. Wording only. Tests, lint (0 errors) and preview checks passed.
+
 19 December 2026 · Documentation only. README in both repositories refreshed: 0.39.0 released, 0.40.0 awaiting release, new screenshots, Google Health setup, automatic sharing and Sharing check. STRIDE-updates README gained its missing 0.39.0 notes. Update the waiting wording in both when 0.40.0 is published. No app change.
 
 18 December 2026 · Branch release/0.40.0-44, 0.40.0 (44), NOT RELEASED. Merges feature/spatial-android-43 (redesign and sharing patch) into main at 986773f (Health Connect stats, invites, weekly recap, stat choice). The new heart card on Today now reads Health Connect as well as Google Health. Build number is 44 because private 43 builds are already installed and would not be offered another 43. Why phones saw no update: the newest public release is still v0.39.0-42. Run 50289581275 was build-only, and the signing workflow has no STRIDE_* secrets yet, so it cannot sign or publish. 137 JVM tests passed, lint 0 errors, 47 warnings, 2 hints, release build passed, previews regenerated. Walked Welcome, Today, step goal, Health, You and Sharing check signed out on an API 34 emulator without a crash. Not checked: signed-in sharing between two accounts, the Compare page signed in, landscape on a device, TalkBack.
