@@ -4,38 +4,44 @@
 
 [Download the latest Android release](https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/latest) · [Privacy notice](https://gmanideepreddy07-code.github.io/STRIDE-updates/privacy.html) · [Comparison guide](docs/FRIEND_COMPARISON.md)
 
-**Android 10+** · 0.38.0 in review, 0.37.0 released · Kotlin · Jetpack Compose · Health Connect · Supabase
+**Android 10+** · 0.39.0 released, 0.40.0 awaiting release · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
+
+This page describes 0.40.0. The download above is still 0.39.0, which has a **Friends** tab where 0.40.0 has **Compare**, and no automatic sharing of all stats. The in-app updater offers 0.40.0 once it is published.
 
 | Your day | Compare with friends | Explore your history |
 |:---:|:---:|:---:|
-| <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/TodayLight_9425b525_0.png" width="240" alt="Saved days as running lanes, weekly goal, and today's sleep and steps"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteLight_767864aa_0.png" width="240" alt="You and one friend on the same line for each stat"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/HealthLight_8779b68d_0.png" width="240" alt="Thirty days of sleep against a usual range"> |
+| <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/TodayLight_0ef7a2ff_0.png" width="240" alt="Step goal ring, sleep, saved days, friends' XP, and every stat next to a friend's"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteLight_767864aa_0.png" width="240" alt="Named bars comparing steps for you and three friends"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/HealthLight_8779b68d_0.png" width="240" alt="Thirty days of sleep against a usual range"> |
 
-*Screenshots use fictional data.*
+*Screenshots show 0.40.0 with fictional data.*
 
 ## Your first comparison
 
 1. **Install STRIDE.** Choose `STRIDE.apk` for a new installation. If you already have the original developer preview, use the in-app updater or `STRIDE-legacy.apk` to keep your data.
-2. **Open Health, then Data and permissions.** Choose which Health Connect readings STRIDE can access. Start with steps and sleep. You can explore your own history without signing in.
-3. **Add a friend.** Sign in with Google or email. STRIDE creates a private friend ID for you. Exchange an invite link or ID and accept the request.
-4. **Open Friends.** Pick **Yesterday**, **7 days** or **30 days**. Tap a stat to open its chart. Each person chooses which summaries to share. Pin steps and sleep together, or choose up to six stats for repeat visits.
+2. **Open Health.** With a Fitbit or Pixel Watch, tap **Connect Google Health**. Otherwise choose **Use Health Connect** and allow the readings you want. Start with steps and sleep. You can explore your own history without signing in.
+3. **Add a friend.** Sign in with Google or email. STRIDE creates a friend ID for you. Tap or hold it to copy it, or send an invite link. Your friend has to accept the request.
+4. **Open Compare.** Pick **Yesterday**, **7 days** or **30 days**, then everyone or one friend. STRIDE asks once whether to share your stats automatically. Each friend makes that choice on their own phone.
 
 ## What you can see
 
-- **Today** shows your group's saved days as lanes, and your sleep and steps next to your usual range: the middle half of your recorded days over four weeks. It needs at least seven recorded days.
-- **Everyone** compares your result with the average of friends who shared the same complete period, shown as one line per stat. Select a name to focus on one friend while keeping the group visible.
+- **Today** shows a step goal ring, sleep, saved days and every stat STRIDE can read, next to a friend's result or your friends' average when they shared the same days. Invitations waiting for you are at the top. Hide the stats you don't want with **Choose stats**.
+- **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
+- **Compare** shows named bars for the whole group or one friend. Everyone compares your result with the average of friends who shared the same complete period.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
 - **Weekly goals** count days with saved progress. Choose one to seven days and revisit six weeks on Today. A date with qualifying imported steps or sleep earns 50 XP once. Only XP has standings. Scores are device-reported.
-- **Profile** includes light and dark appearance, motion settings, release notes and update checks. Android asks for confirmation before installing an update.
+- **Daily play** has a face-off on yesterday's steps and sleep, and a guess at tomorrow's steps. Neither gives XP.
+- **Profile** includes **Sharing check**, which shows what each friend has from you and what is missing. It also has light and dark appearance, an optional daily reminder, release notes and update checks. Android asks for confirmation before installing an update.
 
 ## What stays private
 
-Google sign-in restores your STRIDE profile, friends, requests, groups and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or grant access to Google Health cloud records.
+Google sign-in restores your STRIDE profile, friends, requests, groups and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or give STRIDE access to Google Health. Connecting Google Health is a separate choice in Health.
 
-STRIDE asks once whether to share your stats with friends automatically, and you can turn it off on Today. Daily readings stay on your phone. Friends see the summaries you share. You can share manually or enable automatic sharing separately for opened stats and pinned results. Changing your pins pauses automatic sharing of pinned results. Use **Friends, Options, Sharing** to pause automatic sharing or remove existing results.
+Automatic sharing is off until you agree. While STRIDE is open, it then sends your averages for yesterday, 7 and 30 days to every accepted friend, including friends you add later. Weight, body fat, temperature, glucose and calories are never sent. Daily readings stay on your phone, except that playing a daily face-off sends yesterday's steps and sleep. STRIDE asks before your first round.
+
+Turn automatic sharing off under **Today, All your stats**. You can then still share single results from a stat's chart. Use **Compare, Settings, Sharing** to remove results you already sent.
 
 ## Preview status
 
-Google Health cloud imports for steps and sleep still await verification. Server-verified XP, live two-account checks and hands-on TalkBack testing remain open. See [project status](PROJECT_STATUS.md) for test evidence and release history.
+Google may show an unverified app warning when you connect Google Health. XP is device-reported, not checked by a server. Automatic sharing between two real accounts and hands-on TalkBack testing remain open. See [project status](PROJECT_STATUS.md) for test evidence and release history.
 
 ## For developers
 
@@ -54,7 +60,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 .\gradlew.bat assembleRelease
 ```
 
-Release builds are unsigned until a separately managed signing identity is configured. Never distribute an unsigned build as a signed release. Debug builds use Android's development signing only.
+Release builds are unsigned until a separately managed signing identity is configured. Signed releases are built and published from [STRIDE-updates](https://github.com/gmanideepreddy07-code/STRIDE-updates), so merging here does not update anyone's phone. Never distribute an unsigned build as a signed release. Debug builds use Android's development signing only.
 
 On a test phone running Android 10 or later, use `adb install -r app/build/outputs/apk/debug/app-debug.apk`, or transfer the debug APK and permit installation from that source. See the testing report for device coverage.
 
