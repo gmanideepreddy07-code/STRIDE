@@ -5,6 +5,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun stepRingKeepsMissingSeparateAndCapsTheDrawingOnly() {
+        assertNull(stepFraction(null,10000))
+        assertNull(stepFraction(-1,10000))
+        assertNull(stepFraction(10,0))
+        assertEquals(0f,stepFraction(0,10000))
+        assertEquals(.5f,stepFraction(5000,10000))
+        assertEquals(1f,stepFraction(20000,10000))
+    }
     @Test fun sharesFullDaysAndKeepsPrivateStatsHome() {
         val end=java.time.LocalDate.of(2026,12,16)
         val days=mapOf("steps" to mapOf(end.plusDays(1) to 9000L,end to 4000L,end.minusDays(29) to 6000L),"weight" to mapOf(end to 71000L),"calories" to mapOf(end to 2000L))
@@ -19,8 +27,8 @@ class TodayTest {
         val theirs=mine.copy(self=false)
         assertEquals(true,friendStep("Maya",listOf(mine,theirs),false,end).ok)
         assertNull(friendStep("Maya",listOf(mine,theirs.copy(date="2026-12-14")),false,end).ok)
-        assertEquals(false,friendStep("Maya",listOf(mine),false,end).ok)
-        assertTrue("nothing from them" in friendStep("Maya",listOf(mine),false,end).detail)
+        assertNull(friendStep("Maya",listOf(mine),false,end).ok)
+        assertTrue("No results from them" in friendStep("Maya",listOf(mine),false,end).detail)
         assertEquals(false,friendStep("Maya",null,false,end).ok)
         assertFalse("7123" in friendStep("Maya",listOf(mine,theirs),false,end).detail)
     }
@@ -36,6 +44,25 @@ class TodayTest {
             listOf(duel("a","me","pending",1),duel("a","me","pending",8),duel("me","a","pending",1),duel("a","me","accepted",1)),mapOf("a" to "Maya · @maya_1"),now)
         assertEquals(listOf("Maya wants to be friends","Maya challenged you"),list.map { it.title })
         assertTrue(invites(null,emptyList(),emptyList(),emptyMap(),now).isEmpty())
+    }
+    @Test fun dismissedPromptReopensOnlyOnAnExplicitRequest() {
+        assertTrue(showSharingPrompt(null,false,false))
+        assertFalse(showSharingPrompt(null,true,false))
+        assertTrue(showSharingPrompt(null,true,true))
+        assertFalse(showSharingPrompt(false,false,false))
+        assertTrue(showSharingPrompt(false,true,true))
+        assertFalse(showSharingPrompt(true,false,true))
+    }
+    @Test fun missingResultsAreNotConnectionFailures() {
+        val end=java.time.LocalDate.of(2026,12,16)
+        val theirs=app.stride.domain.SharedAverage("steps",7,"2026-12-15",7123,7,false)
+        for(rows in listOf(emptyList(),listOf(theirs))) {
+            val step=friendStep("Alex",rows,false,end)
+            assertNull(step.ok)
+            assertEquals("Waiting",step.idle)
+        }
+        assertNull(friendStep("Alex",null,true,end).ok)
+        assertEquals(false,friendStep("Alex",null,false,end).ok)
     }
     private val sleep=420L..480L
     private val steps=7000L..9000L

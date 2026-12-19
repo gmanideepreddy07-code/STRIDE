@@ -11,7 +11,11 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
-        ReleaseNote(43,"0.40.0","Everything on Today",listOf(
+        ReleaseNote(44,"0.40.0","Everything on Today",listOf(
+            "Friends, Health, You and detail screens now share a room backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
+            "STRIDE opens on Compare. Switch between steps, sleep, XP and more stats to see named bars for the whole group or a single friend. Only XP is ranked. Challenges and groups have their own tabs.",
+            "Open your profile from Compare to see the installed and public versions. The updater explains when your phone is ahead of GitHub. The original teal running track stays in place.",
+            "Today has a new step ring, sleep and heart or saved-day cards, and an XP comparison. Edit goal changes the ring only. Tap a reading to see its chart. Phones have a new navigation bar.",
             "Today shows every stat STRIDE can read, grouped as in Health, for yesterday, 7 or 30 days.",
             "Each stat shows a friend’s result beside yours when they shared the same days. Choose one friend or everyone’s average.",
             "Sharing is automatic. Agree once, and each time you open STRIDE your friends get your stats for yesterday, 7 and 30 days. Nobody has to open each stat any more.",
@@ -21,6 +25,7 @@ object ReleaseNotes {
             "From Monday to Wednesday, Today sums up last week: days saved, sleep, steps and face-offs.",
             "Choose stats hides the ones you don’t want on Today. Sharing stays as it is.",
             "Sharing check, under You, shows whether you’re signed in, what each friend has from you and what you have from them, and why a send failed. It shows no health numbers.",
+            "Review sharing reopens the choice even after Back. Off and Optional describe your settings. Waiting means results are missing or older. A failed refresh no longer counts as a successful check.",
             "Tap or hold your friend ID to copy it, or a friend’s name in Your friends to copy theirs. You can paste an ID, link or whole invite when adding a friend.",
             "On tablets the menu is a slim bar at the bottom, or a narrow one at the side in landscape. Today uses the full width, with two columns in landscape.",
             "Face-off moved below your stats. Screen readers no longer read a stray pause after a result."

@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         if(savedInstanceState==null) receiveInvite(intent)
         if(savedInstanceState==null && intent.data?.scheme=="app.stride.demo") intent.data?.let(account::googleReturn)
         enableEdgeToEdge()
-        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,online=online) } } }
+        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Compete,online=online) } } }
     }
 }
 @Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null) {
@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
         } else navigateNow(target)
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize()) { RoomBackdrop() }
         HealthSyncOnOpen()
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear();PhoneStats.clear() }
         val bright=!LocalStrideColors.current.dark
@@ -133,16 +134,16 @@ class MainActivity : ComponentActivity() {
             val rail=tablet && maxWidth>maxHeight
             Row(Modifier.fillMaxSize()) {
                 if(rail) {
-                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start+WindowInsetsSides.Vertical)).width(64.dp*androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f,1.6f)).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth()) }
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start+WindowInsetsSides.Vertical)).width(64.dp*androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f,1.6f)).fillMaxHeight().padding(4.dp).windowGlass().verticalScroll(rememberScrollState()).padding(vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.fillMaxWidth(),vertical=true) }
                     }
-                    VerticalDivider()
+
                 }
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
-                    if(!rail) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-                        HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=if(tablet) 0.dp else 4.dp)) {
-                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f),slim=tablet) }
+                    if(!rail) Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp)
+                            .pane(r=34).padding(5.dp)) {
+                            tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
                     }
                 }) { full ->
@@ -165,13 +166,13 @@ class MainActivity : ComponentActivity() {
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
-                                            BackRow("Friends") { navController.popBackStack() }
+                                            BackRow("Compare") { navController.popBackStack() }
                                             OnlineAccountScreen(online ?: remember { OnlineAccount() },showBack=false,rootTap=scrollTop) { navController.popBackStack() }
                                         }
                                         Destination.Compete -> {
                                             var section by rememberSaveable(scrollTop) { mutableIntStateOf(0) }
                                             val account=online?.session?.userId
-                                            val header:@Composable ()->Unit={ FriendsHeader(online?.requests.orEmpty().count { it.receiver==account },section,{ section=it }) { open("squads") } }
+                                            val header:@Composable ()->Unit={ FriendsHeader(online?.requests.orEmpty().count { it.receiver==account },section,{ section=it },{ open("profile") }) { open("squads") } }
                                             if(online==null) {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
@@ -188,7 +189,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         Destination.Profile -> {
-                                            BackRow("Today") { navigate(Destination.Home) }
+                                            TextButton(onClick={if(!navController.popBackStack()) navigate(Destination.Compete)}) { Text("Back") }
                                             Profile(model,::open) { confirmReset=true }
                                         }
                                     }
@@ -273,8 +274,8 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     val pageScroll=rememberScrollState()
     LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
-        Spacer(Modifier.fillMaxWidth().background(if(track) LocalStrideColors.current.track else Color.Transparent).statusBarsPadding())
-        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=720.dp)).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 20.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
+        Spacer(Modifier.fillMaxWidth().background(if(track) lagoon else Color.Transparent).statusBarsPadding())
+        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=744.dp).padding(horizontal=10.dp,vertical=5.dp).windowGlass()).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 15.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
             if(!track) Spacer(Modifier.height(1.dp))
             if(demo) Eyebrow("Offline demo")
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
@@ -294,29 +295,32 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 @Composable private fun BackRow(to:String,click:()->Unit) { TextButton(onClick=click) { Text("Back to "+to.lowercase()) } }
 
-@Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,add:()->Unit) {
+@Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text("Friends",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
+        Text("Compare",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
         IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
+        IconAction(4,"Your profile and updates",click=profile)
     }
-    SubTabs(listOf("Compare","Challenges","Groups"),section,pick)
+    SubTabs(listOf("Stats","Challenges","Groups"),section,pick)
 }
 
 private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)
 private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
-private val Destination.caption:String get()=when(this) { Destination.Compete->"Friends"; Destination.Analytics->"Health"; else->"Today" }
+private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Today" }
 
-@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, slim:Boolean=false) {
+@Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
-    if(slim) {
-        Row(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=48.dp),
-            horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
-            NavGlyph(tab.glyph,active)
-            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) c.onSurface else c.onSurfaceVariant)
+    val tint=if(active) lagoon else Color.White
+    if(!vertical) {
+        Row(modifier.clip(RoundedCornerShape(28.dp)).then(if(active) Modifier.background(lime) else Modifier)
+            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=50.dp).padding(horizontal=2.dp),
+            horizontalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
+            if(!LargeText()) Glyph(tab.glyph,tint)
+            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
         }
         return
     }
-    Column(modifier.clip(RoundedCornerShape(12.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=6.dp),
+    Column(modifier.clip(RoundedCornerShape(22.dp)).background(if(active) c.surfaceVariant else Color.Transparent).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=6.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)) {
         NavGlyph(tab.glyph,active)
         Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) c.onSurface else c.onSurfaceVariant)
@@ -324,13 +328,13 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 }
 @Composable private fun Welcome(onWelcome: (Destination) -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter) {
-        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().padding(14.dp).windowGlass().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Wordmark()
             Spacer(Modifier.height(24.dp))
-            Text("Keep up with your friends, one day at a time",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
-            Text("Save a day by walking or sleeping. See your week next to theirs. Your data stays on this phone until you share it.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Compare your week with friends",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
+            Text("See steps, sleep and XP together. Sign in to compare, or start with your own stats. You choose what to share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
-            Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Get started") }
+            Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Explore my stats") }
             OutlinedButton(onClick={onWelcome(Destination.Compete)},modifier=Modifier.fillMaxWidth()) { Text("Sign in or create an account",textAlign=androidx.compose.ui.text.style.TextAlign.Center) }
             Fold("What’s new · "+ReleaseNotes.history.first().version) { ReleaseChanges(ReleaseNotes.history.first()) }
 
@@ -343,7 +347,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 }
 @Composable private fun Home(model: DemoController, compete: () -> Unit) {
     Heading("YOUR PEOPLE. YOUR PACE.", "Good things happen\ntogether.", "Welcome back, Alex. There is always room for a reset.")
-    Surface(color=MaterialTheme.colorScheme.surface, shape=RoundedCornerShape(topStart=32.dp, bottomEnd=32.dp)) {
+    Surface(color=MaterialTheme.colorScheme.surface, shape=RoundedCornerShape(26.dp)) {
         Column(Modifier.padding(24.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
             Eyebrow("THE WEEKEND COLLECTIVE  /  03 MEMBERS")
             Text("Small moments.\nShared adventures.", style=MaterialTheme.typography.headlineLarge)
@@ -375,6 +379,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 }
 @Composable private fun Profile(model: DemoController, open:(String)->Unit, reset: () -> Unit) {
     Text("You",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    UpdateControl()
     Column {
         ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
@@ -384,7 +389,6 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }
     ReminderSetting()
-    UpdateControl()
     Fold("Reset demo settings") {
         OutlinedButton(onClick=reset,enabled=model.storageReady && !model.storageBusy) { Text("Reset demo settings") }
     }

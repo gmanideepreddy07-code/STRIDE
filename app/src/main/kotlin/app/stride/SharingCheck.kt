@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
 
 /** [ok] is null when nothing is broken but something is missing or still loading. */
-internal data class SharingStep(val title:String,val detail:String,val ok:Boolean?,val idle:String="Waiting")
+internal data class SharingStep(val title:String,val detail:String,val ok:Boolean?,val idle:String="Waiting",val review:(()->Unit)?=null)
 
 private val shortDay=DateTimeFormatter.ofPattern("d MMM")
 
@@ -25,9 +25,9 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
     fun results(n:Int)=if(n==1) "1 result" else "$n results"
     return SharingStep(name,
         (if(sent.isEmpty()) "Has nothing from you." else "Has ${results(sent.size)} from you, up to ${last(sent).format(shortDay)}.")+"\n"+
-        (if(received.isEmpty()) "You have nothing from them. They need STRIDE 0.40.0 with automatic sharing on." else "You have ${results(received.size)} from them, up to ${last(received).format(shortDay)}."+
-            if(last(received)<end) " They need to open STRIDE to send newer ones." else ""),
-        when { sent.isEmpty() || received.isEmpty() -> false;last(sent)<end || last(received)<end -> null;else -> true })
+        (if(received.isEmpty()) "No results from them yet. They can share from Compare or turn on automatic sharing." else "You have ${results(received.size)} from them, up to ${last(received).format(shortDay)}."+
+            if(last(received)<end) " Waiting for newer results from them." else ""),
+        if(sent.isNotEmpty() && received.isNotEmpty() && last(sent)>=end && last(received)>=end) true else null)
 }
 
 /** Shows which part of sharing works. Sends nothing itself; automatic sharing, when on, also runs on a new check. */
@@ -44,6 +44,10 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
     val busy=checking || model?.busy==true
     val glance=HealthGlance.state
     val missing=GoogleHealth.failed
+    val choice=account?.let { StatSharing.choice(ctx,it) }
+    val review:(()->Unit)?=if(account!=null && model.friends.isNotEmpty() && choice!=true) {
+        { StatSharing.requestedFor=account }
+    } else null
     val steps=buildList {
         add(SharingStep("Account",if(account!=null) "Signed in." else "Not signed in. Sign in under You, Account.",account!=null))
         add(when(glance) {
@@ -62,14 +66,13 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
         add(if(ready.isEmpty()) SharingStep("Other stats","None found. Connect Google Health, or allow more in Data and permissions.",null,"Optional")
             else SharingStep("Other stats",ready.joinToString { statName(it) }+".",true))
         if(account!=null) {
-            val choice=StatSharing.choice(ctx,account)
             val last=StatSharing.last(ctx,account)?.atZone(ZoneId.systemDefault())?.format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))
             add(when {
-                choice==null -> SharingStep("Automatic sharing","You haven’t answered yet. Turn it on under Today, All your stats.",false)
-                !choice -> SharingStep("Automatic sharing","Off. Turn it on under Today, All your stats.",false)
-                StatSharing.failed -> SharingStep("Automatic sharing","On, but some results didn’t send. "+model.shareIssue.ifEmpty { "Your health data couldn’t be read." }+(last?.let { " Last full send: $it." } ?: ""),false)
+                choice==null -> SharingStep("Automatic sharing","Choose whether to share all stats. Your existing Compare settings still apply.",null,"Optional",review)
+                !choice -> SharingStep("Automatic sharing","Individual sharing settings in Compare still apply.",null,"Off",review)
+                StatSharing.failedFor==account -> SharingStep("Automatic sharing","Couldn’t confirm all results. "+model.shareIssue.ifEmpty { "Your health data couldn’t be read." }+(last?.let { " Last successful check: $it." } ?: ""),false)
                 last==null -> SharingStep("Automatic sharing","On. Nothing sent yet.",null)
-                else -> SharingStep("Automatic sharing","On. Last sent $last.",true)
+                else -> SharingStep("Automatic sharing","On. Last checked $last.",true)
             })
             val names=app.stride.domain.FriendBoard.displayNames(model.friends.map { model.memberLabels[it] ?: "Friend "+it.take(6) })
             if(model.friends.isEmpty()) add(SharingStep("Friends",if(busy) "Checking…" else "No friends yet. Add one in Friends.",null))
@@ -83,7 +86,7 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
     val c=MaterialTheme.colorScheme
     TextButton(onClick=close) { Text("Back to profile") }
     Text("Sharing check",Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
-    Text("Shows what’s working between you and your friends. It has names, dates and counts but no health numbers, so you can send a screenshot if something breaks.")
+    Text("See who has recent results. Waiting means one side has no recent data. Friend names, dates and counts appear here.")
     Column {
         steps.forEach { step ->
             Row(Modifier.fillMaxWidth().padding(vertical=14.dp).semantics(mergeDescendants=true) {},horizontalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -93,6 +96,9 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
                 }
                 Text(when(step.ok) { true -> "Working";false -> "Fix this";null -> step.idle },style=MaterialTheme.typography.labelLarge,
                     color=if(step.ok==false) c.error else c.onSurfaceVariant)
+            }
+            if(step.review!=null) {
+                OutlinedButton(onClick=step.review,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text("Review sharing") }
             }
             HorizontalDivider()
         }
