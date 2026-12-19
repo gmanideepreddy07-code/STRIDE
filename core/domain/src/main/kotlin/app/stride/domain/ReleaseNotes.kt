@@ -11,8 +11,14 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(44,"0.41.0","Cardio load with friends",listOf(
+            "Compare opens on cardio load. See named bars for everyone or pick one friend. Switch between yesterday, 7 days and 30 days. Only XP is ranked.",
+            "Today shows your estimated daily load over the last seven full days. Tap Compare to see everyone over the same dates.",
+            "Open Details to share cardio load with selected friends. Existing sharing choices stay in place. Steps, sleep and XP remain shortcuts.",
+            "Coming from 0.39? Explore the new track background, goal ring, sharing check and version status. Open your profile from Compare for settings and updates."
+        ),"Load is estimated from Health Connect heart-rate samples, not a watch score. Missing readings stay blank and gaps over a minute are skipped. Friends need to share matching dates."),
         ReleaseNote(43,"0.40.0","Everything on Today",listOf(
-            "Friends, Health, You and detail screens now share a room backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
+            "Friends, Health, You and detail screens now share a track backdrop, glass panels and mint controls. Charts use teal and lavender for comparisons. Light and dark modes follow your theme.",
             "STRIDE opens on Compare. Switch between steps, sleep, XP and more stats to see named bars for the whole group or a single friend. Only XP is ranked. Challenges and groups have their own tabs.",
             "Open your profile from Compare to see the installed and public versions. The updater explains when your phone is ahead of GitHub. The original teal running track stays in place.",
             "Today has a new step ring, sleep and heart or saved-day cards, and an XP comparison. Edit goal changes the ring only. Tap a reading to see its chart. Phones have a new navigation bar.",

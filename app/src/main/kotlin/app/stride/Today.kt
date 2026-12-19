@@ -67,7 +67,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
 }
 
 /** [compare] takes a friend ID, or "" for everyone. */
-@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit) {
+@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,compareLoad:()->Unit={compare("")}) {
     val ctx=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -112,12 +112,12 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             finally { saving=false }
         }
     },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
-        stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
+        compareLoad=compareLoad,stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null) {
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note)
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,compareLoad:()->Unit={compare(0)}) {
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,compareLoad)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")

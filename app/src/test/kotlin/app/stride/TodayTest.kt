@@ -5,6 +5,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun loadUsesSevenCompleteDaysAcrossYearBoundary() {
+        val date=java.time.LocalDate.of(2027,1,3)
+        val week=loadWeek(date)
+        assertEquals("load",metrics[loadIndex].first)
+        assertEquals(7,week.distinct().size)
+        assertEquals(java.time.LocalDate.of(2026,12,27),week.first())
+        assertEquals(date.minusDays(1),week.last())
+        assertFalse(date in week)
+    }
     @Test fun stepRingKeepsMissingSeparateAndCapsTheDrawingOnly() {
         assertNull(stepFraction(null,10000))
         assertNull(stepFraction(-1,10000))

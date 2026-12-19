@@ -17,7 +17,7 @@ import app.stride.domain.*
 import kotlin.math.*
 
 internal val comparisonSections=listOf(
-    "Daily" to listOf(3,0,8,1,11),
+    "Daily" to listOf(11,3,0,8,1),
     "Sleep stages" to listOf(4,6,5,7),
     "Movement" to listOf(9,10),
     "Heart and breathing" to listOf(2,17,18,19,20,21),
