@@ -121,45 +121,8 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
     }
 }
 
-@Composable private fun FriendGlass(lanes:Lanes,compare:(Int)->Unit) {
-    val order=lanes.names.indices.sortedByDescending { lanes.xp[it]?.value ?: -1 }
-    val shown=order.take(4).let { if(0 in it) it else it.dropLast(1)+0 }
-    Column(Modifier.fillMaxWidth().pane().padding(horizontal=15.dp,vertical=8.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { compare(0) },verticalAlignment=Alignment.CenterVertically) {
-            Text("Friends",Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.titleLarge,color=Color.White)
-            Text("Compare  ↗",style=MaterialTheme.typography.labelLarge,color=foam)
-        }
-        if(lanes.ids.isEmpty()) {
-            TextButton(onClick={compare(0)}) { Text("Find friends to compare",color=Color.White) }
-        } else {
-            Text("XP  ·  Last 7 full days",style=MaterialTheme.typography.labelMedium,color=Color.White.copy(.8f))
-            shown.forEach { i ->
-                val name=lanes.names[i]
-                val score=lanes.xp[i]?.value
-                val label=score?.let { "$it XP" } ?: lanes.missing[i]
-                val color=if(i==0) foam else Color.White
-                val grow=revealProgress(name+label)
-                Row(Modifier.fillMaxWidth().clickable { compare(i) }.heightIn(min=48.dp)
-                    .clearAndSetSemantics { contentDescription="$name, $label";role=Role.Button;onClick { compare(i);true } },
-                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(30.dp).background(color.copy(.16f),CircleShape),contentAlignment=Alignment.Center) {
-                        Text(initial(name),color=color,style=MaterialTheme.typography.labelLarge)
-                    }
-                    Text(name,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,color=color,style=MaterialTheme.typography.titleSmall)
-                    if(score!=null && !LargeText()) Box(Modifier.weight(1.45f).height(8.dp).clip(CircleShape).background(Color.Black.copy(.26f))) {
-                        val fraction=(score.toFloat()/(PersonalXp.DAILY*7)).coerceIn(0f,1f)*grow
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(color,CircleShape))
-                    }
-                    Text(label,color=color,style=MaterialTheme.typography.labelMedium)
-                }
-            }
-            if(order.size>shown.size) TextButton(onClick={compare(0)}) { Text("See all friends",color=foam) }
-        }
-    }
-}
-
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,compareLoad:()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,allStats:(Int)->Unit,findFriends:()->Unit) {
     val more=GoogleHealth.more
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -220,9 +183,9 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                     }
                 }
                 if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();LoadWeek(date,compareLoad,data);FriendGlass(lanes,compare) }
-                    Column(Modifier.weight(1f)) { Gauges() }
-                } else { Hero();LoadWeek(date,compareLoad,data);Gauges();FriendGlass(lanes,compare) }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { CircleBoard(date,lanes,days,state,data,allStats,findFriends) }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges() }
+                } else { CircleBoard(date,lanes,days,state,data,allStats,findFriends);Hero();Gauges() }
                 if(note.isNotEmpty()) Text(note,Modifier.pane().padding(12.dp).semantics { liveRegion=LiveRegionMode.Polite },color=Color.White)
             }
         }

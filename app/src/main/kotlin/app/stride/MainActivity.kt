@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         if(savedInstanceState==null) receiveInvite(intent)
         if(savedInstanceState==null && intent.data?.scheme=="app.stride.demo") intent.data?.let(account::googleReturn)
         enableEdgeToEdge()
-        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Compete,online=online) } } }
+        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Home,online=online) } } }
     }
 }
 @Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null) {
@@ -88,11 +88,11 @@ class MainActivity : ComponentActivity() {
         }
         scrollTop++
     }
-    var weekLoad by rememberSaveable { mutableStateOf(false) }
+    var homeSpan by rememberSaveable { mutableStateOf<Int?>(null) }
     var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
     var healthStat by rememberSaveable { mutableStateOf("sleep") }
     fun navigate(target: Destination) {
-        weekLoad=false
+        homeSpan=null
         compareWith=null
         if(route?.startsWith("challenge/")==true) {
             val leave: () -> Unit = { navController.popBackStack(); navigateNow(target) }
@@ -165,11 +165,11 @@ class MainActivity : ComponentActivity() {
                                     when(tab) {
                                         Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            compareLoad={ navigate(Destination.Compete);compareWith="";weekLoad=true },
+                                            allStats={ navigate(Destination.Compete);compareWith="";homeSpan=it },findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") })
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
-                                            BackRow("Compare") { navController.popBackStack() }
+                                            TextButton(onClick={ navController.popBackStack() }) { Text("Back") }
                                             OnlineAccountScreen(online ?: remember { OnlineAccount() },showBack=false,rootTap=scrollTop) { navController.popBackStack() }
                                         }
                                         Destination.Compete -> {
@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
                                             } else when(section) {
-                                                0 -> key(weekLoad) { FriendComparison(online,weekLoad=weekLoad,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
+                                                0 -> key(homeSpan) { FriendComparison(online,homeSpan=homeSpan,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
                                                     duel={ friend -> open(if(friend.isEmpty()) "challengeDuels" else "challengeDuels?friend="+android.net.Uri.encode(friend)) },
                                                     groups={open("cupRooms")}) { open("squads") } }
                                                 1 -> {
@@ -309,7 +309,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)
 private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
-private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Today" }
+private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Home" }
 
 @Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme

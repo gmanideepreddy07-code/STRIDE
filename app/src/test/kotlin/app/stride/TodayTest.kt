@@ -5,6 +5,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun homeMatchesOnlyCurrentFriendsAndDates() {
+        assertEquals(listOf("load","sleep","steps"),homeCodes)
+        val end=java.time.LocalDate.of(2026,12,12)
+        val valid=app.stride.domain.SharedAverage("steps",7,end.toString(),0,7,false)
+        val ids=listOf("a","b","c","d","e")
+        val lanes=Lanes(listOf("You")+ids,ids,
+            board=ids.zip(listOf(valid,valid.copy(self=true),valid.copy(date="2026-12-11"),valid,valid.copy(metric="sleep"))).associate { it.first to listOf(it.second) },
+            unavailable=setOf("d"))
+        assertEquals(listOf(valid,null,null,null,null),homePeers(lanes,"steps",7,end))
+        assertTrue(homePeers(lanes,"steps",1,end).all { it==null })
+        assertEquals("Same result",homeGap(valid.copy(self=true),valid))
+        assertEquals("No matching result",homeGap(valid,null))
+        assertEquals("Incomplete days",homeGap(valid.copy(self=true),valid.copy(samples=6)))
+    }
     @Test fun loadUsesSevenCompleteDaysAcrossYearBoundary() {
         val date=java.time.LocalDate.of(2027,1,3)
         val week=loadWeek(date)

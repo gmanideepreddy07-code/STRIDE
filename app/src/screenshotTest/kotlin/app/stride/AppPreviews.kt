@@ -242,16 +242,19 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
 @Composable private fun TodayFixture(theme:StrideTheme) {
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
         Surface { Column(Modifier.fillMaxSize()) {
-            val scores=listOf(250,300,250,150,null,50)
             TodayContent(java.time.LocalDate.of(2026,12,13),app.stride.domain.PersonalXp(setOf(1,3,8,9,11,12).map { java.time.LocalDate.of(2026,12,it) }.toSet()),
-                Lanes(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),List(5) { "$it" },scores.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage("xp",7,"2026-12-12",it,it/50,i==0) } },
-                    List(6) { "Not shared" },1,listOf(News(1,0,"6h 58m"),News(2,8,"8,728 steps"))),sampleHistory(),Glance.Ready,faceoff={
+                Lanes(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),List(5) { "$it" },1,
+                    board=(0..4).associate { i ->
+                        fun sample(code:String,v:Int,n:Int=7)=app.stride.domain.SharedAverage(code,7,"2026-12-12",v,n,false)
+                        i.toString() to listOfNotNull(if(i==2) null else sample("load",listOf(74,53,0,86,62)[i]),
+                            sample("sleep",461-i*14,if(i==1) 5 else 7),sample("steps",6580+i*912))
+                    },previewLoad=(6..12).associate { java.time.LocalDate.of(2026,12,it) to listOf(45L,72L,53L,84L,70L,78L,60L)[it-6] }),sampleHistory(),Glance.Ready,faceoff={
                     val day=java.time.LocalDate.of(2026,12,12)
                     fun result(vararg rounds:Triple<String,Int,Int>)=app.stride.domain.FaceoffResult(day,rounds.map { app.stride.domain.Round(it.first,it.second,it.third) })
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
                         Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
                         Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
-                },stats={ SampleStats(true) })
+                },stats=null)
         } }
     } }
 }

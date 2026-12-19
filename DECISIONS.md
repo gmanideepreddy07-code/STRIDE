@@ -1,5 +1,9 @@
 # Decisions
 
+### Home metric scope · 0.42.0
+
+Keep Home limited to cardio load, sleep and steps. Use the same summaries as Compare and show exact differences only when both records cover every selected day. Editing visibility never changes sharing. Full stats and other periods remain available in Compare.
+
 0.37.0 uses the existing read window and at least three earlier readings. Daily values stay local. Averages exclude incomplete friend windows. Google login restores social access separately from health access.
 
 0.36.0 preserves points and standings for interested users while presenting direct routes to comparisons first. No sharing preference or data change.

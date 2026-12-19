@@ -27,15 +27,15 @@ private const val WEEK=7
 /** Tablets use the width instead of a centred phone column. */
 private val WIDE=1200.dp
 
-/** [person] is a position in the names list, where 0 is you. */
-internal data class News(val person:Int,val stat:Int,val value:String)
-internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<SharedAverage?>,val missing:List<String>,val favourite:Int,val news:List<News>)
+internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:Int=0,
+    val board:Map<String,List<SharedAverage>> = emptyMap(),val unavailable:Set<String> = emptySet(),
+    val loading:Boolean=false,val previewLoad:Map<LocalDate,Long> = emptyMap())
 
 /** Reads the same friend summaries as Compare. Nothing is sent. */
-@Composable private fun friendLanes(model:OnlineAccount?,own:SharedAverage?,end:LocalDate):Lanes {
+@Composable private fun friendLanes(model:OnlineAccount?,end:LocalDate):Lanes {
     val account=model?.session?.userId
     val ids=model?.friends.orEmpty()
-    if(model==null || account==null || ids.isEmpty()) return Lanes(listOf("You"),emptyList(),listOf(own),listOf("No saved days"),0,emptyList())
+    if(model==null || account==null || ids.isEmpty()) return Lanes(listOf("You"),emptyList())
     SecureScreen()
     return key(account) {
         val ctx=LocalContext.current
@@ -48,26 +48,13 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
                 loaded=stamp
             }
         }
-        var fresh by remember(end) { mutableStateOf<Map<String,Set<String>>>(emptyMap()) }
-        LaunchedEffect(end,model.lastBoardRead) {
-            if(model.lastBoardRead!=null && model.unavailable.isEmpty()) fresh=checkChanges(ctx,account,WEEK,end.toString(),model.summaries,markSeen=false)
-        }
-        fun row(code:String)=FriendBoard.matching(ids,model.summaries,code,WEEK,end.toString())
-        val xp=row("xp")
         val names=FriendBoard.displayNames(listOf("You")+ids.map { model.memberLabels[it] ?: "Friend "+it.take(6) })
-        val news=metrics.indices.flatMap { i ->
-            val code=metrics[i].first
-            val rows=row(code)
-            fresh[code].orEmpty().mapNotNull { id -> rows[id]?.let { News(ids.indexOf(id)+1,i,label(code,it.value)) } }
-        }.filter { it.person>0 }
-        Lanes(names,ids,listOf(own)+ids.map { xp[it] },
-            listOf("No saved days")+ids.map { if(it in model.summaries) "Not shared" else if(model.busy) "Loading" else "Refresh needed" },
-            ids.indexOf(prefs.getString("spotlight",null))+1,news)
+        Lanes(names,ids,ids.indexOf(prefs.getString("spotlight",null))+1,model.summaries,model.unavailable,model.busy)
     }
 }
 
 /** [compare] takes a friend ID, or "" for everyone. */
-@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,compareLoad:()->Unit={compare("")}) {
+@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,allStats:(Int)->Unit={compare("")},findFriends:()->Unit={compare("")}) {
     val ctx=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -98,7 +85,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
     var saving by remember { mutableStateOf(false) }
     var note by remember(date) { mutableStateOf("") }
     val end=date.minusDays(1)
-    val lanes=friendLanes(model,xp?.let { FriendBoard.xpSummary(it,WEEK,end) },end)
+    val lanes=friendLanes(model,end)
     TodayContent(date,if(preview) PersonalXp() else xp,lanes,glance.history,glance.state,failed,saving,note,find,profile,
         compare={ person -> compare(lanes.ids.getOrElse((if(person==0) lanes.favourite else person)-1) { "" }) },health,data,save={
         scope.launch {
@@ -112,12 +99,12 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             finally { saving=false }
         }
     },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
-        compareLoad=compareLoad,stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
+        allStats=allStats,findFriends=findFriends,stats=if(preview || model?.session==null) null else {{ model.session?.userId?.let { SharingStatus(it) } }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,compareLoad:()->Unit={compare(0)}) {
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,compareLoad)
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,allStats:(Int)->Unit={compare(0)},findFriends:()->Unit={compare(0)}) {
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,allStats,findFriends)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
@@ -145,27 +132,8 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
                 Column(Modifier.weight(1f)) { Day() }
             } else { Goal();HorizontalDivider();Day() }
             if(stats!=null) { HorizontalDivider();stats() }
-            if(faceoff!=null) { HorizontalDivider();faceoff() }
+            if(faceoff!=null) { HorizontalDivider();Fold("Daily face-off") { faceoff() } }
             if(!two) Call()
-            if(lanes.news.isNotEmpty()) { HorizontalDivider();FriendNews(lanes,compare) }
-        }
-    }
-}
-
-@Composable private fun FriendNews(lanes:Lanes,compare:(Int)->Unit) {
-    Column {
-        Text("New from friends",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-        lanes.news.take(4).forEach { item ->
-            Row(Modifier.fillMaxWidth().clickable { compare(item.person) }.heightIn(min=64.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(40.dp).background(LocalStrideColors.current.fill,CircleShape).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
-                    Text(initial(lanes.names[item.person]),style=MaterialTheme.typography.titleMedium)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(lanes.names[item.person]+" shared "+nameFor(item.stat).replaceFirstChar { if(item.stat==3) it else it.lowercaseChar() },style=MaterialTheme.typography.titleMedium)
-                    Text(item.value+(if(metrics[item.stat].first=="xp") " in 7 days" else " a day, last 7 days"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Chevron()
-            }
         }
     }
 }

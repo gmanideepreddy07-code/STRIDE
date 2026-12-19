@@ -11,6 +11,12 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(45,"0.42.0","Your circle on Home",listOf(
+            "STRIDE opens on Home. Compare cardio load, sleep and steps with friends above your personal dashboard. Daily face-off folds away.",
+            "Switch between yesterday and daily averages over 7 or 30 days. Open Compare for all stats in the same period.",
+            "Tap a reading to focus on it or a friend to see differences. Mini charts show your history. White marks on the bars show your readings.",
+            "Edit hides or restores Home readings on this device without changing sharing. Large text stacks the readings and reduced motion skips animation."
+        ),"Cardio load needs heart rate samples. Missing readings stay blank or labelled. Differences need complete matching dates."),
         ReleaseNote(44,"0.41.0","Cardio load with friends",listOf(
             "Compare opens on cardio load. See named bars for everyone or pick one friend. Switch between yesterday, 7 days and 30 days. Only XP is ranked.",
             "Today shows your estimated daily load over the last seven full days. Tap Compare to see everyone over the same dates.",

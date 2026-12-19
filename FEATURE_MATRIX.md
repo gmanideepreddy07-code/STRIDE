@@ -1,5 +1,9 @@
 # Feature matrix
 
+### 0.42.0 · Home comparisons (local)
+
+19 December 2026 · Local STRIDE 0.42.0-github (45). Home now opens first. Your circle shows only cardio load, sleep and steps for you and each friend, with an expandable list, daily averages for 7 or 30 completed days or yesterday, matching dates, coverage and missing states. Select a tile for focus and personal history, a friend for full-period differences, or Edit to hide individual columns locally. Named rows, mini trends, personal reference ticks, reduced motion, stacked large text and compact date labels. Compare all stats opens the full group with the same period. Find friends leads to account management with a neutral Back label. Personal dashboard below, daily face-off collapsed. No changes to sharing choices, server, permissions or XP. Public version remains 0.41.0 (44).
+
 0.37.0 adds yesterday and selected-day context, full-period group differences, direct pins and a steps/sleep shortcut.
 
 0.36.0 places comparison and Health first, exposes friend filters directly and groups secondary stats. Pin XP for always-visible standings.
