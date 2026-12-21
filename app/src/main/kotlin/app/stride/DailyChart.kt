@@ -74,7 +74,7 @@ internal fun DayContrast.contextLine(code:String):String =
             progressBarRangeInfo=ProgressBarRangeInfo(chosen.toFloat(),0f..points.lastIndex.coerceAtLeast(1).toFloat(),(points.size-2).coerceAtLeast(0))
             setProgress { chosen=it.roundToInt().coerceIn(points.indices);true }
         }.pointerInput(points) {
-            fun read(x:Float) { val pad=9.dp.toPx();chosen=((x-pad)/(size.width-2*pad)*points.lastIndex).roundToInt().coerceIn(points.indices) }
+            fun read(x:Float) { val pad=9.dp.toPx();chosen=((x-pad)/(size.width-2*pad).coerceAtLeast(1f)*points.lastIndex).roundToInt().coerceIn(points.indices) }
             awaitEachGesture {
                 val down=awaitFirstDown(requireUnconsumed=false)
                 // Vertical movement still scrolls the page.
@@ -92,21 +92,31 @@ internal fun DayContrast.contextLine(code:String):String =
                 drawLine(s.line,Offset(0f,y(v)),Offset(size.width,y(v)),1.dp.toPx())
                 drawText(text,topLeft=Offset(size.width+10.dp.toPx(),y(v)-text.size.height/2f))
             }
-            drawLine(c.onSurfaceVariant,Offset(x(chosen),0f),Offset(x(chosen),size.height),1.5.dp.toPx())
+            val wash=Brush.verticalGradient(listOf(s.you.copy(.22f),Color.Transparent))
+            drawLine(c.onSurfaceVariant.copy(.65f),Offset(x(chosen),0f),Offset(x(chosen),size.height),1.dp.toPx())
             points.zipWithNext().forEachIndexed { i,(a,b) ->
                 val from=a.second;val to=b.second
-                if(from!=null && to!=null) drawLine(s.mute,Offset(x(i),y(from)),Offset(x(i+1),y(to)),2.dp.toPx(),StrokeCap.Round)
+                if(from!=null && to!=null) {
+                    val area=Path().apply {
+                        moveTo(x(i),base);lineTo(x(i),y(from));lineTo(x(i+1),y(to));lineTo(x(i+1),base);close()
+                    }
+                    drawPath(area,wash)
+                    drawLine(s.you,Offset(x(i),y(from)),Offset(x(i+1),y(to)),2.dp.toPx(),StrokeCap.Round)
+                }
             }
             points.forEachIndexed { i,(date,v) ->
                 if(v==null) drawLine(c.onSurfaceVariant,Offset(x(i)-4.dp.toPx(),base),Offset(x(i)+4.dp.toPx(),base),2.dp.toPx())
                 else if(i!=chosen) {
                     val at=Offset(x(i),y(v))
                     val far=usual!=null && date!=partial && v !in usual
-                    drawCircle(c.surface,6.dp.toPx(),at)
-                    if(date==partial) drawCircle(s.dot,4.dp.toPx(),at,style=Stroke(2.dp.toPx())) else drawCircle(if(far) c.onSurface else s.dot,4.dp.toPx(),at)
+                    if(date==partial || far || points.size<=7) drawCircle(c.surface,5.dp.toPx(),at)
+                    if(date==partial) drawCircle(s.dot,4.dp.toPx(),at,style=Stroke(2.dp.toPx())) else drawCircle(if(far) c.onSurface else s.you,if(far || points.size<=7) 3.5.dp.toPx() else 2.dp.toPx(),at)
                 }
             }
-            value?.let { drawCircle(c.surface,11.dp.toPx(),Offset(x(chosen),y(it)));drawCircle(s.you,9.dp.toPx(),Offset(x(chosen),y(it))) }
+            value?.let { val at=Offset(x(chosen),y(it))
+                drawCircle(s.you.copy(.23f),15.dp.toPx(),at)
+                drawCircle(c.surface,10.dp.toPx(),at)
+                drawCircle(s.you,7.dp.toPx(),at) }
         }
         Row(Modifier.fillMaxWidth().padding(top=4.dp,end=gutter).clearAndSetSemantics {},horizontalArrangement=Arrangement.SpaceBetween) {
             Text(points.first().first.format(DateTimeFormatter.ofPattern("d MMM")),style=small)

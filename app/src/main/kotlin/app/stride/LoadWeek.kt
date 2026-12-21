@@ -46,10 +46,7 @@ internal fun homeChecked(date:LocalDate,lanes:Lanes):String {
 }
 
 internal val homeCodes=listOf("load","sleep","steps")
-private val accents=listOf(Color(0xFF90F3D3),Color(0xFFB6C6FF),Color(0xFFFFCE91))
-private val subdued=Color(0xFFB7C9CE)
-private val slate=Color(0xFF142329)
-private fun accent(code:String)=accents[homeCodes.indexOf(code)]
+private val accents=listOf(Color(0xFFFF9EB0),Color(0xFFC8B6FF),Color(0xFFDAFF76))
 private fun titleFor(code:String)=if(code=="load") "Cardio load" else statName(code)
 internal fun homePeers(lanes:Lanes,code:String,span:Int,end:LocalDate):List<SharedAverage?> {
     require(code in homeCodes)
@@ -76,7 +73,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         values.forEachIndexed { i,v ->
             val x=step*(i+.5f)
             if(v==null) {
-                drawLine(subdued.copy(.55f),Offset(x-step*.19f,base),Offset(x+step*.19f,base),1.dp.toPx())
+                drawLine(tint.copy(.6f),Offset(x-step*.19f,base),Offset(x+step*.19f,base),1.dp.toPx())
                 last=null
             } else {
                 val p=Offset(x,base-(base-3.dp.toPx())*(v.toFloat()/peak)*reveal)
@@ -89,6 +86,31 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                 }
                 if(last==null || i==values.lastIndex || values[i+1]==null) drawCircle(tint,2.dp.toPx(),p)
                 last=p
+            }
+        }
+    }
+}
+
+/** A column is one complete calendar day. A dash means missing, a single dot means zero. */
+@Composable private fun LoadTrace(values:List<Long?>,modifier:Modifier) {
+    val peak=values.filterNotNull().maxOrNull()?.coerceAtLeast(1L) ?: 1L
+    val motion=revealProgress(values)
+    Canvas(modifier.height(72.dp)) {
+        val col=size.width/values.size
+        val step=size.height/12
+        val radius=minOf(step,col)*.33f
+        values.forEachIndexed { i,v ->
+            val x=col*(i+.5f)
+            if(v==null) drawLine(Color.White,Offset(x-col*.21f,size.height-step/2),Offset(x+col*.21f,size.height-step/2),1.dp.toPx())
+            else {
+                val count=1+(11*v.toFloat()/peak*motion+.5f).toInt()
+                val lanes=if(col>step*3) 3 else 1
+                repeat(12) { row ->
+                    repeat(lanes) { lane ->
+                        drawCircle(if(row<count) Color.White else Color.White.copy(.17f),radius,
+                            Offset(x+(lane-lanes/2)*step,size.height-step*(row+.5f)))
+                    }
+                }
             }
         }
     }
@@ -154,78 +176,107 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             else -> "Not shared"
         }
     }
-    val shape=RoundedCornerShape(28.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFA182D32),Color(0xFC0C151B))))
-        .border(1.dp,Color.White.copy(.16f),shape).padding(horizontal=14.dp,vertical=12.dp),
+    val dark=app.stride.design.LocalStrideColors.current.dark
+    val ink=MaterialTheme.colorScheme.onSurface
+    val muted=MaterialTheme.colorScheme.onSurfaceVariant
+    val action=MaterialTheme.colorScheme.primary
+    val palette=if(dark) accents else listOf(Color(0xFFAB184D),Color(0xFF6341BD),Color(0xFF42610A))
+    Column(Modifier.fillMaxWidth().windowGlass().padding(horizontal=12.dp,vertical=12.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("Your circle",Modifier.weight(1f).semantics { heading() },color=Color.White,style=MaterialTheme.typography.headlineMedium)
-            TextButton(onClick={editing=true}) { Text("Edit",color=accents[0]) }
+            Column(Modifier.weight(1f)) {
+                Text("Your circle",Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.displaySmall)
+                Text(if(span==1) "Yesterday  ·  "+end.format(labelDate) else "Daily averages  ·  "+dates.first().format(labelDate)+" – "+end.format(labelDate),
+                    color=muted,style=MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick={editing=true}) { Text("Edit",color=action) }
         }
         val spans=homePeriods
         val periods=listOf("Yesterday","7 days","30 days")
         @Composable fun Period(i:Int,m:Modifier) {
             val on=span==spans[i]
-            Box(m.clip(CircleShape).background(if(on) Color.White else Color.Transparent)
+            Box(m.clip(CircleShape).background(Color.Transparent)
                 .selectable(on,role=Role.Tab) {
                     span=spans[i]
                     if(!preview) prefs.edit().putInt("home_period",span).apply()
                 }.heightIn(min=48.dp),contentAlignment=Alignment.Center) {
-                Text(if(large) listOf("1d","7d","30d")[i] else periods[i],Modifier.clearAndSetSemantics { contentDescription=periods[i] },color=if(on) slate else Color.White,style=MaterialTheme.typography.labelLarge)
+                Text(if(large) listOf("1d","7d","30d")[i] else periods[i],Modifier.clearAndSetSemantics { contentDescription=periods[i] },color=if(on) Color(0xFFE1FF99) else Color.White,style=MaterialTheme.typography.labelLarge)
             }
         }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color.Black.copy(.29f)).padding(3.dp)
-            .selectableGroup()) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color(0xFF17171F)).padding(4.dp)
+            .selectableGroup().selectionLens(spans.indexOf(span),spans.size)) {
             spans.indices.forEach { Period(it,Modifier.weight(1f)) }
         }
-        Text(if(span==1) "Yesterday  ·  "+end.format(labelDate) else "Daily averages  ·  "+dates.first().format(labelDate)+" – "+end.format(labelDate),
-            color=subdued,style=MaterialTheme.typography.bodySmall)
         @Composable fun Tile(code:String,m:Modifier) {
             val on=active==code
-            val tint=accent(code)
+            val load=code=="load"
+            val sleep=code=="sleep"
             val own=readings.getValue(code)[0]
-            val rounded=RoundedCornerShape(18.dp)
-            Column(m.clip(rounded).background(tint.copy(if(on) .19f else .075f))
-                .border(1.dp,tint.copy(if(on) .82f else .12f),rounded)
+            val rounded=RoundedCornerShape(22.dp)
+            val fill=Brush.linearGradient(when {
+                load -> listOf(Color(0xFF812558),Color(0xFFBC184B),Color(0xFF9F2949))
+                sleep -> listOf(Color(0xFFF1EBFF),Color(0xFFCAB6FF))
+                else -> listOf(Color(0xFFF3FFCD),Color(0xFFD0F582))
+            })
+            val text=if(load) Color.White else Color(0xFF1A1923)
+            val values=dates.map { series[code]?.get(it) }
+            Column(m.glassFace(rounded,fill).then(if(on) Modifier.border(3.dp,text,rounded) else Modifier)
                 .selectable(on,role=Role.Tab) { detail=if(on) null else code }
-                .padding(horizontal=8.dp,vertical=11.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                Text(titleFor(code),color=tint,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
-                Text(own?.let { chartValue(code,it.value.toLong()) } ?: status(0,code),
-                    color=Color.White,style=if(own==null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium)
-                if(span>1 && own!=null) MiniTrace(dates.map { series[code]?.get(it) },tint)
-                if(own!=null && partly(own).isNotEmpty()) Text(partly(own),color=subdued,style=MaterialTheme.typography.labelMedium)
+                .padding(horizontal=14.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                @Composable fun Reading() {
+                    Text(titleFor(code),color=text,style=MaterialTheme.typography.labelLarge)
+                    Text(own?.let { chartValue(code,it.value.toLong()) } ?: status(0,code),
+                        color=text,style=when { own==null -> MaterialTheme.typography.titleMedium
+                            load -> MaterialTheme.typography.displayMedium
+                            else -> MaterialTheme.typography.headlineMedium })
+                    if(own!=null && partly(own).isNotEmpty()) Text(partly(own),color=text,style=MaterialTheme.typography.labelMedium)
+                }
+                if(load && span>1 && own!=null && !large) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) { Reading() }
+                    LoadTrace(values,Modifier.weight(1f))
+                } else {
+                    Reading()
+                    if(span>1 && own!=null) {
+                        if(load) LoadTrace(values,Modifier.fillMaxWidth())
+                        else MiniTrace(values,if(sleep) Color(0xFF543699) else Color(0xFF3D5E0B))
+                    }
+                }
             }
         }
         Row(verticalAlignment=Alignment.CenterVertically) {
-            Text("You",Modifier.weight(1f),color=Color.White,style=MaterialTheme.typography.titleMedium)
-            if(!large && active==null) Text("Tap a stat to focus",color=subdued,style=MaterialTheme.typography.bodySmall)
+            Text("You",Modifier.weight(1f),color=ink,style=MaterialTheme.typography.titleLarge)
+            if(!large && active==null) Text("Tap a stat to focus",color=muted,style=MaterialTheme.typography.bodySmall)
         }
-        if(large) Column(Modifier.selectableGroup(),verticalArrangement=Arrangement.spacedBy(6.dp)) { codes.forEach { Tile(it,Modifier.fillMaxWidth()) } }
-        else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            codes.forEach { Tile(it,Modifier.weight(1f).fillMaxHeight()) }
+        val other=codes.filterNot { it=="load" }
+        Column(Modifier.selectableGroup(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            if(includeLoad) Tile("load",Modifier.fillMaxWidth())
+            if(large) other.forEach { Tile(it,Modifier.fillMaxWidth()) }
+            else if(other.isNotEmpty()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                other.forEach { Tile(it,Modifier.weight(1f).fillMaxHeight()) }
+            }
         }
         if(active!=null) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text(titleFor(active),Modifier.weight(1f),color=accent(active),style=MaterialTheme.typography.titleLarge)
-                TextButton(onClick={detail=null}) { Text("Show all",color=Color.White) }
+                Text(titleFor(active),Modifier.weight(1f),color=palette[homeCodes.indexOf(active)],style=MaterialTheme.typography.titleLarge)
+                TextButton(onClick={detail=null}) { Text("Show all",color=ink) }
             }
         }
         if(active!=null && span>1 && readings.getValue(active)[0]!=null) key(active,span) { Surface(shape=RoundedCornerShape(20.dp)) {
             DailyChart(active,"Your "+titleFor(active).lowercase(),dates.map { it to series[active]?.get(it) })
         } }
         if(lanes.ids.isEmpty()) {
-            Button(onClick=profile,colors=ButtonDefaults.buttonColors(containerColor=accents[0],contentColor=slate),modifier=Modifier.fillMaxWidth()) { Text("Find friends") }
+            Button(onClick=profile,colors=ButtonDefaults.buttonColors(containerColor=action,contentColor=MaterialTheme.colorScheme.onPrimary),modifier=Modifier.fillMaxWidth()) { Text("Find friends") }
         } else {
             val maxima=visible.associateWith { code -> readings.getValue(code).mapNotNull { it?.value }.maxOrNull() ?: 0 }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Friends",style=MaterialTheme.typography.titleMedium,color=Color.White)
+                    Text("Friends",style=MaterialTheme.typography.headlineSmall,color=ink)
                     Text(homeChecked(date,lanes),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
-                        color=subdued,style=MaterialTheme.typography.bodySmall)
+                        color=muted,style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick=lanes.refresh,enabled=!lanes.loading,
                     modifier=Modifier.semantics { contentDescription="Refresh friends’ results" }) {
-                    Text("Refresh",color=if(lanes.loading) subdued else accents[0])
+                    Text("Refresh",color=if(lanes.loading) muted else action)
                 }
             }
             val shown=homeOrder(lanes.ids.size,lanes.favourite,more)
@@ -234,26 +285,26 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                 val selected=person==id
                 val name=lanes.names[i]
                 key(id) {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(if(selected) .10f else .045f))
+                    Column(Modifier.fillMaxWidth().innerGlass(20).then(if(selected) Modifier.border(1.dp,action,RoundedCornerShape(20.dp)) else Modifier)
                         .clickable(role=Role.Button,onClickLabel=if(selected) "Hide differences" else "Compare with $name") { person=if(selected) null else id }
-                        .then(if(reduced) Modifier else Modifier.animateContentSize()).padding(horizontal=9.dp,vertical=10.dp),
+                        .then(if(reduced) Modifier else Modifier.animateContentSize()).padding(horizontal=12.dp,vertical=14.dp),
                         verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(28.dp).background(Color.White.copy(.12f),CircleShape),contentAlignment=Alignment.Center) {
-                                Text(initial(name),color=Color.White,style=MaterialTheme.typography.labelMedium,modifier=Modifier.clearAndSetSemantics {})
+                            Box(Modifier.size(34.dp).background(palette[(i-1)%3].copy(.17f),CircleShape),contentAlignment=Alignment.Center) {
+                                Text(initial(name),color=palette[(i-1)%3],style=MaterialTheme.typography.labelMedium,modifier=Modifier.clearAndSetSemantics {})
                             }
-                            Text(if(i==lanes.favourite) "★ $name" else name,Modifier.weight(1f).semantics { if(i==lanes.favourite) stateDescription="Favourite" },maxLines=2,overflow=TextOverflow.Ellipsis,color=Color.White,style=MaterialTheme.typography.titleMedium)
-                            Text(if(selected) "Hide" else "See gaps",style=MaterialTheme.typography.labelMedium,color=accents[0])
+                            Text(if(i==lanes.favourite) "★ $name" else name,Modifier.weight(1f).semantics { if(i==lanes.favourite) stateDescription="Favourite" },maxLines=2,overflow=TextOverflow.Ellipsis,color=ink,style=MaterialTheme.typography.titleMedium)
+                            Text(if(selected) "Close" else "Compare",style=MaterialTheme.typography.labelMedium,color=action)
                         }
                         @Composable fun Result(code:String,m:Modifier) {
                             val row=readings.getValue(code)
                             val value=row[i]
-                            val tint=accent(code)
+                            val tint=palette[homeCodes.indexOf(code)]
                             val amount=comparisonFraction(value?.value,maxima.getValue(code))
                             val fill=animateFloatAsState(amount ?: 0f,if(reduced) snap() else tween(350),label="Shared result")
                             Column(m,verticalArrangement=Arrangement.spacedBy(4.dp)) {
                                 Text(titleFor(code),color=tint,style=MaterialTheme.typography.labelMedium)
-                                Text(value?.let { chartValue(code,it.value.toLong()) } ?: status(i,code),color=if(value==null) subdued else Color.White,
+                                Text(value?.let { chartValue(code,it.value.toLong()) } ?: status(i,code),color=if(value==null) muted else ink,
                                     style=if(value==null) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium)
                                 if(value!=null) {
                                     Canvas(Modifier.fillMaxWidth().height(8.dp)) {
@@ -262,12 +313,12 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                                         if(fill.value>0f) drawLine(tint,Offset(0f,y),Offset(size.width*fill.value,y),4.dp.toPx(),StrokeCap.Round)
                                         comparisonFraction(row[0]?.value,maxima.getValue(code))?.let {
                                             val x=size.width*it
-                                            drawLine(Color.White,Offset(x,0f),Offset(x,size.height),2.dp.toPx())
+                                            drawLine(ink,Offset(x,0f),Offset(x,size.height),2.dp.toPx())
                                         }
                                     }
-                                    if(partly(value).isNotEmpty()) Text(partly(value),color=subdued,style=MaterialTheme.typography.labelMedium)
+                                    if(partly(value).isNotEmpty()) Text(partly(value),color=muted,style=MaterialTheme.typography.labelMedium)
                                 }
-                                if(selected) Text(homeGap(row[0],value),color=Color.White,style=MaterialTheme.typography.bodySmall)
+                                if(selected) Text(homeGap(row[0],value),color=ink,style=MaterialTheme.typography.bodySmall)
                             }
                         }
                         if(large) Column(verticalArrangement=Arrangement.spacedBy(10.dp)) { visible.forEach { Result(it,Modifier.fillMaxWidth()) } }
@@ -275,15 +326,15 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                             visible.forEach { Result(it,Modifier.weight(1f)) }
                         }
                         if(selected) {
-                            HorizontalDivider(color=subdued.copy(.2f))
+                            HorizontalDivider(color=muted.copy(.2f))
                             @Composable fun Favourite() {
                                 val pinned=i==lanes.favourite
                                 TextButton(onClick={ lanes.pin(if(pinned) null else id) }) {
-                                    Text(if(pinned) "Remove favourite" else "Make favourite",color=accents[0])
+                                    Text(if(pinned) "Remove favourite" else "Make favourite",color=action)
                                 }
                             }
                             @Composable fun ComparePerson() {
-                                TextButton(onClick={ all(span,id) }) { Text("All stats  ↗",color=Color.White) }
+                                TextButton(onClick={ all(span,id) }) { Text("All stats  ↗",color=ink) }
                             }
                             if(large) Column { Favourite();ComparePerson() }
                             else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Favourite();ComparePerson() }
@@ -291,14 +342,14 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                     }
                 }
             }
-            if(lanes.ids.size>4) TextButton(onClick={more=!more}) { Text(if(more) "Show fewer" else "Show all ${lanes.ids.size} friends",color=accents[0]) }
-            Text("White marks show your values. Only matching dates are included.",color=subdued,style=MaterialTheme.typography.bodySmall)
+            if(lanes.ids.size>4) TextButton(onClick={more=!more}) { Text(if(more) "Show fewer" else "Show all ${lanes.ids.size} friends",color=action) }
+            Text("Ticks mark your readings. Only matching dates are included.",color=muted,style=MaterialTheme.typography.bodySmall)
         }
-        if(includeLoad) Text("Load is estimated from heart rate in Health Connect.",color=subdued,style=MaterialTheme.typography.bodySmall)
+        if(includeLoad) Text("Load is estimated from heart rate in Health Connect.",color=muted,style=MaterialTheme.typography.bodySmall)
         if(codes.any { readings.getValue(it)[0]==null && status(0,it)!="Reading…" }) {
-            TextButton(onClick=data) { Text("Check health access",color=accents[0]) }
+            TextButton(onClick=data) { Text("Check health access",color=action) }
         }
-        TextButton(onClick={all(span,"")},modifier=Modifier.fillMaxWidth()) { Text("Compare all stats  ↗",color=accents[0]) }
+        TextButton(onClick={all(span,"")},modifier=Modifier.fillMaxWidth()) { Text("Compare all stats  ↗",color=action) }
     }
     if(editing) AlertDialog(onDismissRequest={editing=false},title={Text("Home comparisons")},text={
         Column(Modifier.verticalScroll(rememberScrollState())) {

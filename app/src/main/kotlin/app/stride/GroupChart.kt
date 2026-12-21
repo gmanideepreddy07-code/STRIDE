@@ -43,12 +43,12 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
     val reduced=LocalReducedMotion.current
     val shape=RoundedCornerShape(26.dp)
     val quick=listOf(loadIndex,8,0,3)
-    val colors=if(s.dark) listOf(Color(0xFF173E3A),Color(0xFF0C2328)) else listOf(Color(0xFFF8FFFD),Color(0xFFD5F4EC))
-    Column(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(colors)).border(1.dp,s.you.copy(.25f),shape)
+    val colors=if(s.dark) listOf(Color(0xFF302B40),Color(0xFF1C1A26)) else listOf(Color(0xFFFFFFFF),Color(0xFFF7F3FF))
+    Column(Modifier.fillMaxWidth().glassFace(shape,Brush.linearGradient(colors),s.dark)
         .padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(4.dp),itemVerticalAlignment=Alignment.CenterVertically) {
             quick.forEach { i ->
-                Box(Modifier.heightIn(min=48.dp).clip(CircleShape).selectable(metric==i,role=Role.Tab) { metric=i },contentAlignment=Alignment.Center) {
+                Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(CircleShape).selectable(metric==i,role=Role.Tab) { metric=i },contentAlignment=Alignment.Center) {
                     Text(if(i==loadIndex) "Load" else nameFor(i),Modifier.background(if(metric==i) s.you else Color.Transparent,CircleShape).padding(horizontal=8.dp,vertical=8.dp),
                         color=if(metric==i) c.onPrimary else c.onSurface,style=MaterialTheme.typography.labelLarge)
                 }
@@ -63,7 +63,7 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
             }
             if(open!=null) TextButton(onClick={open(metric)}) { Text("Details ↗") }
         }
-        if(metric==loadIndex) Text("Estimate from heart rate · Share in Details",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+        if(metric==loadIndex) Text("Estimated from heart rate",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
         visible.forEach { person ->
             key(names[person],person) {
                 val row=rows[person]
@@ -77,13 +77,13 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
                             Box(Modifier.size(10.dp).background(tint,if(person==0) CircleShape else RoundedCornerShape(3.dp)))
                             Text(names[person],style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                         }
-                        Text(text,style=if(row==null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium,
+                        Text(text,style=if(row==null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleLarge,
                             color=if(row==null) c.onSurfaceVariant else c.onSurface)
                     }
                     if(row!=null) {
                         Canvas(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
-                            drawRect(tint.copy(.13f))
-                            if(fill.value>0f) drawRoundRect(Brush.horizontalGradient(listOf(tint.copy(.7f),tint)),
+                            drawRect(tint.copy(.12f))
+                            if(fill.value>0f) drawRoundRect(Brush.horizontalGradient(listOf(tint.copy(.65f),tint)),
                                 size=size.copy(width=size.width*fill.value),cornerRadius=androidx.compose.ui.geometry.CornerRadius(size.height/2))
                         }
                         if(partly(row).isNotEmpty()) Text(partly(row),style=MaterialTheme.typography.labelMedium,color=c.onSurfaceVariant)

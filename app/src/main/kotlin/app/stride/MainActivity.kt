@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
                     if(!rail) Column(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp)
-                            .pane(r=34).padding(5.dp)) {
+                            .pane(r=34).padding(5.dp).selectableGroup().selectionLens(tabs.indexOf(destination),tabs.size)) {
                             tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
                     }
@@ -313,12 +313,12 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 
 @Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
-    val tint=if(active) lagoon else Color.White
+    val tint=if(active) Color(0xFFE0FF8C) else Color(0xFFD2DCEA)
     if(!vertical) {
-        Row(modifier.clip(RoundedCornerShape(28.dp)).then(if(active) Modifier.background(lime) else Modifier)
-            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=50.dp).padding(horizontal=2.dp),
+        Row(modifier.clip(RoundedCornerShape(28.dp))
+            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=52.dp).padding(horizontal=2.dp),
             horizontalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
-            if(!LargeText()) Glyph(tab.glyph,tint)
+            if(androidx.compose.ui.platform.LocalDensity.current.fontScale<=1.1f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=370) Glyph(tab.glyph,tint)
             Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
         }
         return
@@ -335,7 +335,7 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
             Wordmark()
             Spacer(Modifier.height(24.dp))
             Text("Compare your week with friends",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
-            Text("See steps, sleep and XP together. Sign in to compare, or start with your own stats. You choose what to share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("See cardio load, sleep and steps side by side. Start with your own readings or sign in to compare with friends. You control what you share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Explore my stats") }
             OutlinedButton(onClick={onWelcome(Destination.Compete)},modifier=Modifier.fillMaxWidth()) { Text("Sign in or create an account",textAlign=androidx.compose.ui.text.style.TextAlign.Center) }

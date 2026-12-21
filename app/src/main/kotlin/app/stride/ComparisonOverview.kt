@@ -35,10 +35,10 @@ private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".
 
 @Composable internal fun PersonChip(name:String,on:Boolean,favourite:Boolean,click:()->Unit) {
     val s=LocalStrideColors.current
-    Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(on) s.them else Color.Transparent)
-        .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(12.dp)).selectable(on,role=Role.Tab,onClick=click)
+    Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(25.dp)).background(if(on) s.them else MaterialTheme.colorScheme.surfaceVariant.copy(.5f))
+        .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(25.dp)).selectable(on,role=Role.Tab,onClick=click)
         .semantics { if(favourite) stateDescription="Favourite" }.padding(horizontal=16.dp),contentAlignment=Alignment.Center) {
-        Text(name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=1)
+        Text(if(favourite) "★ $name" else name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=1)
     }
 }
 
