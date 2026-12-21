@@ -211,8 +211,8 @@ private fun sampleHistory():app.stride.domain.HealthHistory {
         mapOf(app.stride.domain.HealthMetric.Steps to steps[i]?.toLong(),app.stride.domain.HealthMetric.SleepMinutes to sleep[i]?.toLong())) },
         app.stride.domain.HealthMetric.entries.toSet(),java.time.Instant.parse("2026-12-13T09:41:00Z"),java.time.ZoneId.of("UTC"))
 }
-@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
-@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1900) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=1900) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
 @PreviewTest @Preview(widthDp=340,heightDp=5400,fontScale=2f) @Composable fun TodayLargeText() { TodayFixture(StrideTheme.Light) }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthLight() { HealthFixture(StrideTheme.Light,"sleep") }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthDark() { HealthFixture(StrideTheme.Dark,"steps") }
@@ -231,8 +231,14 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     } }
 }
 @PreviewTest @Preview(widthDp=601,heightDp=2600) @Composable fun TodayTabletPortrait() { TodayFixture(StrideTheme.Dark) }
-@PreviewTest @Preview(widthDp=1006,heightDp=1900) @Composable fun TodayTabletLandscape() { TodayFixture(StrideTheme.Dark) }
-@Composable private fun TodayFixture(theme:StrideTheme) {
+@PreviewTest @Preview(widthDp=1006,heightDp=1400) @Composable fun TodayTabletLandscape() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1400) @Composable fun CircleLight() { TodayFixture(StrideTheme.Light,false) }
+@PreviewTest @Preview(widthDp=390,heightDp=1400) @Composable fun CircleDark() { TodayFixture(StrideTheme.Dark,false) }
+@PreviewTest @Preview(widthDp=340,heightDp=3200,fontScale=2f) @Composable fun CircleLargeText() { TodayFixture(StrideTheme.Light,false) }
+@PreviewTest @Preview(widthDp=1006,heightDp=1400) @Composable fun CircleTablet() { TodayFixture(StrideTheme.Dark,false) }
+@PreviewTest @Preview(widthDp=360,heightDp=800) @Composable fun TodayTab() { AppPreview(Destination.Today) }
+@PreviewTest @Preview(widthDp=340,heightDp=800,fontScale=2f) @Composable fun TodayTabLargeText() { AppPreview(Destination.Today) }
+@Composable private fun TodayFixture(theme:StrideTheme,day:Boolean=true) {
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
         Surface { Column(Modifier.fillMaxSize()) {
             TodayContent(java.time.LocalDate.of(2026,12,13),app.stride.domain.PersonalXp(setOf(1,3,8,9,11,12).map { java.time.LocalDate.of(2026,12,it) }.toSet()),
@@ -247,7 +253,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
                         Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
                         Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
-                },stats=null,waiting=listOf(Invite("Maya challenged you","Seven days of activity. Reply by Sun 20 Dec, 18:37","challengeDuels"),Invite("Alex wants to be friends","Accept or decline","requests")),
+                },stats=null,waiting=listOf(Invite("Maya challenged you","Seven days of activity. Reply by Sun 20 Dec, 18:37","challengeDuels"),Invite("Alex wants to be friends","Accept or decline","requests"),Invite("Maya challenged everyone: 5 km","Today, for 50 XP","challenges")),day=day,
                     recap=app.stride.domain.WeekRecap(java.time.LocalDate.of(2026,12,7),5,452,440,7100,7650),faceoffs={ listOf(3,1,2) })
         } }
     } }

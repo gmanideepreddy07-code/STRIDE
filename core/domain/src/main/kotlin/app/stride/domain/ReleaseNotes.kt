@@ -12,14 +12,16 @@ object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
+            "A new Today tab holds your own day: steps, sleep, today’s challenges, weekly goal, last week and the daily face-off. Home is now just you and your friends.",
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",
             "Challenges and friend requests waiting for you appear at the top of Home, with a count on the Challenges tab.",
+            "Turn on Challenge notifications to hear about new challenges and friend requests while STRIDE is closed.",
             "Compare opens on Everyone with every stat, then yesterday, 7 days or 30 days. Choose a friend to see only their stats beside yours.",
             "Fixed: Home and Compare often left friends out. Someone whose latest result ends on another day now appears, with that date.",
             "No Google Health? More stats now come from Health Connect, and automatic sharing includes them.",
             "1-on-1 weeks show what needs your answer first. Groups, group chats and group challenges are gone."
-        ),"Challenges need the matching server update. Friends see new ones when they open STRIDE, not as a phone notification. Results come from each person’s device and aren’t independently checked."),
+        ),"Challenges need the matching server update. Notifications are off until each person turns them on and can take half an hour or longer. Results come from each person’s device and aren’t independently checked."),
         ReleaseNote(49,"0.45.1","Clearer readings",listOf(
             "Hours, minutes and points now sit in smaller type beside the numbers. Decimal points and thousands separators match the dotted digits.",
             "Bolder dots make the STRIDE lettering easier to read. Friends and short profile headings use the same style.",

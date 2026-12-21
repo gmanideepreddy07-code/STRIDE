@@ -26,6 +26,7 @@ This page describes 0.46.0, which is not released yet. The public 0.45.1 does no
 - **Today** shows a step goal ring, sleep, saved days and every stat STRIDE can read, next to a friend's result or your friends' average when they shared the same days. Invitations waiting for you are at the top. Hide the stats you don't want with **Choose stats**.
 - **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
 - **Compare** opens on Everyone with every stat. Choose yesterday, 7 days or 30 days, or one friend to see only their stats beside yours. Cardio load is shared only from its Details.
+- **Today** holds your own day: steps, sleep, today's challenges, weekly goal and last week.
 - **Challenges** sends a ready-made steps, kilometres or sleep target to every friend. Finishing earns 50 XP on the overall leaderboard.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
 - **Weekly goals** count days with saved progress. Choose one to seven days and revisit six weeks on Today. A date with qualifying imported steps or sleep earns 50 XP once. Only XP has standings. Scores are device-reported.

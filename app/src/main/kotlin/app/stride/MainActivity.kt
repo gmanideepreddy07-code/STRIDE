@@ -40,13 +40,18 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
+    companion object { @Volatile internal var visible=false; private set }
     private val account:OnlineAccount by viewModels()
+    private var page by mutableStateOf<String?>(null)
+    override fun onStart() { super.onStart();visible=true }
+    override fun onStop() { visible=false;super.onStop() }
     private fun receiveInvite(intent:android.content.Intent) {
+        intent.getStringExtra("open")?.takeIf { it in ChallengeAlerts.routes }?.let { page=it }
         val uri=intent.data ?: return
         if(uri.scheme=="stride" && uri.host=="app" && uri.pathSegments.size==2 && uri.pathSegments.first()=="invite")
             account.invitation=FriendBoard.inviteId(uri.toString())
     }
-    override fun onResume() { super.onResume();DailyReminder.opened(this,java.time.LocalDate.now()) }
+    override fun onResume() { super.onResume();DailyReminder.opened(this,java.time.LocalDate.now());ChallengeAlerts.schedule(this) }
     override fun onNewIntent(intent:android.content.Intent) {
         super.onNewIntent(intent)
         receiveInvite(intent)
@@ -58,10 +63,10 @@ class MainActivity : ComponentActivity() {
         if(savedInstanceState==null) receiveInvite(intent)
         if(savedInstanceState==null && intent.data?.scheme=="app.stride.demo") intent.data?.let(account::googleReturn)
         enableEdgeToEdge()
-        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Home,online=online) } } }
+        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Home,online=online,page=page) { page=null } } } }
     }
 }
-@Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null) {
+@Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null, page:String?=null, opened:()->Unit={}) {
     val navController=rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val route=entry?.destination?.route
@@ -70,6 +75,7 @@ class MainActivity : ComponentActivity() {
     val destination=when {
         route==null -> initialDestination
         route=="compete" -> Destination.Compete
+        route=="today" -> Destination.Today
         route=="analytics" || route?.startsWith("health/")==true || route=="settings/health" -> Destination.Analytics
         route in listOf("squads","requests","challenges") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
         else -> Destination.Home
@@ -130,6 +136,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             KeepStatsShared(online)
+            // A tapped notification opens its page once navigation is ready.
+            LaunchedEffect(page,route!=null) { if(page!=null && route!=null) { Destination.entries.firstOrNull { it.route==page }?.let(::navigateNow) ?: open(page);opened() } }
+            LaunchedEffect(online?.busy,online?.profile) {
+                if(online!=null && !online.busy && online.profile!=null)
+                    ChallengeAlerts.seen(pageContext,invites(online.session?.userId,online.requests,online.duels,online.memberLabels,java.time.Instant.now(),online.challenges.orEmpty()))
+            }
             val tablet=maxWidth>=600.dp
             // A side menu only where height is scarcer than width.
             val rail=tablet && maxWidth>maxHeight
@@ -159,10 +171,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Destination.entries.forEach { tab ->
                             composable(tab.route,deepLinks=listOf(navDeepLink { uriPattern="stride://app/${tab.route}" })) {
-                                PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home,
+                                PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home || tab==Destination.Today,
                                     refresh=if(tab==Destination.Profile) null else {{ coroutineScope { launch { online?.pull()?.join() };HealthGlance.pull(pageContext) } }}) {
                                     when(tab) {
-                                        Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
+                                        Destination.Home,Destination.Today -> Today(online,day=tab==Destination.Today,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
                                             all={ span,id -> navigate(Destination.Compete);compareWith=id;homeSpan=span },findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
@@ -299,19 +311,22 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     SubTabs(listOf("Stats",if(waiting>0) "Challenges ($waiting)" else "Challenges"),section,pick)
 }
 
-private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)
-private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
-private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Home" }
+private val tabs=listOf(Destination.Home,Destination.Today,Destination.Compete,Destination.Analytics)
+private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; Destination.Today->8; else->0 }
+private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; Destination.Today->"Today"; else->"Home" }
 
 @Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
     val tint=if(active) Color(0xFFE0FF8C) else Color(0xFFD2DCEA)
     if(!vertical) {
-        Row(modifier.clip(RoundedCornerShape(28.dp))
-            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=52.dp).padding(horizontal=2.dp),
-            horizontalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
-            if(androidx.compose.ui.platform.LocalDensity.current.fontScale<=1.1f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=370) Glyph(tab.glyph,tint)
-            Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
+        // Four names share the width of a phone, so the bar grows with text size only as far as they fit.
+        val density=androidx.compose.ui.platform.LocalDensity.current
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,density.fontScale.coerceAtMost(1.1f))) {
+            Column(modifier.clip(RoundedCornerShape(28.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=4.dp),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(2.dp,Alignment.CenterVertically)) {
+                Glyph(tab.glyph,tint)
+                Text(tab.caption,maxLines=1,softWrap=false,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
+            }
         }
         return
     }
@@ -383,10 +398,11 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
         SurfaceLabel("App settings")
         ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
-        ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }
+    AlertSetting()
     ReminderSetting()
-    Fold("Reset demo settings") {
+    Fold("Demo tools") {
+        ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
         OutlinedButton(onClick=reset,enabled=model.storageReady && !model.storageBusy) { Text("Reset demo settings") }
     }
 }

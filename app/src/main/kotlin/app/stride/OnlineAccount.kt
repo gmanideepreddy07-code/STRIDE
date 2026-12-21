@@ -122,8 +122,7 @@ class OnlineAccount: ViewModel() {
     }
     fun restore() = run {
         retryRestore=true
-        val saved=vault?.read()
-        if(saved!=null) { renew(saved);refreshData() }
+        if(vault?.read()!=null) { renew();refreshData() }
         retryRestore=false
     }
     private suspend fun accept(data:JSONObject) {
@@ -135,13 +134,25 @@ class OnlineAccount: ViewModel() {
         invitationAfterLogin?.let { invitation=it;invitationAfterLogin=null }
         retryRestore=false
     }
-    private suspend fun renew(refresh:String) {
+    // The refresh credential changes on every use. The app and the background check take turns, and neither stops halfway.
+    private suspend fun renew()=withContext(NonCancellable) { renewLock.withLock {
+        val refresh=vault?.read() ?: throw OnlineFailure(401)
         try {
             accept(JSONObject(call("/auth/v1/token?grant_type=refresh_token","POST",JSONObject().put("refresh_token",refresh))))
         } catch(e:OnlineFailure) {
             if(e.status==400 || e.status==401) { clearSession();vault?.clear();throw OnlineFailure(401) }
             throw e
         }
+    } }
+    private companion object { val renewLock=Mutex() }
+    /** For the background check, on an instance of its own. Null when signed out. */
+    internal suspend fun waiting(context:android.content.Context,today:java.time.LocalDate):List<Invite>? {
+        val store=SessionStore(context)
+        if(!configured || store.read()==null) return null
+        vault=store
+        renew()
+        refreshData()
+        return invites(session?.userId,requests,duels,memberLabels,java.time.Instant.now(),challenges.orEmpty(),today)
     }
     private fun launchAction(renewFirst:Boolean=true,action: suspend () -> Unit):Job? {
         if(busy) return null
@@ -149,7 +160,7 @@ class OnlineAccount: ViewModel() {
         return viewModelScope.launch {
             try {
                 if(renewFirst && session!=null && System.currentTimeMillis()>=renewAt)
-                    renew(vault?.read() ?: throw OnlineFailure(401))
+                    renew()
                 action()
             }
             catch(e: CancellationException) { throw e }
@@ -303,7 +314,7 @@ class OnlineAccount: ViewModel() {
     fun signOut() = run(renewFirst=false) {
         val token=session?.token
         clearSession()
-        vault?.clear()
+        renewLock.withLock { vault?.clear() }
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }

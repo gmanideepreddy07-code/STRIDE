@@ -44,7 +44,7 @@ internal object DailyReminder {
         manager.createNotificationChannel(NotificationChannel(CHANNEL,"Daily reminder",NotificationManager.IMPORTANCE_DEFAULT))
         manager.notify(1,Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.stride_notify).setContentTitle("A new round is ready")
             .setContentText("See how yesterday went and make your call for tomorrow.").setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(ctx,0,Intent(ctx,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)).build())
+            .setContentIntent(PendingIntent.getActivity(ctx,0,Intent(ctx,MainActivity::class.java).putExtra("open","today"),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
     }
 }
 
@@ -53,31 +53,40 @@ class ReminderReceiver:BroadcastReceiver() {
         // Restarts, updates and clock changes arrive with an action. Only the alarm itself has none.
         if(intent.action==null) DailyReminder.show(ctx)
         DailyReminder.schedule(ctx)
+        ChallengeAlerts.schedule(ctx)
     }
+}
+
+/** A switch that turns on only once Android allows notifications. */
+@Composable internal fun NotifySwitch(title:String,detail:String,on:Boolean,change:(Boolean)->Unit) {
+    val ctx=LocalContext.current.applicationContext
+    var note by remember { mutableStateOf("") }
+    val blocked="Notifications are off for STRIDE. Allow them in Android settings, then try again."
+    val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted && DailyReminder.allowed(ctx)) { note="";change(true) } else note=blocked
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(on,role=Role.Switch) { next ->
+        note=""
+        if(!next || DailyReminder.allowed(ctx)) change(next)
+        else if(Build.VERSION.SDK_INT>=33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else note=blocked
+    },verticalAlignment=Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end=8.dp)) {
+            Text(title,style=MaterialTheme.typography.titleMedium)
+            Text(detail,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(on,null)
+    }
+    if(note.isNotEmpty()) Text(note,Modifier.semantics { liveRegion=LiveRegionMode.Polite },style=MaterialTheme.typography.bodySmall)
 }
 
 @Composable internal fun ReminderSetting() {
     val ctx=LocalContext.current.applicationContext
     val preview=LocalInspectionMode.current
     var hour by remember { mutableStateOf(if(preview) null else DailyReminder.hour(ctx)) }
-    var note by remember { mutableStateOf("") }
-    fun choose(value:Int?) { DailyReminder.set(ctx,value);hour=value;note="" }
-    val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if(granted && DailyReminder.allowed(ctx)) choose(9) else note="Notifications are off for STRIDE. Allow them in Android settings, then try again."
-    }
+    fun choose(value:Int?) { DailyReminder.set(ctx,value);hour=value }
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min=56.dp).toggleable(hour!=null,role=Role.Switch) { on ->
-            if(!on) choose(null) else if(DailyReminder.allowed(ctx)) choose(9)
-            else if(Build.VERSION.SDK_INT>=33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else note="Notifications are off for STRIDE. Allow them in Android settings, then try again."
-        },verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end=8.dp)) {
-                Text("Daily reminder",style=MaterialTheme.typography.titleMedium)
-                Text("One a day around the time you pick, and none if you already opened STRIDE.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(hour!=null,null)
-        }
+        NotifySwitch("Daily reminder","One a day around the time you pick, and none if you already opened STRIDE.",hour!=null) { choose(if(it) 9 else null) }
         if(hour!=null) SectionPicker(listOf("9:00","13:00","19:00"),listOf(9,13,19).indexOf(hour)) { choose(listOf(9,13,19)[it]) }
-        if(note.isNotEmpty()) Text(note,Modifier.semantics { liveRegion=LiveRegionMode.Polite },style=MaterialTheme.typography.bodySmall)
     }
 }

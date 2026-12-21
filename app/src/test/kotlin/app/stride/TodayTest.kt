@@ -95,6 +95,8 @@ class TodayTest {
         val list=invites("me",listOf(OnlineRequest("1","a","me","pending"),OnlineRequest("2","me","b","pending")),
             listOf(duel("a","me","pending",1),duel("a","me","pending",8),duel("me","a","pending",1),duel("a","me","accepted",1)),mapOf("a" to "Maya · @maya_1"),now)
         assertEquals(listOf("Maya wants to be friends","Maya challenged you"),list.map { it.title })
+        assertEquals(listOf("1","d"),list.map { it.id })
+        assertTrue(list.all { it.route in ChallengeAlerts.routes })
         val day=java.time.LocalDate.of(2026,12,17)
         val sent=app.stride.domain.EveryoneChallenge("c","a",app.stride.domain.ChallengeKind.Distance,5000,day,emptyList())
         assertEquals(listOf("Maya challenged everyone: 5 km"),invites("me",emptyList(),emptyList(),mapOf("a" to "Maya · @maya_1"),now,listOf(sent,sent.copy(creator="me"),sent.copy(finished=listOf("me"))),day).map { it.title })

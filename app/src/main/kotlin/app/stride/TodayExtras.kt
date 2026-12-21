@@ -15,18 +15,18 @@ import app.stride.domain.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
-internal data class Invite(val title:String,val detail:String,val route:String)
+internal data class Invite(val title:String,val detail:String,val route:String,val id:String="")
 
 /** Friend requests and challenges waiting for this person's answer. Challenge invitations expire after seven days. */
 internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDuel>,names:Map<String,String>,now:Instant,everyone:List<EveryoneChallenge> = emptyList(),today:LocalDate=LocalDate.now()):List<Invite> {
     if(me==null) return emptyList()
     fun name(id:String)=names[id]?.substringBefore(" · @") ?: "Someone"
-    return requests.filter { it.receiver==me && it.status=="pending" }.map { Invite("${name(it.sender)} wants to be friends","Accept or decline","requests") }+
+    return requests.filter { it.receiver==me && it.status=="pending" }.map { Invite("${name(it.sender)} wants to be friends","Accept or decline","requests",it.id) }+
         duels.filter { it.guest==me && it.status=="pending" && now<it.since.plus(Duration.ofDays(7)) }.sortedBy { it.since }.map {
-            Invite("${name(it.host)} challenged you","Seven days of ${it.category.lowercase()}. Reply by "+it.since.plus(Duration.ofDays(7)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),"challengeDuels")
+            Invite("${name(it.host)} challenged you","Seven days of ${it.category.lowercase()}. Reply by "+it.since.plus(Duration.ofDays(7)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),"challengeDuels",it.id)
         }+
         Challenges.waiting(everyone,me,today).map {
-            Invite("${name(it.creator)} challenged everyone: "+it.kind.amount(it.target.toLong()),(if(it.kind==ChallengeKind.Sleep && it.day>today) "Tonight" else "Today")+", for ${Challenges.XP} XP","challenges")
+            Invite("${name(it.creator)} challenged everyone: "+it.kind.amount(it.target.toLong()),(if(it.kind==ChallengeKind.Sleep && it.day>today) "Tonight" else "Today")+", for ${Challenges.XP} XP","challenges",it.id)
         }
 }
 

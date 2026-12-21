@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
     val days=statDays(glance.history,allStats)
     ChallengesContent(me,names,model.challenges,model.xpBoard,{ days[it.kind.code]?.get(it.day) },today,model.busy,
         send=model::challengeEveryone,claim=model::claimChallenge,health=health,friends=friends)
+    AlertSetting(prompt=true)
     val incoming=model.duels.count { it.guest==me && it.status=="pending" && java.time.Instant.now()<it.since.plusSeconds(604800) }
     ActionTile(3,"1-on-1 weeks",if(incoming>0) "$incoming waiting for your answer" else "Seven days against one friend",weeks)
 }
@@ -52,7 +53,7 @@ import kotlinx.coroutines.delay
         Button(onClick=friends) { Text("Add a friend") }
         return
     }
-    if(items==null) { Text(if(busy) "Loading challenges…" else "Challenges aren’t available right now. Pull down to try again.");return }
+    if(items==null) { Text(if(busy) "Loading challenges…" else "Challenges and the XP leaderboard are waiting for a STRIDE server update. 1-on-1 weeks still work.");return }
     val live=items.filter { it.day>=today || Challenges.state(it,me,value(it),today)==ChallengeState.Ready }
     if(live.isNotEmpty()) {
         Text("Happening now",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
