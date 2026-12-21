@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         route==null -> initialDestination
         route=="compete" -> Destination.Compete
         route=="analytics" || route?.startsWith("health/")==true || route=="settings/health" -> Destination.Analytics
-        route in listOf("squads","requests","groups","cupRooms") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
+        route in listOf("squads","requests","challenges") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
         else -> Destination.Home
     }
     var confirmReset by remember { mutableStateOf(false) }
@@ -175,20 +175,14 @@ class MainActivity : ComponentActivity() {
                                         Destination.Compete -> {
                                             var section by rememberSaveable(scrollTop) { mutableIntStateOf(0) }
                                             val account=online?.session?.userId
-                                            val header:@Composable ()->Unit={ FriendsHeader(online?.requests.orEmpty().count { it.receiver==account },section,{ section=it },{ open("profile") }) { open("squads") } }
+                                            val header:@Composable ()->Unit={ FriendsHeader(online?.requests.orEmpty().count { it.receiver==account },if(account==null) 0 else Challenges.waiting(online.challenges.orEmpty(),account,java.time.LocalDate.now()).size,section,{ section=it },{ open("profile") }) { open("squads") } }
                                             if(online==null) {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
                                             } else when(section) {
                                                 0 -> key(weekLoad) { FriendComparison(online,weekLoad=weekLoad,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
-                                                    duel={ friend -> open(if(friend.isEmpty()) "challengeDuels" else "challengeDuels?friend="+android.net.Uri.encode(friend)) },
-                                                    groups={open("cupRooms")}) { open("squads") } }
-                                                1 -> {
-                                                    header()
-                                                    OnlineAccountScreen(online,duels=true,embedded=true) {}
-                                                    if(account!=null) { HorizontalDivider();ActionTile(2,"Group challenges","One week, everyone in a group") { open("cupRooms") } }
-                                                }
-                                                else -> { header();OnlineAccountScreen(online,showBack=false,openRooms=true,embedded=true) {} }
+                                                    duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") } }
+                                                else -> { header();EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") } }
                                             }
                                         }
                                         Destination.Profile -> {
@@ -208,11 +202,10 @@ class MainActivity : ComponentActivity() {
                         composable("requests") { PageContent(demo=false) {
                             if(online!=null) OnlineAccountScreen(online,showBack=false,requestsOnly=true) { navController.popBackStack() }
                         } }
-                        composable("groups") { PageContent(demo=false) {
-                            if(online!=null) OnlineAccountScreen(online,showBack=false,openRooms=true) { navController.popBackStack() }
-                        } }
-                        composable("cupRooms") { PageContent(demo=false) {
-                            if(online!=null) OnlineAccountScreen(online,showBack=false,openRooms=true,tournaments=true) { navController.popBackStack() }
+                        composable("challenges") { PageContent(demo=false,refresh={ coroutineScope { launch { online?.pull()?.join() };HealthGlance.pull(pageContext) } }) {
+                            BackRow("Compare") { navController.popBackStack() }
+                            Text("Challenges",Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
+                            if(online!=null) EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") }
                         } }
                         composable("challengeDuels?friend={friend}",arguments=listOf(androidx.navigation.navArgument("friend") { nullable=true })) { entry -> PageContent(demo=false) {
                             if(online!=null) OnlineAccountScreen(online,duels=true,duelFriend=entry.arguments?.getString("friend")) { navController.popBackStack() }
@@ -298,13 +291,13 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 @Composable private fun BackRow(to:String,click:()->Unit) { TextButton(onClick=click) { Text("Back to "+to.lowercase()) } }
 
-@Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
+@Composable private fun FriendsHeader(requests:Int,waiting:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
         Text("Compare",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
         IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
         IconAction(4,"Your profile and updates",click=profile)
     }
-    SubTabs(listOf("Stats","Challenges","Groups"),section,pick)
+    SubTabs(listOf("Stats",if(waiting>0) "Challenges ($waiting)" else "Challenges"),section,pick)
 }
 
 private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)

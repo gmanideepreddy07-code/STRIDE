@@ -98,13 +98,19 @@ private class PreviewController(override val theme: StrideTheme, override val we
     }
 }
 
-@PreviewTest @Preview(widthDp=360,heightDp=600,fontScale=1.3f) @Composable fun CupStandingsPhone() {
-    StrideDesign(StrideTheme.Dark) {
-        Surface { Column(Modifier.fillMaxSize().padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Text("DEMO · ROOM CUP")
-            CupStandings(listOf(CupPlayer("maya",false,5),CupPlayer("alex",true,4),CupPlayer("noah",false,4)))
+@PreviewTest @Preview(widthDp=390,heightDp=1300) @Composable fun ChallengesDark() { ChallengesFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1300) @Composable fun ChallengesLight() { ChallengesFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=340,heightDp=2400,fontScale=1.8f) @Composable fun ChallengesLargeText() { ChallengesFixture(StrideTheme.Dark) }
+@Composable private fun ChallengesFixture(theme:StrideTheme) {
+    StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
+        Surface { Column(Modifier.fillMaxSize().padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            val day=java.time.LocalDate.of(2026,12,21)
+            fun item(id:String,by:String,kind:app.stride.domain.ChallengeKind,target:Int,date:java.time.LocalDate,vararg done:String)=app.stride.domain.EveryoneChallenge(id,by,kind,target,date,done.toList())
+            ChallengesContent("me",mapOf("me" to "You","m" to "Maya","a" to "Alex","n" to "Noah"),listOf(item("1","m",app.stride.domain.ChallengeKind.Distance,5000,day,"m"),
+                item("2","a",app.stride.domain.ChallengeKind.Steps,8000,day),item("3","me",app.stride.domain.ChallengeKind.Steps,5000,day.minusDays(2),"me")),
+                listOf("m" to 450,"me" to 350,"a" to 350,"n" to 0),{ if(it.kind==app.stride.domain.ChallengeKind.Steps) 8120L else 3240L },day,false)
         } }
-    }
+    } }
 }
 
 @PreviewTest @Preview(widthDp=360,heightDp=720,fontScale=1.3f) @Composable fun PersonalXpPhone() {
@@ -177,10 +183,9 @@ private class PreviewController(override val theme: StrideTheme, override val we
                     }
                     counts.mapIndexed { i,count -> count?.let { app.stride.domain.SharedAverage(code,7,"2026-12-13",it,if(i==1) 5 else 7,i==0) } }
                 }
-                AllStats(listOf("You","Sam · @sam1","Sam · @sam2","Taylor","Myra"),rows,7,
+                AllStats(listOf("You","Sam · @sam1","Sam · @sam2","Taylor","Myra"),rows,
                     focus=2,favourite=2,follow={},pinned=setOf("steps"),
-                    usual={ if(it=="steps") 5600L..8200L else null },missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared","Not shared") },
-                    previous=100,changes=mapOf("sleep" to listOf("Sam · @sam1","Sam · @sam2"))) {}
+                    usual={ if(it=="steps") 5600L..8200L else null },missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared","Not shared") }) {}
             } }
         }
     }
@@ -278,7 +283,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                     val counts=when(code) { "xp" -> listOf(250,300,250,150);"steps" -> listOf(8234,7575,8728,null);"sleep" -> listOf(null,418,482,400);"exercise" -> listOf(42,38,null,null);else -> List(4){null} }
                     counts.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage(code,7,"2026-12-12",it,if(code=="exercise" && i==1) 4 else 7,i==0) } }
                 }
-                AllStats(listOf("You","Maya","Alex","Noah"),rows,7,follow={},pinned=setOf("xp"),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared") },previous=200) {}
+                AllStats(listOf("You","Maya","Alex","Noah"),rows,follow={},pinned=setOf("xp"),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared") }) {}
             } }
         }
     }
@@ -303,7 +308,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                             if(code=="xp" && pinnedXp) app.stride.domain.SharedAverage(code,7,"2026-12-13",count,count/50,i==0) else null
                         }
                     }
-                    AllStats(listOf("You","Maya","Alex"),rows,7,follow={},
+                    AllStats(listOf("You","Maya","Alex"),rows,follow={},
                         pinned=if(pinnedXp) setOf("xp") else emptySet()) {}
                 }
             }

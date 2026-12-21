@@ -18,15 +18,4 @@ class GroupPulseTest {
         val next=mapOf("a" to listOf(xp.copy(samples=4)),"b" to listOf(xp))
         assertEquals(setOf("a","b"),GroupPulse.compare(next,7,day,first.seen){it}.changed["xp"])
     }
-    @Test fun staleMissingOrMalformedScoresAreExcluded() {
-        val w=GroupPulse.week(listOf(null,xp.copy(days=30),xp.copy(value=49),xp.copy(value=400),xp.copy(metric="sleep"),xp.copy(date="old"),xp),day)
-        assertEquals(GroupPulse.Week(4,1),w)
-        assertEquals(3,w.remaining)
-    }
-    @Test fun exactMilestoneAndOverflow() {
-        val w=GroupPulse.week(listOf(xp,xp.copy(value=150)),day)
-        assertEquals(1,w.milestones)
-        assertEquals(0,w.remaining)
-        assertEquals(6,GroupPulse.week(listOf(xp,xp),day).remaining)
-    }
 }

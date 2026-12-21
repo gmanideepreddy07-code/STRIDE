@@ -112,7 +112,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             finally { saving=false }
         }
     },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
-        waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now()),invite=invite,
+        waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now(),model.challenges.orEmpty(),date),invite=invite,
         recap=remember(xp,glance.history,date) { WeekRecap.of(xp?.dates.orEmpty(),glance.history?.points(HealthMetric.SleepMinutes).orEmpty(),glance.history?.points(HealthMetric.Steps).orEmpty(),date) },
         faceoffs={ start -> model?.session?.userId?.let { weekTally(ctx,it,start) } ?: emptyList() },
         compareLoad=compareLoad,stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})

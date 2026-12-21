@@ -4,8 +4,8 @@ import org.junit.Test
 
 class TasksTest {
     @Test fun searchSupportsOldNames() {
-        assertEquals("groups",Tasks.find("squad").first().route)
-        assertEquals("cupRooms",Tasks.find("cup").first().route)
+        assertEquals("challenges",Tasks.find("leaderboard").first().route)
+        assertTrue(Tasks.all.none { it.route in listOf("groups","cupRooms") })
     }
     @Test fun searchAcceptsPartialAndReorderedTerms() {
         assertEquals("appearance",Tasks.find(" THEME change ").first().route)

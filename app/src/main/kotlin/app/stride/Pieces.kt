@@ -136,13 +136,13 @@ internal fun ClosedFloatingPointRange<Float>.at(value:Long)=((value-start)/(endI
 internal data class PersonBar(val name:String,val value:Int?,val text:String,val color:Color,val note:String="")
 
 /** Bars from zero, one per person. Someone without a result gets words, never an empty bar. */
-@Composable internal fun PersonBars(rows:List<PersonBar>) {
+@Composable internal fun PersonBars(rows:List<PersonBar>,min:Dp=48.dp) {
     val c=MaterialTheme.colorScheme
     val peak=maxOf(1,rows.maxOfOrNull { it.value ?: 0 } ?: 0)
     val t=revealProgress(rows.map { it.name to it.value })
     Column(Modifier.fillMaxWidth()) {
         rows.forEach { row ->
-            val box=Modifier.fillMaxWidth().semantics(mergeDescendants=true) {}.heightIn(min=48.dp).padding(vertical=4.dp)
+            val box=Modifier.fillMaxWidth().semantics(mergeDescendants=true) {}.heightIn(min=min).padding(vertical=4.dp)
             @Composable fun Name(m:Modifier)=Text(row.name,m,style=MaterialTheme.typography.bodyLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
             @Composable fun Bar(m:Modifier)=Box(m) {
                 if(row.value!=null && row.value>0) Box(Modifier.fillMaxWidth((row.value.toFloat()/peak*t).coerceAtLeast(.01f)).height(14.dp).background(row.color,RoundedCornerShape(topEnd=4.dp,bottomEnd=4.dp)))
@@ -159,14 +159,6 @@ internal data class PersonBar(val name:String,val value:Int?,val text:String,val
                 Name(Modifier.width(84.dp*scale));Bar(Modifier.weight(1f));Value(Modifier.width(96.dp*scale),TextAlign.End)
             }
         }
-    }
-}
-
-/** Parts of a whole on one line, with the longest person filling the width. */
-@Composable internal fun SplitBar(parts:List<Int>,longest:Int) {
-    val s=LocalStrideColors.current
-    Row(Modifier.fillMaxWidth((parts.sum().toFloat()/maxOf(1,longest)).coerceIn(.02f,1f)).height(28.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-        parts.forEachIndexed { i,v -> if(v>0) Box(Modifier.weight(v.toFloat()).fillMaxHeight().background(s.stages[i],RoundedCornerShape(4.dp))) }
     }
 }
 

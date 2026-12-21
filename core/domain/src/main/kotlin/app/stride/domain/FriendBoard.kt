@@ -25,18 +25,6 @@ object FriendBoard {
         val n=ledger.dates.count { it in end.minusDays(days-1L)..end }
         return if(n==0) null else SharedAverage("xp",days,end.toString(),n*PersonalXp.DAILY.toInt(),n)
     }
-    fun recap(scores:List<Int?>):String {
-        val mine=scores.firstOrNull()
-        val count=scores.count { it!=null }
-        if(count==0) return "No XP yet · Open XP to check your saved days"
-        if(mine==null) return "$count friends have XP · Open XP to check yours"
-        if(count==1) return "$mine XP · Waiting for friends"
-        val place=xpPlaces(scores).first()
-        val tie=if(scores.count { it==mine }>1) "Tied for " else ""
-        val gap=scores.filterNotNull().max()-mine
-        return "${tie}#$place of $count · $mine XP" + if(gap>0) " · $gap behind first" else ""
-    }
-
     /** One sentence for the track. [names] and [scores] hold you first. Scores are XP, so 50 is one saved day. */
     fun lead(names:List<String>,scores:List<Int?>):String {
         fun days(xp:Int)=(xp/PersonalXp.DAILY.toInt()).let { if(it==1) "one day" else "$it days" }
@@ -61,6 +49,15 @@ object FriendBoard {
     fun matching(peers:List<String>, data:Map<String,List<SharedAverage>>, metric:String, days:Int, end:String):Map<String,SharedAverage?> =
         peers.distinct().associateWith { id ->
             data[id]?.firstOrNull { !it.self && it.metric==metric && it.days==days && it.date==end }
+        }
+
+    /**
+     * Each friend's newest result up to a week old. Someone who hasn't opened STRIDE since yesterday, or lives in another time zone,
+     * has a period ending on another day and would vanish from [matching]. Callers show the date when it differs.
+     */
+    fun recent(peers:List<String>,data:Map<String,List<SharedAverage>>,metric:String,days:Int,end:java.time.LocalDate):Map<String,SharedAverage?> =
+        peers.distinct().associateWith { id ->
+            data[id]?.filter { !it.self && it.metric==metric && it.days==days && java.time.LocalDate.parse(it.date) in end.minusDays(7)..end.plusDays(2) }?.maxByOrNull { it.date }
         }
 
     fun recipients(selected:Collection<String>, friends:List<String>) =

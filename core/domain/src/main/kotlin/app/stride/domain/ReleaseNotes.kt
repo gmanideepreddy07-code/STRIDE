@@ -11,6 +11,15 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(46,"0.43.0","Challenge everyone",listOf(
+            "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
+            "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",
+            "Challenges from friends appear on Today and as a count on the Challenges tab.",
+            "Compare opens on Everyone with every stat, then yesterday, 7 days or 30 days. Choose a friend to see only their stats beside yours.",
+            "Fixed: Everyone often showed only your results. Friends whose latest result ends on another day now appear, with that date.",
+            "1-on-1 weeks show what needs your answer first. Finished ones moved into Past weeks.",
+            "Groups, group chats and group challenges are gone. XP for saved days is now called Saved-day XP."
+        ),"Challenges need the matching server update. Friends see new ones when they open STRIDE, not as a phone notification. Results come from each person’s device and aren’t independently checked."),
         ReleaseNote(45,"0.42.0","More stats without Google Health",listOf(
             "No Google Health? Today and Health now also show the exercise, heart, oxygen, breathing, VO₂ max, distance, floors and sleep stages you allow in Health Connect, and automatic sharing includes them. Before, that only worked one stat at a time in Compare.",
             "Friend requests and challenges waiting for your answer appear at the top of Today.",

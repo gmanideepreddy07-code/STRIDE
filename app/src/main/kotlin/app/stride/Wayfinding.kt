@@ -45,7 +45,7 @@ import app.stride.domain.*
         Column(Modifier.fillMaxWidth().imePadding().padding(horizontal=20.dp)) {
             Text("Find anything",style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics { heading() })
             OutlinedTextField(query,{query=it.take(60)},singleLine=true,modifier=Modifier.fillMaxWidth().padding(vertical=10.dp),
-                label={Text("Search")},placeholder={Text("Try sleep, chat or share")})
+                label={Text("Search")},placeholder={Text("Try sleep, challenge or share")})
             Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
                 if(results.isEmpty()) {
                     Text("No matching action. Try a shorter word.")
