@@ -248,7 +248,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                         fun sample(code:String,v:Int,n:Int=7)=app.stride.domain.SharedAverage(code,7,"2026-12-12",v,n,false)
                         i.toString() to listOfNotNull(if(i==2) null else sample("load",listOf(74,53,0,86,62)[i]),
                             sample("sleep",461-i*14,if(i==1) 5 else 7),sample("steps",6580+i*912))
-                    },previewLoad=(6..12).associate { java.time.LocalDate.of(2026,12,it) to listOf(45L,72L,53L,84L,70L,78L,60L)[it-6] }),sampleHistory(),Glance.Ready,faceoff={
+                    },checked=java.time.LocalDateTime.of(2026,12,13,9,42),previewLoad=(6..12).associate { java.time.LocalDate.of(2026,12,it) to listOf(45L,72L,53L,84L,70L,78L,60L)[it-6] }),sampleHistory(),Glance.Ready,faceoff={
                     val day=java.time.LocalDate.of(2026,12,12)
                     fun result(vararg rounds:Triple<String,Int,Int>)=app.stride.domain.FaceoffResult(day,rounds.map { app.stride.domain.Round(it.first,it.second,it.third) })
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),

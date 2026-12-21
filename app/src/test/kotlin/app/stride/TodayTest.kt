@@ -5,6 +5,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun favouriteKeepsTheRightFriendAndNeverDuplicates() {
+        assertEquals(listOf(6,1,2,3),homeOrder(6,6,false))
+        assertEquals(listOf(6,1,2,3,4,5),homeOrder(6,6,true))
+        assertEquals(listOf(1,2),homeOrder(2,6,false))
+        assertEquals(listOf(1,2,3,4),homeOrder(6,0,false))
+        assertTrue(homeOrder(0,1,true).isEmpty())
+    }
+    @Test fun onlySupportedPeriodsAreRestored() {
+        listOf(1,7,30).forEach { assertEquals(it,homePeriod(it)) }
+        listOf(-1,0,14,31).forEach { assertEquals(7,homePeriod(it)) }
+    }
+    @Test fun successfulCheckShowsDateAfterMidnightAndPartialReadsNeverClaimSuccess() {
+        val now=java.time.LocalDate.of(2026,12,13)
+        fun status(offset:Long=0,failed:Boolean=false,busy:Boolean=false)=homeChecked(now,
+            Lanes(listOf("You","Kai"),listOf("a"),board=mapOf("a" to emptyList()),
+                checked=now.plusDays(offset).atTime(9,42),loading=busy,unavailable=if(failed) setOf("a") else emptySet()))
+        assertEquals("Checked 09:42",status())
+        assertNotEquals(status(),status(-1))
+        assertEquals("Some results unavailable",status(failed=true))
+        assertEquals("Checking friends…",status(failed=true,busy=true))
+    }
+
     @Test fun homeMatchesOnlyCurrentFriendsAndDates() {
         assertEquals(listOf("load","sleep","steps"),homeCodes)
         val end=java.time.LocalDate.of(2026,12,12)

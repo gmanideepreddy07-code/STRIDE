@@ -1,5 +1,9 @@
 # Feature matrix
 
+### 0.43.0 · Friend shortcuts (local)
+
+21 December 2026 · Local STRIDE 0.43.0-github (46). Home still compares only cardio load, sleep and steps. The starred favourite from Compare now appears first, without changing account or reading indices. Expand a friend to set or remove that favourite or open All stats for that person. The group shortcut still opens everyone. Both use the selected period. Home remembers a supported range on this device. The focus hint now sits beside You at standard text size. The Friends header shows the last successful read time, or a partial-load message, alongside read-only Refresh. Re-entering Home after midnight checks for a new day. Compare sharing settings, XP, backend and permissions unchanged.
+
 ### 0.42.0 · Home comparisons (local)
 
 19 December 2026 · Local STRIDE 0.42.0-github (45). Home now opens first. Your circle shows only cardio load, sleep and steps for you and each friend, with an expandable list, daily averages for 7 or 30 completed days or yesterday, matching dates, coverage and missing states. Select a tile for focus and personal history, a friend for full-period differences, or Edit to hide individual columns locally. Named rows, mini trends, personal reference ticks, reduced motion, stacked large text and compact date labels. Compare all stats opens the full group with the same period. Find friends leads to account management with a neutral Back label. Personal dashboard below, daily face-off collapsed. No changes to sharing choices, server, permissions or XP. Public version remains 0.41.0 (44).

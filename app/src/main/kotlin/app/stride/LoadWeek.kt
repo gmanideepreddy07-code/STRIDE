@@ -28,6 +28,23 @@ import kotlinx.coroutines.*
 
 internal val loadIndex get()=metrics.indexOfFirst { it.first=="load" }.also { require(it>=0) }
 internal fun loadWeek(today:LocalDate)= (7L downTo 1L).map { today.minusDays(it) }
+internal val homePeriods=listOf(1,7,30)
+internal fun homePeriod(saved:Int)=saved.takeIf { it in homePeriods } ?: 7
+
+/** Keep source indices intact so the name, reading and selected account always agree. */
+internal fun homeOrder(count:Int,favourite:Int,expanded:Boolean):List<Int> {
+    val peers=(1..count).sortedBy { if(it==favourite) 0 else 1 }
+    return if(expanded) peers else peers.take(4)
+}
+
+internal fun homeChecked(date:LocalDate,lanes:Lanes):String {
+    if(lanes.unavailable.isNotEmpty() || lanes.ids.any { it !in lanes.board })
+        return if(lanes.loading) "Checking friends…" else "Some results unavailable"
+    val checked=lanes.checked ?: return if(lanes.loading) "Checking friends…" else "Check for updates"
+    val pattern=if(checked.toLocalDate()==date) "HH:mm" else "d MMM, HH:mm"
+    return "Checked "+checked.format(DateTimeFormatter.ofPattern(pattern))
+}
+
 internal val homeCodes=listOf("load","sleep","steps")
 private val accents=listOf(Color(0xFF90F3D3),Color(0xFFB6C6FF),Color(0xFFFFCE91))
 private val subdued=Color(0xFFB7C9CE)
@@ -78,12 +95,12 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
 }
 
 @Composable internal fun CircleBoard(date:LocalDate,lanes:Lanes,days:Map<String,Map<LocalDate,Long>>,state:Glance,
-    data:()->Unit,all:(Int)->Unit,profile:()->Unit) {
+    data:()->Unit,all:(Int,String)->Unit,profile:()->Unit) {
     val ctx=LocalContext.current.applicationContext
     val prefs=remember { ctx.getSharedPreferences("stride_spatial",0) }
     val preview=LocalInspectionMode.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
-    var span by rememberSaveable { mutableIntStateOf(7) }
+    var span by rememberSaveable { mutableIntStateOf(if(preview) 7 else homePeriod(prefs.getInt("home_period",7))) }
     var hidden by remember { mutableIntStateOf(if(preview) 0 else prefs.getInt("home_hidden",0).coerceIn(0,6)) }
     val codes=homeCodes.filterIndexed { i,_ -> hidden and (1 shl i)==0 }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -137,7 +154,6 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             else -> "Not shared"
         }
     }
-    val indices=if(more || lanes.names.size<=5) lanes.names.indices.toList() else lanes.names.indices.take(5)
     val shape=RoundedCornerShape(28.dp)
     Column(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFA182D32),Color(0xFC0C151B))))
         .border(1.dp,Color.White.copy(.16f),shape).padding(horizontal=14.dp,vertical=12.dp),
@@ -146,12 +162,15 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             Text("Your circle",Modifier.weight(1f).semantics { heading() },color=Color.White,style=MaterialTheme.typography.headlineMedium)
             TextButton(onClick={editing=true}) { Text("Edit",color=accents[0]) }
         }
-        val spans=listOf(1,7,30)
+        val spans=homePeriods
         val periods=listOf("Yesterday","7 days","30 days")
         @Composable fun Period(i:Int,m:Modifier) {
             val on=span==spans[i]
             Box(m.clip(CircleShape).background(if(on) Color.White else Color.Transparent)
-                .selectable(on,role=Role.Tab) { span=spans[i] }.heightIn(min=48.dp),contentAlignment=Alignment.Center) {
+                .selectable(on,role=Role.Tab) {
+                    span=spans[i]
+                    if(!preview) prefs.edit().putInt("home_period",span).apply()
+                }.heightIn(min=48.dp),contentAlignment=Alignment.Center) {
                 Text(if(large) listOf("1d","7d","30d")[i] else periods[i],Modifier.clearAndSetSemantics { contentDescription=periods[i] },color=if(on) slate else Color.White,style=MaterialTheme.typography.labelLarge)
             }
         }
@@ -177,7 +196,10 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                 if(own!=null && partly(own).isNotEmpty()) Text(partly(own),color=subdued,style=MaterialTheme.typography.labelMedium)
             }
         }
-        Text("You",color=Color.White,style=MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("You",Modifier.weight(1f),color=Color.White,style=MaterialTheme.typography.titleMedium)
+            if(!large && active==null) Text("Tap a stat to focus",color=subdued,style=MaterialTheme.typography.bodySmall)
+        }
         if(large) Column(Modifier.selectableGroup(),verticalArrangement=Arrangement.spacedBy(6.dp)) { codes.forEach { Tile(it,Modifier.fillMaxWidth()) } }
         else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             codes.forEach { Tile(it,Modifier.weight(1f).fillMaxHeight()) }
@@ -187,7 +209,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                 Text(titleFor(active),Modifier.weight(1f),color=accent(active),style=MaterialTheme.typography.titleLarge)
                 TextButton(onClick={detail=null}) { Text("Show all",color=Color.White) }
             }
-        } else Text("Tap a stat to focus on it",color=subdued,style=MaterialTheme.typography.bodySmall)
+        }
         if(active!=null && span>1 && readings.getValue(active)[0]!=null) key(active,span) { Surface(shape=RoundedCornerShape(20.dp)) {
             DailyChart(active,"Your "+titleFor(active).lowercase(),dates.map { it to series[active]?.get(it) })
         } }
@@ -195,7 +217,18 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             Button(onClick=profile,colors=ButtonDefaults.buttonColors(containerColor=accents[0],contentColor=slate),modifier=Modifier.fillMaxWidth()) { Text("Find friends") }
         } else {
             val maxima=visible.associateWith { code -> readings.getValue(code).mapNotNull { it?.value }.maxOrNull() ?: 0 }
-            val shown=indices.drop(1)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Friends",style=MaterialTheme.typography.titleMedium,color=Color.White)
+                    Text(homeChecked(date,lanes),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
+                        color=subdued,style=MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick=lanes.refresh,enabled=!lanes.loading,
+                    modifier=Modifier.semantics { contentDescription="Refresh friends’ results" }) {
+                    Text("Refresh",color=if(lanes.loading) subdued else accents[0])
+                }
+            }
+            val shown=homeOrder(lanes.ids.size,lanes.favourite,more)
             shown.forEach { i ->
                 val id=lanes.ids[i-1]
                 val selected=person==id
@@ -209,7 +242,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                             Box(Modifier.size(28.dp).background(Color.White.copy(.12f),CircleShape),contentAlignment=Alignment.Center) {
                                 Text(initial(name),color=Color.White,style=MaterialTheme.typography.labelMedium,modifier=Modifier.clearAndSetSemantics {})
                             }
-                            Text(name,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=Color.White,style=MaterialTheme.typography.titleMedium)
+                            Text(if(i==lanes.favourite) "★ $name" else name,Modifier.weight(1f).semantics { if(i==lanes.favourite) stateDescription="Favourite" },maxLines=2,overflow=TextOverflow.Ellipsis,color=Color.White,style=MaterialTheme.typography.titleMedium)
                             Text(if(selected) "Hide" else "See gaps",style=MaterialTheme.typography.labelMedium,color=accents[0])
                         }
                         @Composable fun Result(code:String,m:Modifier) {
@@ -241,6 +274,20 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                         else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                             visible.forEach { Result(it,Modifier.weight(1f)) }
                         }
+                        if(selected) {
+                            HorizontalDivider(color=subdued.copy(.2f))
+                            @Composable fun Favourite() {
+                                val pinned=i==lanes.favourite
+                                TextButton(onClick={ lanes.pin(if(pinned) null else id) }) {
+                                    Text(if(pinned) "Remove favourite" else "Make favourite",color=accents[0])
+                                }
+                            }
+                            @Composable fun ComparePerson() {
+                                TextButton(onClick={ all(span,id) }) { Text("All stats  ↗",color=Color.White) }
+                            }
+                            if(large) Column { Favourite();ComparePerson() }
+                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Favourite();ComparePerson() }
+                        }
                     }
                 }
             }
@@ -251,7 +298,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         if(codes.any { readings.getValue(it)[0]==null && status(0,it)!="Reading…" }) {
             TextButton(onClick=data) { Text("Check health access",color=accents[0]) }
         }
-        TextButton(onClick={all(span)},modifier=Modifier.fillMaxWidth()) { Text("Compare all stats  ↗",color=accents[0]) }
+        TextButton(onClick={all(span,"")},modifier=Modifier.fillMaxWidth()) { Text("Compare all stats  ↗",color=accents[0]) }
     }
     if(editing) AlertDialog(onDismissRequest={editing=false},title={Text("Home comparisons")},text={
         Column(Modifier.verticalScroll(rememberScrollState())) {

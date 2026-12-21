@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
                                     when(tab) {
                                         Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            allStats={ navigate(Destination.Compete);compareWith="";homeSpan=it },findFriends={open("squads")},
+                                            allStats={ span,id -> navigate(Destination.Compete);compareWith=id;homeSpan=span },findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") })
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {

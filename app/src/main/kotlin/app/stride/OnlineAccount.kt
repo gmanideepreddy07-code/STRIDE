@@ -24,7 +24,7 @@ class OnlineFailure(val status: Int,val feedback:String?=null): Exception()
 class OnlineAccount: ViewModel() {
     var invitationAfterLogin:String?=null
     var invitation by mutableStateOf<String?>(null)
-    var lastBoardRead by mutableStateOf<java.time.LocalTime?>(null)
+    var lastBoardRead by mutableStateOf<java.time.LocalDateTime?>(null)
         private set
     var session by mutableStateOf<OnlineSession?>(null); private set
     var profile by mutableStateOf<OnlineProfile?>(null); private set
@@ -310,7 +310,7 @@ class OnlineAccount: ViewModel() {
                 }
             }
         }
-        if(op=="list") lastBoardRead=if(success==targets.size) java.time.LocalTime.now() else null
+        if(op=="list") lastBoardRead=if(success==targets.size) java.time.LocalDateTime.now() else null
         message=when {
             success<targets.size && op=="share" -> "Confirmed $success of ${targets.size} shares. Refresh to check the others."
             success<targets.size && op=="remove" -> "Removal unconfirmed. Refresh and check sharing."

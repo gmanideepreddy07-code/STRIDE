@@ -122,7 +122,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,allStats:(Int)->Unit,findFriends:()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,allStats:(Int,String)->Unit,findFriends:()->Unit) {
     val more=GoogleHealth.more
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}

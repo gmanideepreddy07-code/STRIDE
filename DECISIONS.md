@@ -1,5 +1,9 @@
 # Decisions
 
+### Favourites and recency · 0.43.0
+
+Use Compare’s account-specific favourite on Home. Reorder display indices only. Keep the Home period separate from Compare preferences. The check time refers to a successful group fetch, never to a watch sync. Home refresh only lists summaries.
+
 ### Home metric scope · 0.42.0
 
 Keep Home limited to cardio load, sleep and steps. Use the same summaries as Compare and show exact differences only when both records cover every selected day. Editing visibility never changes sharing. Full stats and other periods remain available in Compare.

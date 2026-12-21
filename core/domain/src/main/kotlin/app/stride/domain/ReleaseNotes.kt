@@ -11,6 +11,12 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(46,"0.43.0","Your favourite, one tap away",listOf(
+            "Tap a friend on Home to make them your favourite. A star marks them at the top, even when you have more than four friends. Compare uses the same favourite.",
+            "Open All stats inside a friend’s row to compare with just them. Compare all stats below the list still opens everyone.",
+            "Home remembers yesterday, 7 days or 30 days on this device. Both shortcuts keep your chosen range.",
+            "The Friends heading shows when results were checked. Refresh reads shared results without sending yours. Incomplete checks show a retry message."
+        ),"The check time describes when STRIDE read the group, not when each friend recorded or shared a result. Existing sharing settings still apply in Compare."),
         ReleaseNote(45,"0.42.0","Your circle on Home",listOf(
             "STRIDE opens on Home. Compare cardio load, sleep and steps with friends above your personal dashboard. Daily face-off folds away.",
             "Switch between yesterday and daily averages over 7 or 30 days. Open Compare for all stats in the same period.",

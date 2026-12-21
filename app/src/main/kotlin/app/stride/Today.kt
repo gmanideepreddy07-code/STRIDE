@@ -29,7 +29,8 @@ private val WIDE=1200.dp
 
 internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:Int=0,
     val board:Map<String,List<SharedAverage>> = emptyMap(),val unavailable:Set<String> = emptySet(),
-    val loading:Boolean=false,val previewLoad:Map<LocalDate,Long> = emptyMap())
+    val loading:Boolean=false,val checked:java.time.LocalDateTime?=null,
+    val refresh:()->Unit={},val pin:(String?)->Unit={},val previewLoad:Map<LocalDate,Long> = emptyMap())
 
 /** Reads the same friend summaries as Compare. Nothing is sent. */
 @Composable private fun friendLanes(model:OnlineAccount?,end:LocalDate):Lanes {
@@ -40,21 +41,34 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
     return key(account) {
         val ctx=LocalContext.current
         val prefs=remember { ctx.getSharedPreferences("comparison_"+account,0) }
+        var favourite by remember { mutableStateOf(prefs.getString("spotlight",null)) }
+        DisposableEffect(prefs) {
+            val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { store,key ->
+                if(key=="spotlight" || key==null) favourite=store.getString("spotlight",null)
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
         var loaded by remember { mutableStateOf("") }
         LaunchedEffect(ids,end,model.busy) {
             val stamp=end.toString()+ids.joinToString()
             if(!model.busy && loaded!=stamp) {
-                if(loaded.isNotEmpty() || model.lastBoardRead==null || ids.any { it !in model.summaries }) model.loadBoard()
+                if(loaded.isNotEmpty() || model.lastBoardRead?.toLocalDate()!=end.plusDays(1) || ids.any { it !in model.summaries }) model.loadBoard()
                 loaded=stamp
             }
         }
         val names=FriendBoard.displayNames(listOf("You")+ids.map { model.memberLabels[it] ?: "Friend "+it.take(6) })
-        Lanes(names,ids,ids.indexOf(prefs.getString("spotlight",null))+1,model.summaries,model.unavailable,model.busy)
+        Lanes(names,ids,ids.indexOf(favourite)+1,model.summaries,model.unavailable,model.busy,model.lastBoardRead,
+            refresh={ if(model.session?.userId==account && !model.busy) model.loadBoard() },
+            pin={ id ->
+                if(model.session?.userId==account && (id==null || id in model.friends))
+                    prefs.edit().putString("spotlight",id).apply()
+            })
     }
 }
 
 /** [compare] takes a friend ID, or "" for everyone. */
-@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,allStats:(Int)->Unit={compare("")},findFriends:()->Unit={compare("")}) {
+@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,allStats:(Int,String)->Unit={ _,id -> compare(id) },findFriends:()->Unit={compare("")}) {
     val ctx=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -103,7 +117,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
-    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,allStats:(Int)->Unit={compare(0)},findFriends:()->Unit={compare(0)}) {
+    find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,allStats:(Int,String)->Unit={ _,_ -> compare(0) },findFriends:()->Unit={compare(0)}) {
     SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,allStats,findFriends)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
