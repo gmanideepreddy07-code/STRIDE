@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     SecureScreen()
     if(!embedded && (showBack || duels || requestsOnly)) TextButton(onClick=back) { Text("Back") }
     val heading=when { requestsOnly->"Friend requests";duels->"1-on-1 weeks";showBack->"Account";else->"Your friends" }
-    if(!embedded) Text(heading,style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    if(!embedded) SignalBanner(heading,"STRIDE")
 
     if(!model.configured) { Text("The backend is not configured in this build.");return }
     if(model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())

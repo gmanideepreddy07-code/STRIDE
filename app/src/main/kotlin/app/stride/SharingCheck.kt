@@ -85,11 +85,11 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
 @Composable internal fun SharingCheckContent(steps:List<SharingStep>,busy:Boolean,again:()->Unit,close:()->Unit) {
     val c=MaterialTheme.colorScheme
     TextButton(onClick=close) { Text("Back to profile") }
-    Text("Sharing check",Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
+    SignalBanner("Sharing check","Privacy")
     Text("See who has recent results. Waiting means one side has no recent data. Friend names, dates and counts appear here.")
-    Column {
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
         steps.forEach { step ->
-            Row(Modifier.fillMaxWidth().padding(vertical=14.dp).semantics(mergeDescendants=true) {},horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth().innerGlass(20).padding(16.dp).semantics(mergeDescendants=true) {},horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
                     Text(step.title,style=MaterialTheme.typography.titleMedium)
                     Text(step.detail,style=MaterialTheme.typography.bodyMedium,color=c.onSurfaceVariant)
@@ -100,7 +100,6 @@ internal fun friendStep(name:String,rows:List<SharedAverage>?,loading:Boolean,en
             if(step.review!=null) {
                 OutlinedButton(onClick=step.review,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text("Review sharing") }
             }
-            HorizontalDivider()
         }
     }
     Button(onClick=again,enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text(if(busy) "Checking…" else "Check again") }

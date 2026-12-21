@@ -1,5 +1,25 @@
 # Decisions
 
+### 0.45.1 · Type scale
+
+Keep numbers prominent by reducing unit size and retaining full-size Inter for larger text. Release both existing signing variants together.
+
+### 0.45.0 · Display typography
+
+Use a bundled, original dot font only in prominent display text. Keep normal text semantics and large-text fallback.
+
+### 0.44.0 · Visual hierarchy
+
+Adapt the grouping, dotted graphics and colour contrast in Illia Aristov’s Kolo case study to STRIDE’s existing metrics. No borrowed assets or synthetic recovery score. Use gradients and a translated selection lens without live blur. Test real Compose callbacks locally with synthetic data using opt-in host test dependencies only.
+
+### Favourites and recency · 0.43.0
+
+Use Compare’s account-specific favourite on Home. Reorder display indices only. Keep the Home period separate from Compare preferences. The check time refers to a successful group fetch, never to a watch sync. Home refresh only lists summaries.
+
+### Home metric scope · 0.42.0
+
+Keep Home limited to cardio load, sleep and steps. Use the same summaries as Compare and show exact differences only when both records cover every selected day. Editing visibility never changes sharing. Full stats and other periods remain available in Compare.
+
 0.37.0 uses the existing read window and at least three earlier readings. Daily values stay local. Averages exclude incomplete friend windows. Google login restores social access separately from health access.
 
 0.36.0 preserves points and standings for interested users while presenting direct routes to comparisons first. No sharing preference or data change.
@@ -171,3 +191,5 @@ Make Compare the launch destination while preserving tab order. Aggregate friend
 2026-12-17 — All stats on Today, requested by the owner, so comparing no longer needs the Friends tab. Friends are shown side by side without places or winners. Sharing is automatic after one clear question per account, because results sent one at a time left comparisons empty. Nothing is sent before a yes.
 
 2026-12-17 — The weekly recap states changes without praise, so a rest week never reads as a loss. No home-screen widget yet: it would show health numbers outside the app.
+
+0.46.0: Groups are removed from the client only, so no stored data is deleted. Challenge XP is a server ledger, 50 once per member, stat and day, whatever the target, so harder targets are never worth more. Targets are fixed presets. Only challenge XP and saved-day XP are ranked; health readings are never ranked. A friend's result up to seven days old is shown with its date, and differences are calculated only for identical dates.

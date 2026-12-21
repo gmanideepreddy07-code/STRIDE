@@ -37,10 +37,10 @@ private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".
 
 @Composable internal fun PersonChip(name:String,on:Boolean,favourite:Boolean,click:()->Unit) {
     val s=LocalStrideColors.current
-    Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(12.dp)).background(if(on) s.them else Color.Transparent)
-        .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(12.dp)).selectable(on,role=Role.Tab,onClick=click)
+    Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(25.dp)).background(if(on) s.them else MaterialTheme.colorScheme.surfaceVariant.copy(.5f))
+        .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(25.dp)).selectable(on,role=Role.Tab,onClick=click)
         .semantics { if(favourite) stateDescription="Favourite" }.padding(horizontal=16.dp),contentAlignment=Alignment.Center) {
-        Text(name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=1)
+        Text(if(favourite) "★ $name" else name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=if(LargeText()) 3 else 1,overflow=TextOverflow.Ellipsis)
     }
 }
 
@@ -85,15 +85,18 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
     val scroll=rememberScrollState()
     // Keep the chosen person visible when they sit off the right edge.
     LaunchedEffect(active,scroll.maxValue) { if(active>2 && names.size>1) scroll.scrollTo(scroll.maxValue*active/(names.size-1)) }
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+    @Composable fun People() {
         PersonChip("Everyone",active==0,false) { choose(0) }
         names.indices.drop(1).forEach { i -> PersonChip(display[i],active==i,i==favourite) { choose(i) } }
     }
+    if(LargeText()) FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp),
+        verticalArrangement=Arrangement.spacedBy(6.dp)) { People() }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { People() }
     between()
     if(active>0) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Text(display[active]+"’s stats",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.titleLarge)
-            if(follow!=null) IconAction(if(active==favourite) 12 else 11,if(active==favourite) "Stop showing first on Today" else "Show ${display[active]} first on Today") { follow(if(active==favourite) 0 else active) }
+            if(follow!=null) IconAction(if(active==favourite) 12 else 11,if(active==favourite) "Stop showing first on Home" else "Show ${display[active]} first on Home") { follow(if(active==favourite) 0 else active) }
             actions(active)
         }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {},horizontalArrangement=Arrangement.SpaceBetween) { Dotted("You",s.you);Dotted(display[active],s.them) }

@@ -133,8 +133,8 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     }
 }
 
-/** [open] is the chosen friend. Anything else shows everyone. [weekLoad] opens cardio load for the last seven days. */
-@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,weekLoad:Boolean=false,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},friends:()->Unit) {
+/** [open] is the chosen friend. Anything else shows everyone. [homeSpan] keeps the period picked on Home. */
+@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,homeSpan:Int?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},friends:()->Unit) {
     val ctx=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(false) }
@@ -187,8 +187,8 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     }
     key(account) {
         val prefs=remember(account) { ctx.getSharedPreferences("comparison_"+account,android.content.Context.MODE_PRIVATE) }
-        var index by rememberSaveable { mutableIntStateOf(if(weekLoad) loadIndex else prefs.getInt("metric",0).coerceIn(0,metrics.lastIndex)) }
-        var span by rememberSaveable { mutableIntStateOf(if(weekLoad) 7 else prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
+        var index by rememberSaveable { mutableIntStateOf(prefs.getInt("metric",0).coerceIn(0,metrics.lastIndex)) }
+        var span by rememberSaveable { mutableIntStateOf(homeSpan ?: prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
         val (metric,title)=metrics[index]
         var end by remember { mutableStateOf(LocalDate.now().minusDays(1)) }
         LaunchedEffect(Unit) { while(true) { delay(30000);end=LocalDate.now().minusDays(1) } }
@@ -200,7 +200,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         }
         val scroll=LocalPageScroll.current
         var returnOffset by rememberSaveable { mutableIntStateOf(0) }
-        var detail by rememberSaveable { mutableStateOf(weekLoad) }
+        var detail by rememberSaveable { mutableStateOf(false) }
         var restoring by remember { mutableStateOf(false) }
         val shareAll=StatSharing.choice(ctx,account)==true
         var autoShare by remember(shareAll) { mutableStateOf(prefs.getBoolean("autoShareOpened",false)) }
@@ -291,12 +291,6 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     text={Text("Remove all your summaries for this friend and turn off automatic sharing. Your private records stay on this phone.")},
                     confirmButton={TextButton(onClick={revoke=null;setSharing(false);model.removeShares(id)},enabled=!model.busy){Text("Remove all")}},
                     dismissButton={TextButton(onClick={revoke=null}){Text("Cancel")}})
-            }
-        }
-        // Marks these results as seen, so Today stops listing them as new.
-        LaunchedEffect(span,end,model.lastBoardRead,ids) {
-            if(model.lastBoardRead!=null && !model.busy && ids.all { it in model.summaries } && model.unavailable.isEmpty()) {
-                checkChanges(ctx,account,span,end.toString(),model.summaries)
             }
         }
         LaunchedEffect(HealthGlance.pulls) { loadStats(ctx) }

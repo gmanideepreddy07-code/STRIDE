@@ -85,7 +85,7 @@ internal fun showSharingPrompt(choice:Boolean?,dismissed:Boolean,requested:Boole
     if(showSharingPrompt(choice,later,requested)) AlertDialog(onDismissRequest={later=true;StatSharing.requestedFor=null},title={Text("Share your stats with friends automatically?")},
         text={Text("Each time you open STRIDE, it sends your averages for yesterday, 7 and 30 days to every friend, including friends you add later. That covers saved days, "+
             metrics.map { it.first }.filter { code -> code in shareable && code !in zones }.joinToString { code -> statName(code).let { if(it.startsWith("VO") || it.startsWith("REM")) it else it.replaceFirstChar(Char::lowercase) } }+
-            ".\n\nWeight, body fat, temperature, glucose and calories are never sent. You’re asked once and can stop any time on Today.",Modifier.verticalScroll(rememberScrollState()))},
+            ".\n\nWeight, body fat, temperature, glucose and calories are never sent. You’re asked once and can stop any time on Home.",Modifier.verticalScroll(rememberScrollState()))},
         confirmButton={TextButton(onClick={StatSharing.choose(ctx,account,true)}) { Text("Share automatically") }},
         dismissButton={TextButton(onClick={StatSharing.choose(ctx,account,false)}) { Text("Not now") }})
 }

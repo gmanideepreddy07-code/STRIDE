@@ -20,7 +20,12 @@ import kotlinx.coroutines.delay
 /** Pick a preset, every friend gets it, finishing earns XP. Progress is read on this phone; only a claim is sent. */
 @Composable internal fun EveryoneChallenges(model:OnlineAccount,health:()->Unit,friends:()->Unit,weeks:()->Unit) {
     val me=model.session?.userId
-    if(me==null || model.profile==null) { OnlineAccountScreen(model,duels=true,embedded=true) {};return }
+    if(me==null || model.profile==null) {
+        Text("Challenge your friends",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        Text("Pick steps, kilometres or sleep and send it to everyone with one tap. Finish it to earn ${Challenges.XP} XP and climb the leaderboard.")
+        OnlineAccountScreen(model,duels=true,embedded=true) {}
+        return
+    }
     val ctx=LocalContext.current.applicationContext
     val glance=healthGlance()
     LaunchedEffect(HealthGlance.pulls) { loadStats(ctx) }

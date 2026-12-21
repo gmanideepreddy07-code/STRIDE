@@ -6,10 +6,15 @@ val strideConfig = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val hostUiTests = providers.gradleProperty("strideUiTests").orNull == "true"
 android {
+    if(hostUiTests) {
+        testOptions.unitTests.isIncludeAndroidResources = true
+        sourceSets.getByName("test").kotlin.srcDir("src/hostTest/kotlin")
+    }
     namespace = "app.stride"
     compileSdk = 37
-    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 46; versionName = "0.43.0-github" }
+    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 50; versionName = "0.46.0-github" }
     defaultConfig {
         buildConfigField("String", "SUPABASE_URL", configLiteral("supabase.url"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", configLiteral("supabase.publishableKey"))
@@ -30,6 +35,12 @@ android {
 }
 dependencies {
     testImplementation(libs.junit)
+    if(hostUiTests) {
+        testImplementation("org.robolectric:robolectric:4.16")
+        testImplementation(platform(libs.compose.bom))
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        debugImplementation("androidx.compose.ui:ui-test-manifest")
+    }
     testImplementation("org.json:json:20240303")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")

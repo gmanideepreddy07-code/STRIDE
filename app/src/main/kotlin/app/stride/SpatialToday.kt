@@ -23,13 +23,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.*
 
-private val foam=Color(0xFFACF8DF)
-internal val lagoon=Color(0xFF102B28)
-private val frost=Brush.linearGradient(listOf(Color(0xED374844),Color(0xEA192B2C)))
-internal val lime=Brush.linearGradient(listOf(Color(0xFFE3FBB0),Color(0xFF8EF0D6),Color(0xFF50CEBD)))
+private val foam=Color(0xFFDEFF86)
+internal val lagoon=Color(0xFF15151C)
+private val frost=Brush.linearGradient(listOf(Color(0xFA302F39),Color(0xFC131319)))
+internal val lime=Brush.linearGradient(listOf(Color(0xFFF3FFBF),Color(0xFFDBFA78),Color(0xFFC0F658)))
 internal fun Modifier.pane(brush:Brush=frost,r:Int=25):Modifier {
     val shape=RoundedCornerShape(r.dp)
-    return this.clip(shape).background(brush).border(1.dp,Color.White.copy(.29f),shape)
+    return glassFace(shape,brush)
 }
 
 internal fun stepFraction(count:Long?,goal:Int):Float? =
@@ -63,7 +63,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                 }
                 drawArc(Color.Black.copy(.33f),135f,270f,false,tl,dim,style=stroke)
                 if(progress>0f) {
-                    drawArc(Brush.horizontalGradient(listOf(Color(0xFF53D7C6),foam,Color(0xFFDAFFAD))),135f,270f*progress,false,tl,dim,style=stroke)
+                    drawArc(Brush.horizontalGradient(listOf(Color(0xFFBBA6FF),foam,Color(0xFFDAFFAD))),135f,270f*progress,false,tl,dim,style=stroke)
                     drawCircle(Color.White,width*.37f,position(progress))
                 }
                 for(i in 0..30) {
@@ -72,7 +72,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                 }
             }
             if(!LargeText()) Column(Modifier.padding(top=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(value,color=Color.White,style=MaterialTheme.typography.headlineMedium,fontSize=with(LocalDensity.current){ (if(value.length>5) 21.dp else 25.dp).toSp() })
+                Text(matrixReading(value),color=Color.White,style=MaterialTheme.typography.headlineMedium,fontSize=with(LocalDensity.current){ (if(value.length>5) 21.dp else 25.dp).toSp() })
                 Text(caption,color=foam,style=MaterialTheme.typography.labelMedium)
             }
         }
@@ -105,7 +105,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
             Text(title,Modifier.weight(1f),color=ink,style=MaterialTheme.typography.labelLarge)
             Text("↗",Modifier.clearAndSetSemantics{},color=ink,style=MaterialTheme.typography.titleMedium)
         }
-        Text(value,color=ink,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+        Text(matrixReading(value),color=ink,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
         val peak=points.filterNotNull().maxOrNull()?.coerceAtLeast(1L)
         if(peak!=null) Canvas(Modifier.fillMaxWidth().height(23.dp)) {
             val dx=size.width/points.size
@@ -121,45 +121,8 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
     }
 }
 
-@Composable private fun FriendGlass(lanes:Lanes,compare:(Int)->Unit) {
-    val order=lanes.names.indices.sortedByDescending { lanes.xp[it]?.value ?: -1 }
-    val shown=order.take(4).let { if(0 in it) it else it.dropLast(1)+0 }
-    Column(Modifier.fillMaxWidth().pane().padding(horizontal=15.dp,vertical=8.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable { compare(0) },verticalAlignment=Alignment.CenterVertically) {
-            Text("Friends",Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.titleLarge,color=Color.White)
-            Text("Compare  ↗",style=MaterialTheme.typography.labelLarge,color=foam)
-        }
-        if(lanes.ids.isEmpty()) {
-            TextButton(onClick={compare(0)}) { Text("Find friends to compare",color=Color.White) }
-        } else {
-            Text("XP  ·  Last 7 full days",style=MaterialTheme.typography.labelMedium,color=Color.White.copy(.8f))
-            shown.forEach { i ->
-                val name=lanes.names[i]
-                val score=lanes.xp[i]?.value
-                val label=score?.let { "$it XP" } ?: lanes.missing[i]
-                val color=if(i==0) foam else Color.White
-                val grow=revealProgress(name+label)
-                Row(Modifier.fillMaxWidth().clickable { compare(i) }.heightIn(min=48.dp)
-                    .clearAndSetSemantics { contentDescription="$name, $label";role=Role.Button;onClick { compare(i);true } },
-                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(30.dp).background(color.copy(.16f),CircleShape),contentAlignment=Alignment.Center) {
-                        Text(initial(name),color=color,style=MaterialTheme.typography.labelLarge)
-                    }
-                    Text(name,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis,color=color,style=MaterialTheme.typography.titleSmall)
-                    if(score!=null && !LargeText()) Box(Modifier.weight(1.45f).height(8.dp).clip(CircleShape).background(Color.Black.copy(.26f))) {
-                        val fraction=(score.toFloat()/(PersonalXp.DAILY*7)).coerceIn(0f,1f)*grow
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(color,CircleShape))
-                    }
-                    Text(label,color=color,style=MaterialTheme.typography.labelMedium)
-                }
-            }
-            if(order.size>shown.size) TextButton(onClick={compare(0)}) { Text("See all friends",color=foam) }
-        }
-    }
-}
-
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,compareLoad:()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,all:(Int,String)->Unit,findFriends:()->Unit,top:@Composable ()->Unit,personal:@Composable ()->Unit) {
     val more=allStats
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -193,20 +156,19 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
         }
     }
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x9F071711),Color(0x40102B28),Color(0xED102B28)))))
+        val text=MaterialTheme.colorScheme.onSurface
         BoxWithConstraints(Modifier.align(Alignment.TopCenter).widthIn(max=1040.dp).fillMaxWidth().padding(horizontal=15.dp).padding(bottom=18.dp)) {
             val wide=maxWidth>=700.dp && !LargeText()
             Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Wordmark(Modifier.weight(1f),Color.White)
-                    IconAction(10,"Find anything",Color.White,click=find)
-                    IconAction(4,"Your profile and settings",Color.White,click=profile)
+                    Wordmark(Modifier.weight(1f),text)
+                    IconAction(10,"Find anything",text,click=find)
+                    IconAction(4,"Your profile and settings",text,click=profile)
                 }
+                top()
                 @Composable fun Hero() {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).border(1.dp,Color.White.copy(.32f),RoundedCornerShape(26.dp))) {
-                        Image(painterResource(R.drawable.stride_run),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
-                        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xD410191B),Color(0x3010191B),Color(0x7710191B)))))
-                        Column(Modifier.fillMaxWidth().heightIn(min=142.dp).padding(17.dp),verticalArrangement=Arrangement.SpaceBetween) {
+                    Box(Modifier.fillMaxWidth().glassFace(RoundedCornerShape(24.dp),Brush.linearGradient(listOf(Color(0xFF37295A),Color(0xFF242238))))) {
+                        Column(Modifier.fillMaxWidth().heightIn(min=122.dp).padding(17.dp),verticalArrangement=Arrangement.SpaceBetween) {
                             Text(date.format(DateTimeFormatter.ofPattern("EEE, d MMM")),Modifier.background(Color.Black.copy(.45f),CircleShape).padding(horizontal=12.dp,vertical=6.dp),color=Color.White,style=MaterialTheme.typography.labelMedium)
                             FlowRow(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.SpaceBetween,itemVerticalAlignment=Alignment.CenterVertically) {
                                 Column {
@@ -220,9 +182,9 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                     }
                 }
                 if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();LoadWeek(date,compareLoad,data);FriendGlass(lanes,compare) }
-                    Column(Modifier.weight(1f)) { Gauges() }
-                } else { Hero();LoadWeek(date,compareLoad,data);Gauges();FriendGlass(lanes,compare) }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { CircleBoard(date,lanes,days,state,data,all,findFriends) }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges();personal() }
+                } else { CircleBoard(date,lanes,days,state,data,all,findFriends);Hero();Gauges();personal() }
                 if(note.isNotEmpty()) Text(note,Modifier.pane().padding(12.dp).semantics { liveRegion=LiveRegionMode.Polite },color=Color.White)
             }
         }
@@ -230,21 +192,12 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun BoxScope.RoomBackdrop() {
-    Image(painterResource(R.drawable.stride_room),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
     val dark=app.stride.design.LocalStrideColors.current.dark
+    val background=MaterialTheme.colorScheme.background
     Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-        if(dark) listOf(Color(0xA40A201D),Color(0x56102B28),Color(0xB8102926))
-        else listOf(Color(0xABE9FFF4),Color(0x18102B28),Color(0x60102926)))))
+        listOf(if(dark) Color(0xFF211D2B) else Color(0xFFE9E5F5),background,background))))
 }
 
-@Composable internal fun Modifier.windowGlass():Modifier {
-    val dark=app.stride.design.LocalStrideColors.current.dark
-    return pane(Brush.linearGradient(if(dark) listOf(Color(0xEB243B37),Color(0xDC0B2120))
-        else listOf(Color(0xECF7FFFA),Color(0xD3E2F5EE))),30)
-}
+@Composable internal fun Modifier.windowGlass():Modifier=panel(28,outer=true)
 
-@Composable internal fun Modifier.innerGlass(radius:Int=22):Modifier {
-    val dark=app.stride.design.LocalStrideColors.current.dark
-    return pane(Brush.linearGradient(if(dark) listOf(Color(0x2029A88D),Color(0x13FFFFFF))
-        else listOf(Color(0xDBFFFFFF),Color(0x7ADAF5ED))),radius)
-}
+@Composable internal fun Modifier.innerGlass(radius:Int=22):Modifier=panel(radius)

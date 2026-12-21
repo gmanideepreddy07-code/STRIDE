@@ -289,14 +289,14 @@ internal object GoogleHealth {
     Surface(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(if(linked) "Google Health connected" else "Fitbit or Pixel Watch?",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-            if(!linked) Text("Connect Google Health to use your watch’s sleep and steps in Today, Health and Compare, with heart, oxygen, VO₂ max, body and activity stats in Health. Your sharing choices stay the same.")
+            if(!linked) Text("Connect Google Health to use your watch’s sleep and steps in Home, Health and Compare, with heart, oxygen, VO₂ max, body and activity stats in Health. Your sharing choices stay the same.")
             else if(history!=null) {
                 val day=history.days.last()
                 Text(history.allowed.joinToString("\n") { metric ->
                     val code=if(metric==HealthMetric.Steps) "steps" else "sleep"
                     (if(code=="steps") "Steps today: " else "Sleep last night: ")+(day.values[metric]?.let { chartValue(code,it) } ?: "nothing yet")
                 },style=MaterialTheme.typography.titleMedium)
-                Text("Updated "+history.clock()+". Used in Today, Health and Compare. Health Connect fills missing days.",style=MaterialTheme.typography.bodySmall)
+                Text("Updated "+history.clock()+". Used in Home, Health and Compare. Health Connect fills missing days.",style=MaterialTheme.typography.bodySmall)
             }
             if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             val status=message.ifEmpty { if(linked) problem else "" }

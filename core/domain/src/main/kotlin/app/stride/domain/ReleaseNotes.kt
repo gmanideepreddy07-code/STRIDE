@@ -11,24 +11,46 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
-        ReleaseNote(46,"0.43.0","Challenge everyone",listOf(
+        ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",
-            "Challenges from friends appear on Today and as a count on the Challenges tab.",
+            "Challenges and friend requests waiting for you appear at the top of Home, with a count on the Challenges tab.",
             "Compare opens on Everyone with every stat, then yesterday, 7 days or 30 days. Choose a friend to see only their stats beside yours.",
-            "Fixed: Everyone often showed only your results. Friends whose latest result ends on another day now appear, with that date.",
-            "1-on-1 weeks show what needs your answer first. Finished ones moved into Past weeks.",
-            "Groups, group chats and group challenges are gone. XP for saved days is now called Saved-day XP."
+            "Fixed: Home and Compare often left friends out. Someone whose latest result ends on another day now appears, with that date.",
+            "No Google Health? More stats now come from Health Connect, and automatic sharing includes them.",
+            "1-on-1 weeks show what needs your answer first. Groups, group chats and group challenges are gone."
         ),"Challenges need the matching server update. Friends see new ones when they open STRIDE, not as a phone notification. Results come from each person’s device and aren’t independently checked."),
-        ReleaseNote(45,"0.42.0","More stats without Google Health",listOf(
-            "No Google Health? Today and Health now also show the exercise, heart, oxygen, breathing, VO₂ max, distance, floors and sleep stages you allow in Health Connect, and automatic sharing includes them. Before, that only worked one stat at a time in Compare.",
-            "Friend requests and challenges waiting for your answer appear at the top of Today.",
-            "From Monday to Wednesday, Today sums up last week: days saved, sleep, steps and face-offs.",
-            "Choose stats hides the ones you don’t want on Today. Sharing stays as it is.",
-            "The heart card on Today also reads Health Connect. Sharing check lists the other stats STRIDE found.",
-            "Directions for removing shared results now say Compare, Settings, Sharing, matching the button.",
-            "Cardio load, the track background and everything else from 0.41.0 stay the same."
-        ),"Cardio load still needs heart rate in Health Connect and is shared only from its Details. Friends need 0.40.0 or newer, with automatic sharing on, to send their stats automatically."),
+        ReleaseNote(49,"0.45.1","Clearer readings",listOf(
+            "Hours, minutes and points now sit in smaller type beside the numbers. Decimal points and thousands separators match the dotted digits.",
+            "Bolder dots make the STRIDE lettering easier to read. Friends and short profile headings use the same style.",
+            "Long titles get more room. Update notes use a shorter heading, a separate version label and more compact paragraphs."
+        ),"Larger text settings still use standard lettering. No changes to your health records or sharing choices."),
+        ReleaseNote(48,"0.45.0","A new dot-matrix typeface",listOf(
+            "The STRIDE wordmark and Home, Compare and Health headings use a new original dot-matrix typeface.",
+            "Large numbers on your cards, comparison and health charts use matching digits. Units, labels and friend results keep their familiar type.",
+            "Larger text settings automatically switch back to standard lettering. Your underlying readings and screen reader text stay the same."
+        ),"Typography only. Your permissions, sharing settings, goals and data are unchanged."),
+        ReleaseNote(47,"0.44.0","Your circle at a glance",listOf(
+            "Cardio load leads Home with a dotted daily chart. Sleep and steps each have their own trend card. Date ranges and friend comparisons stay in place.",
+            "Friends have separate panels, colour accents and a Compare action. In Compare, look for the favourite star, larger values and rounded filters.",
+            "Open Compare to see your reading above the group with reference ticks. XP keeps its ranking. Health groups the range controls and separates the summary.",
+            "Simpler backgrounds replace the track and runner. Welcome, profile, sharing checks and update notes use new banners. Profile groups privacy and app settings.",
+            "Health charts have stronger lines, lighter points and a selection halo. Missing days still break the line.",
+            "On tablets, personal progress now sits beside your circle. At large text sizes, friend names wrap and comparison tabs stack.",
+            "New light and dark surfaces, aligned numbers, updated account icons and clearer introductory text. Navigation and dates use a moving selection with a reduced-motion fallback."
+        ),"No changes to permissions, sharing, scoring or stored health data. Cardio load remains an estimate."),
+        ReleaseNote(46,"0.43.0","Your favourite, one tap away",listOf(
+            "Tap a friend on Home to make them your favourite. A star marks them at the top, even when you have more than four friends. Compare uses the same favourite.",
+            "Open All stats inside a friend’s row to compare with just them. Compare all stats below the list still opens everyone.",
+            "Home remembers yesterday, 7 days or 30 days on this device. Both shortcuts keep your chosen range.",
+            "The Friends heading shows when results were checked. Refresh reads shared results without sending yours. Incomplete checks show a retry message."
+        ),"The check time describes when STRIDE read the group, not when each friend recorded or shared a result. Existing sharing settings still apply in Compare."),
+        ReleaseNote(45,"0.42.0","Your circle on Home",listOf(
+            "STRIDE opens on Home. Compare cardio load, sleep and steps with friends above your personal dashboard. Daily face-off folds away.",
+            "Switch between yesterday and daily averages over 7 or 30 days. Open Compare for all stats in the same period.",
+            "Tap a reading to focus on it or a friend to see differences. Mini charts show your history. White marks on the bars show your readings.",
+            "Edit hides or restores Home readings on this device without changing sharing. Large text stacks the readings and reduced motion skips animation."
+        ),"Cardio load needs heart rate samples. Missing readings stay blank or labelled. Differences need complete matching dates."),
         ReleaseNote(44,"0.41.0","Cardio load with friends",listOf(
             "Compare opens on cardio load. See named bars for everyone or pick one friend. Switch between yesterday, 7 days and 30 days. Only XP is ranked.",
             "Today shows your estimated daily load over the last seven full days. Tap Compare to see everyone over the same dates.",

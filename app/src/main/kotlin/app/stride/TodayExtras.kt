@@ -70,21 +70,3 @@ internal fun weekTally(ctx:Context,account:String,start:LocalDate):List<Int> {
         if(faceoffs.sum()>0) Text("Face-offs: "+wins(faceoffs)+".")
     }
 }
-
-/** Hiding only tidies Today. Sharing is set separately. */
-@Composable internal fun StatChooser(codes:List<String>,hidden:Set<String>,change:(Set<String>)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    Column {
-        TextButton(onClick={open=!open}) { Text(if(open) "Done" else if(hidden.any { it in codes }) "Choose stats (${codes.count { it in hidden }} hidden)" else "Choose stats") }
-        if(open) {
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                codes.forEach { code ->
-                    val on=code !in hidden
-                    // At least one stat stays, so the section never disappears with its own controls.
-                    FilterChip(on,{ change(if(on) hidden+code else hidden-code) },{ Text(statName(code)) },enabled=!on || codes.count { it !in hidden }>1,colors=chipColors())
-                }
-            }
-            Text("Hidden stats leave Today only. They stay in Health, and friends still get them if you share automatically.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}

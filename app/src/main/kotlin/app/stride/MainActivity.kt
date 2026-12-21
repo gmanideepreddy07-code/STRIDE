@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         if(savedInstanceState==null) receiveInvite(intent)
         if(savedInstanceState==null && intent.data?.scheme=="app.stride.demo") intent.data?.let(account::googleReturn)
         enableEdgeToEdge()
-        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Compete,online=online) } } }
+        setContent { val model: DemoViewModel = viewModel(); val online: OnlineAccount = viewModel(); LaunchedEffect(online) { online.attach(applicationContext) }; StrideDesign(model.theme) { CompositionLocalProvider(LocalReducedMotion provides (model.reducedMotion || systemMotionDisabled())) { StrideApp(model,initialDestination=Destination.Home,online=online) } } }
     }
 }
 @Composable fun StrideApp(model: DemoController, initialDestination: Destination = Destination.Home, online: OnlineAccount? = null) {
@@ -88,11 +88,11 @@ class MainActivity : ComponentActivity() {
         }
         scrollTop++
     }
-    var weekLoad by rememberSaveable { mutableStateOf(false) }
+    var homeSpan by rememberSaveable { mutableStateOf<Int?>(null) }
     var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
     var healthStat by rememberSaveable { mutableStateOf("sleep") }
     fun navigate(target: Destination) {
-        weekLoad=false
+        homeSpan=null
         compareWith=null
         if(route?.startsWith("challenge/")==true) {
             val leave: () -> Unit = { navController.popBackStack(); navigateNow(target) }
@@ -105,10 +105,9 @@ class MainActivity : ComponentActivity() {
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear();PhoneStats.clear() }
         val bright=!LocalStrideColors.current.dark
         val activity=androidx.activity.compose.LocalActivity.current
-        val onTrack=route==Destination.Home.route && model.welcomed && !model.updateOverviewPending
         if(activity!=null) SideEffect {
             androidx.core.view.WindowCompat.getInsetsController(activity.window,activity.window.decorView).run {
-                isAppearanceLightStatusBars=bright && !onTrack
+                isAppearanceLightStatusBars=bright
                 isAppearanceLightNavigationBars=bright
             }
         }
@@ -143,8 +142,8 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
                     if(!rail) Column(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp)
-                            .pane(r=34).padding(5.dp)) {
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=16.dp,vertical=8.dp)
+                            .pane(r=34).padding(5.dp).selectableGroup().selectionLens(tabs.indexOf(destination),tabs.size)) {
                             tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
                     }
@@ -165,11 +164,11 @@ class MainActivity : ComponentActivity() {
                                     when(tab) {
                                         Destination.Home -> Today(online,find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            compareLoad={ navigate(Destination.Compete);compareWith="";weekLoad=true },
+                                            all={ span,id -> navigate(Destination.Compete);compareWith=id;homeSpan=span },findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
-                                            BackRow("Compare") { navController.popBackStack() }
+                                            TextButton(onClick={ navController.popBackStack() }) { Text("Back") }
                                             OnlineAccountScreen(online ?: remember { OnlineAccount() },showBack=false,rootTap=scrollTop) { navController.popBackStack() }
                                         }
                                         Destination.Compete -> {
@@ -180,7 +179,7 @@ class MainActivity : ComponentActivity() {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
                                             } else when(section) {
-                                                0 -> key(weekLoad) { FriendComparison(online,weekLoad=weekLoad,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
+                                                0 -> key(homeSpan) { FriendComparison(online,homeSpan=homeSpan,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
                                                     duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") } }
                                                 else -> { header();EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") } }
                                             }
@@ -204,7 +203,7 @@ class MainActivity : ComponentActivity() {
                         } }
                         composable("challenges") { PageContent(demo=false,refresh={ coroutineScope { launch { online?.pull()?.join() };HealthGlance.pull(pageContext) } }) {
                             BackRow("Compare") { navController.popBackStack() }
-                            Text("Challenges",Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
+                            SignalBanner("Challenges","50 XP each")
                             if(online!=null) EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") }
                         } }
                         composable("challengeDuels?friend={friend}",arguments=listOf(androidx.navigation.navArgument("friend") { nullable=true })) { entry -> PageContent(demo=false) {
@@ -270,8 +269,8 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     val pageScroll=rememberScrollState()
     LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
-        Spacer(Modifier.fillMaxWidth().background(if(track) lagoon else Color.Transparent).statusBarsPadding())
-        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=744.dp).padding(horizontal=10.dp,vertical=5.dp).windowGlass()).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 15.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
+        Spacer(Modifier.fillMaxWidth().statusBarsPadding())
+        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=744.dp)).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 18.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 16.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
             if(!track) Spacer(Modifier.height(1.dp))
             if(demo) Eyebrow("Offline demo")
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
@@ -293,7 +292,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 @Composable private fun FriendsHeader(requests:Int,waiting:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text("Compare",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
+        Text("Compare",Modifier.weight(1f).semantics { heading() },style=if(LargeText()) MaterialTheme.typography.headlineSmall else matrixHeading(MaterialTheme.typography.displaySmall))
         IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
         IconAction(4,"Your profile and updates",click=profile)
     }
@@ -302,16 +301,16 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Analytics)
 private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; else->0 }
-private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Today" }
+private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; else->"Home" }
 
 @Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
-    val tint=if(active) lagoon else Color.White
+    val tint=if(active) Color(0xFFE0FF8C) else Color(0xFFD2DCEA)
     if(!vertical) {
-        Row(modifier.clip(RoundedCornerShape(28.dp)).then(if(active) Modifier.background(lime) else Modifier)
-            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=50.dp).padding(horizontal=2.dp),
+        Row(modifier.clip(RoundedCornerShape(28.dp))
+            .selectable(active,role=Role.Tab,onClick=click).heightIn(min=52.dp).padding(horizontal=2.dp),
             horizontalArrangement=Arrangement.spacedBy(5.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically) {
-            if(!LargeText()) Glyph(tab.glyph,tint)
+            if(androidx.compose.ui.platform.LocalDensity.current.fontScale<=1.1f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=370) Glyph(tab.glyph,tint)
             Text(tab.caption,style=MaterialTheme.typography.labelMedium,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=tint)
         }
         return
@@ -324,11 +323,11 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 }
 @Composable private fun Welcome(onWelcome: (Destination) -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter) {
-        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().padding(14.dp).windowGlass().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Wordmark()
             Spacer(Modifier.height(24.dp))
-            Text("Compare your week with friends",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
-            Text("See steps, sleep and XP together. Sign in to compare, or start with your own stats. You choose what to share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            SignalBanner("Your week, together","Welcome to STRIDE")
+            Text("See cardio load, sleep and steps side by side. Start with your own readings or sign in to compare with friends. You control what you share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Explore my stats") }
             OutlinedButton(onClick={onWelcome(Destination.Compete)},modifier=Modifier.fillMaxWidth()) { Text("Sign in or create an account",textAlign=androidx.compose.ui.text.style.TextAlign.Center) }
@@ -374,13 +373,15 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
     Text("Try the local squad conversation. Messages stay on this phone; live invitations and delivery arrive in the social milestone.")
 }
 @Composable private fun Profile(model: DemoController, open:(String)->Unit, reset: () -> Unit) {
-    Text("You",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    SignalBanner("Your profile","STRIDE")
     UpdateControl()
-    Column {
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        SurfaceLabel("Account and privacy")
         ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
-        ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(2,"Sharing check","See what friends get, and what’s stopping it") { open("profile/sharing") }
+        SurfaceLabel("App settings")
+        ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }
