@@ -58,7 +58,7 @@ internal fun Modifier.glassFace(shape:RoundedCornerShape,fill:Brush,dark:Boolean
 
 /** A decorative frequency pattern, isolated from measurement plots and screen readers. */
 @Composable internal fun SignalBanner(title:String,caption:String,modifier:Modifier=Modifier) {
-    val big=androidx.compose.ui.platform.LocalDensity.current.fontScale>1.25f
+    val big=androidx.compose.ui.platform.LocalDensity.current.fontScale>1.15f || title.length>16 || caption.length>18
     val brush=remember { Brush.linearGradient(listOf(Color(0xFF672A69),Color(0xFFB9144F),Color(0xFFAD3247))) }
     Box(modifier.fillMaxWidth().glassFace(RoundedCornerShape(28.dp),brush).padding(20.dp)) {
         if(!big) Canvas(Modifier.matchParentSize()) {
@@ -72,7 +72,9 @@ internal fun Modifier.glassFace(shape:RoundedCornerShape,fill:Brush,dark:Boolean
         }
         Column(Modifier.fillMaxWidth(if(big) 1f else .71f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text(caption,color=Color.White,style=MaterialTheme.typography.labelLarge)
-            Text(title,Modifier.semantics { heading() },color=Color.White,style=MaterialTheme.typography.displaySmall)
+            Text(title,Modifier.semantics { heading() },color=Color.White,
+                style=if(title.length<=14 && title.all { it.isLetter() || it==' ' }) matrixHeading(MaterialTheme.typography.headlineMedium)
+                    else MaterialTheme.typography.headlineMedium)
         }
     }
 }

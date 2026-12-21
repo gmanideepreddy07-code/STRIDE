@@ -6,8 +6,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 
-// Display glyphs only. Normal text, units, separators and localised digits stay in Inter.
+// Display glyphs only. Normal text, units and localised digits stay in Inter.
 private val matrix=FontFamily(Font(R.font.stride_matrix))
 
 @Composable internal fun matrixHeading(base:TextStyle):TextStyle =
@@ -19,15 +20,14 @@ private val matrix=FontFamily(Font(R.font.stride_matrix))
     return remember(label,enabled) {
         buildAnnotatedString {
             append(label)
-            if(enabled) {
-                val digits=SpanStyle(fontFamily=matrix,fontWeight=FontWeight.Normal,letterSpacing=0.sp)
-                var start=0
-                while(start<label.length) {
-                    if(label[start] !in '0'..'9') { start++;continue }
-                    var end=start+1
-                    while(end<label.length && label[end] in '0'..'9') end++
-                    addStyle(digits,start,end)
-                    start=end
+            if(enabled && label.any { it in '0'..'9' }) {
+                val numbers=SpanStyle(fontFamily=matrix,fontWeight=FontWeight.Normal,letterSpacing=0.sp)
+                val unit=SpanStyle(fontSize=.62.em,fontWeight=FontWeight.Medium,letterSpacing=0.sp)
+                label.forEachIndexed { index,char ->
+                    when {
+                        char in '0'..'9' || char=='.' || char==',' -> addStyle(numbers,index,index+1)
+                        char.isLetter() || char in " %°/" -> addStyle(unit,index,index+1)
+                    }
                 }
             }
         }

@@ -270,7 +270,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             val maxima=visible.associateWith { code -> readings.getValue(code).mapNotNull { it?.value }.maxOrNull() ?: 0 }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Friends",style=MaterialTheme.typography.headlineMedium,color=ink)
+                    Text("Friends",style=matrixHeading(MaterialTheme.typography.headlineMedium),color=ink)
                     Text(homeChecked(date,lanes),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
                         color=muted,style=MaterialTheme.typography.bodySmall)
                 }

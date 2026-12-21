@@ -16,8 +16,9 @@ import app.stride.domain.ReleaseNotes
     val notes=ReleaseNotes.history.filter { it.code<=BuildConfig.VERSION_CODE }
     val current=notes.first()
     if(!automatic) TextButton(onClick=close) { Text("Back to profile") }
-    SignalBanner(current.title,"What’s new  /  STRIDE ${current.version}")
-    Text(current.changes.first())
+    SignalBanner("What’s new","STRIDE  ·  ${current.version}")
+    Text(current.title,style=MaterialTheme.typography.headlineSmall)
+    Text(current.changes.first(),style=MaterialTheme.typography.bodyLarge)
     if(automatic) Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Open STRIDE") }
     ReleaseChanges(current,skipFirst=true)
     Fold("Earlier updates") {
@@ -40,12 +41,12 @@ import app.stride.domain.ReleaseNotes
         if(skipFirst && index==0) return@forEachIndexed
         Row(Modifier.fillMaxWidth().innerGlass(20).padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(if(skipFirst) "•" else "${index+1}.",color=MaterialTheme.colorScheme.primary)
-            Text(change,modifier=Modifier.weight(1f))
+            Text(change,modifier=Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
         }
     }
     Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Still in progress",style=MaterialTheme.typography.titleMedium)
+            Text("About this version",style=MaterialTheme.typography.titleMedium)
             Text(note.limitations,style=MaterialTheme.typography.bodyMedium)
         }
     }

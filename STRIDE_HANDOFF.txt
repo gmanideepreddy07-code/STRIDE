@@ -1,7 +1,12 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 Prepared 2026-12-21 (Asia/Calcutta)
-Public 0.41.0 (44). Local build 0.45.0 (48).
+Public and installed 0.45.1 (49).
 READ THIS FIRST
+
+21 December 2026 · 0.45.1-github (49) released as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.45.1-49. Stronger dot glyphs and matching decimal and thousands separators. Scaled-down unit labels for points, hours and minutes. Friends and short banner headings use the display type. Longer titles have more room. Update overview now separates version, header and body, with compact text. No changes to privacy, data or scoring.
+144 tests passed including six host UI tests. Debug lint 0 errors, 47 warnings and 2 hints. Reviewed native preview renders. Installed 0.45.0 then 0.45.1 over 0.41.0 on A001T, confirmed launch, retained first install timestamp and matched installed APK hash. No live Google sync or two-account validation. Both signing certificates, package, versions and client settings verified. Draft digests and both public downloads verified. SHA256 STRIDE.apk 7AACC4C2A0162F06FFDB42B309568828950F3EC515B88302D5158FCB324BAFF7, STRIDE-legacy.apk 9750F4E6CB1B5F97B1E05E5CFF636F942A0DDE824236328F061E01E9C7EE16BB. Overview STRIDE-0.45.1-overview.html.
+
+Prior history
 
 21 December 2026 · Local STRIDE 0.45.0-github (48). Added the original 5×7 Stride Matrix typeface for the wordmark, main headings, primary Home and dashboard readings, personal Compare totals and Health chart values. Numeric spans leave labels, separators, other scripts and units in Inter. Above 115% font scaling Inter is used throughout. Standard Compose Text remains selectable by accessibility services. No data, XP, permission or sharing changes.
 144 tests passed including 6 Robolectric UI tests. Debug lint reported 0 errors, 47 warnings and 2 hints. Reviewed completed Home, Compare and Health renders and confirmed the double-text fallback. Host test dependencies opt in with -PstrideUiTests=true (Robolectric 4.16 from Maven Central and AndroidX Compose UI Test from Google Maven). Tests use synthetic data and Android API 35. Local overview STRIDE-0.45.0-overview.html, composite STRIDE-0.45.0-preview.png and signed legacy STRIDE-0.45.0-48-legacy.apk SHA256 3F025A3AD770C178E47FC7A75A113B7B0DEC9670A190F04B2BEFA02ADC7093E0 in preparation folder. No device install, live login, real friend exchange, hardware frame measurement, push or publication.

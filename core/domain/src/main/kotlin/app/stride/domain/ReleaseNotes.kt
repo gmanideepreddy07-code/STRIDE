@@ -11,6 +11,11 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(49,"0.45.1","Clearer readings",listOf(
+            "Hours, minutes and points now sit in smaller type beside the numbers. Decimal points and thousands separators match the dotted digits.",
+            "Bolder dots make the STRIDE lettering easier to read. Friends and short profile headings use the same style.",
+            "Long titles get more room. Update notes use a shorter heading, a separate version label and more compact paragraphs."
+        ),"Larger text settings still use standard lettering. No changes to your health records or sharing choices."),
         ReleaseNote(48,"0.45.0","A new dot-matrix typeface",listOf(
             "The STRIDE wordmark and Home, Compare and Health headings use a new original dot-matrix typeface.",
             "Large numbers on your cards, comparison and health charts use matching digits. Units, labels and friend results keep their familiar type.",

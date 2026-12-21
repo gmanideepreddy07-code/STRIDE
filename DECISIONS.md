@@ -1,5 +1,9 @@
 # Decisions
 
+### 0.45.1 · Type scale
+
+Keep numbers prominent by reducing unit size and retaining full-size Inter for larger text. Release both existing signing variants together.
+
 ### 0.45.0 · Display typography
 
 Use a bundled, original dot font only in prominent display text. Keep normal text semantics and large-text fallback.
