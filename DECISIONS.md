@@ -1,5 +1,9 @@
 # Decisions
 
+### 0.45.0 · Display typography
+
+Use a bundled, original dot font only in prominent display text. Keep normal text semantics and large-text fallback.
+
 ### 0.44.0 · Visual hierarchy
 
 Adapt the grouping, dotted graphics and colour contrast in Illia Aristov’s Kolo case study to STRIDE’s existing metrics. No borrowed assets or synthetic recovery score. Use gradients and a translated selection lens without live blur. Test real Compose callbacks locally with synthetic data using opt-in host test dependencies only.

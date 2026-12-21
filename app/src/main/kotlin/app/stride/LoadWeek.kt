@@ -185,7 +185,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Your circle",Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.displayMedium)
+                Text("Your circle",Modifier.semantics { heading() },color=ink,style=matrixHeading(MaterialTheme.typography.displaySmall))
                 Text(if(span==1) "Yesterday  ·  "+end.format(labelDate) else "Daily averages  ·  "+dates.first().format(labelDate)+" – "+end.format(labelDate),
                     color=muted,style=MaterialTheme.typography.bodySmall)
             }
@@ -225,7 +225,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                 .padding(horizontal=14.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 @Composable fun Reading() {
                     Text(titleFor(code),color=text,style=MaterialTheme.typography.labelLarge)
-                    Text(own?.let { chartValue(code,it.value.toLong()) } ?: status(0,code),
+                    Text(matrixReading(own?.let { chartValue(code,it.value.toLong()) } ?: status(0,code)),
                         color=text,style=when { own==null -> MaterialTheme.typography.titleMedium
                             load -> MaterialTheme.typography.displayMedium
                             else -> MaterialTheme.typography.headlineMedium })

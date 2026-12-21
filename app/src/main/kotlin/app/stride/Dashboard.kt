@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.*
                 drawLine(color,Offset(x+1.dp.toPx(),size.height*.92f),Offset(x+size.width*.36f,size.height*.08f),4.dp.toPx())
             }
         }
-        Text("STRIDE",Modifier.padding(start=10.dp),color=color,style=MaterialTheme.typography.titleLarge,letterSpacing=.3.sp)
+        Text("STRIDE",Modifier.padding(start=10.dp),color=color,style=matrixHeading(MaterialTheme.typography.headlineSmall),letterSpacing=.3.sp)
     }
 }
 

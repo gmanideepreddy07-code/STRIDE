@@ -72,7 +72,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                 }
             }
             if(!LargeText()) Column(Modifier.padding(top=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(value,color=Color.White,style=MaterialTheme.typography.headlineMedium,fontSize=with(LocalDensity.current){ (if(value.length>5) 21.dp else 25.dp).toSp() })
+                Text(matrixReading(value),color=Color.White,style=MaterialTheme.typography.headlineMedium,fontSize=with(LocalDensity.current){ (if(value.length>5) 21.dp else 25.dp).toSp() })
                 Text(caption,color=foam,style=MaterialTheme.typography.labelMedium)
             }
         }
@@ -105,7 +105,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
             Text(title,Modifier.weight(1f),color=ink,style=MaterialTheme.typography.labelLarge)
             Text("↗",Modifier.clearAndSetSemantics{},color=ink,style=MaterialTheme.typography.titleMedium)
         }
-        Text(value,color=ink,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+        Text(matrixReading(value),color=ink,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
         val peak=points.filterNotNull().maxOrNull()?.coerceAtLeast(1L)
         if(peak!=null) Canvas(Modifier.fillMaxWidth().height(23.dp)) {
             val dx=size.width/points.size

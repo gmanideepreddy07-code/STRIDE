@@ -11,6 +11,11 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(48,"0.45.0","A new dot-matrix typeface",listOf(
+            "The STRIDE wordmark and Home, Compare and Health headings use a new original dot-matrix typeface.",
+            "Large numbers on your cards, comparison and health charts use matching digits. Units, labels and friend results keep their familiar type.",
+            "Larger text settings automatically switch back to standard lettering. Your underlying readings and screen reader text stay the same."
+        ),"Typography only. Your permissions, sharing settings, goals and data are unchanged."),
         ReleaseNote(47,"0.44.0","Your circle at a glance",listOf(
             "Cardio load leads Home with a dotted daily chart. Sleep and steps each have their own trend card. Date ranges and friend comparisons stay in place.",
             "Friends have separate panels, colour accents and a Compare action. In Compare, look for the favourite star, larger values and rounded filters.",

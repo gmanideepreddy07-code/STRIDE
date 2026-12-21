@@ -71,7 +71,7 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
         if(!isXp && rows.size>1) rows.firstOrNull()?.let { mine ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tone.copy(.13f)).padding(14.dp)) {
                 Text("You",style=MaterialTheme.typography.labelLarge,color=c.onSurface)
-                Text(label(mine.metric,mine.value),color=c.onSurface,style=MaterialTheme.typography.displayMedium)
+                Text(matrixReading(label(mine.metric,mine.value)),color=c.onSurface,style=MaterialTheme.typography.displayMedium)
                 if(partly(mine).isNotEmpty()) Text(partly(mine),style=MaterialTheme.typography.bodySmall)
                 if(!isXp && rows.size>1) Text("The tick on each bar marks your reading.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
             }

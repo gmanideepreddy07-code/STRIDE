@@ -1,5 +1,9 @@
 # Feature matrix
 
+### 0.45.0 · Display typography
+
+21 December 2026 · Local STRIDE 0.45.0-github (48). Added the original 5×7 Stride Matrix typeface for the wordmark, main headings, primary Home and dashboard readings, personal Compare totals and Health chart values. Numeric spans leave labels, separators, other scripts and units in Inter. Above 115% font scaling Inter is used throughout. Standard Compose Text remains selectable by accessibility services. No data, XP, permission or sharing changes.
+
 ### 0.44.0 · Visual hierarchy and host interaction tests
 
 21 December 2026 · Local STRIDE 0.44.0-github (47) visual overhaul. First pass retained on checkpoint/stride-0.44-first-pass (4e48944). Shared shell now uses a neutral ambient background, aligned numerals, a moving tab highlight and separated panels instead of the track photo, runner banner and full-page glass frame. Real Home readings lead with a berry cardio load dot chart, lavender sleep and citrus steps cards. Friend rows, favourites, missing data and period selection remain. Compare separates the owner reading from friend bars, with reference ticks outside the XP ranking. Health uses coordinated accent lines and a scrubbable halo, controls before the chart, grouped summary and connections. Welcome, accounts, profile, privacy and update views use new banners, group headings and revised wording. Reduced motion snaps selection; no live blur. No backend, data model, XP or permission changes.

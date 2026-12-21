@@ -72,7 +72,7 @@ internal fun DayContrast.contextLine(code:String):String =
     Column(Modifier.fillMaxWidth().innerGlass(26).padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         if(title.isNotEmpty()) Text(title,style=MaterialTheme.typography.titleLarge,modifier=Modifier.semantics { heading() })
         Text(day.format(stamp),style=MaterialTheme.typography.labelLarge,color=c.onSurfaceVariant)
-        Text(if(value==null) "No record" else chartValue(code,value),style=MaterialTheme.typography.displayLarge,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        Text(matrixReading(if(value==null) "No record" else chartValue(code,value)),style=MaterialTheme.typography.displayLarge,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
         Text(words,Modifier.background(signal.copy(.12f),RoundedCornerShape(14.dp)).padding(horizontal=10.dp,vertical=6.dp),style=MaterialTheme.typography.bodySmall,color=c.onSurface)
         Canvas(Modifier.fillMaxWidth().height(220.dp).padding(top=18.dp,end=gutter).semantics {
             contentDescription=(title.ifEmpty { "History" })+" by day"

@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 @Composable internal fun HealthHomeContent(history:HealthHistory?,state:Glance,code:String,pick:(String)->Unit,compare:()->Unit,more:Map<String,Map<LocalDate,Long>> = emptyMap(),failed:Set<String> = emptySet(),top:@Composable ()->Unit={},data:()->Unit) {
     val c=MaterialTheme.colorScheme
-    Text("Health",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
+    Text("Health",style=matrixHeading(MaterialTheme.typography.displaySmall),modifier=Modifier.semantics { heading() })
     top()
     val extra=more[code]
     if(history==null && extra==null) {

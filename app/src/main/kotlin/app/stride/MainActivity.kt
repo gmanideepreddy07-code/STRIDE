@@ -299,7 +299,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 @Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text("Compare",Modifier.weight(1f).semantics { heading() },style=if(LargeText()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displayMedium)
+        Text("Compare",Modifier.weight(1f).semantics { heading() },style=if(LargeText()) MaterialTheme.typography.headlineSmall else matrixHeading(MaterialTheme.typography.displaySmall))
         IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
         IconAction(4,"Your profile and updates",click=profile)
     }
