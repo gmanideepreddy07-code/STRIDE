@@ -157,7 +157,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         listOf(CompareStats.period(code,series[code].orEmpty(),span,end))+homePeers(lanes,code,span,end)
     }
     val labelDate=DateTimeFormatter.ofPattern("d MMM")
-    val large=LargeText() || LocalDensity.current.fontScale>1.16f
+    val large=LargeText() || LocalDensity.current.fontScale>1.16f || LocalConfiguration.current.screenWidthDp<350
     val reduced=LocalReducedMotion.current
     val active=detail?.takeIf { it in codes }
     val visible=if(active==null) codes else listOf(active)
@@ -181,11 +181,11 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
     val muted=MaterialTheme.colorScheme.onSurfaceVariant
     val action=MaterialTheme.colorScheme.primary
     val palette=if(dark) accents else listOf(Color(0xFFAB184D),Color(0xFF6341BD),Color(0xFF42610A))
-    Column(Modifier.fillMaxWidth().windowGlass().padding(horizontal=12.dp,vertical=12.dp),
-        verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical=6.dp),
+        verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Your circle",Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.displaySmall)
+                Text("Your circle",Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.displayMedium)
                 Text(if(span==1) "Yesterday  ·  "+end.format(labelDate) else "Daily averages  ·  "+dates.first().format(labelDate)+" – "+end.format(labelDate),
                     color=muted,style=MaterialTheme.typography.bodySmall)
             }
@@ -214,7 +214,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             val own=readings.getValue(code)[0]
             val rounded=RoundedCornerShape(22.dp)
             val fill=Brush.linearGradient(when {
-                load -> listOf(Color(0xFF812558),Color(0xFFBC184B),Color(0xFF9F2949))
+                load -> listOf(Color(0xFF602B72),Color(0xFFBB134B),Color(0xFFB43048))
                 sleep -> listOf(Color(0xFFF1EBFF),Color(0xFFCAB6FF))
                 else -> listOf(Color(0xFFF3FFCD),Color(0xFFD0F582))
             })
@@ -232,7 +232,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                     if(own!=null && partly(own).isNotEmpty()) Text(partly(own),color=text,style=MaterialTheme.typography.labelMedium)
                 }
                 if(load && span>1 && own!=null && !large) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) { Reading() }
+                    Column(Modifier.weight(1.13f)) { Reading() }
                     LoadTrace(values,Modifier.weight(1f))
                 } else {
                     Reading()
@@ -270,7 +270,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             val maxima=visible.associateWith { code -> readings.getValue(code).mapNotNull { it?.value }.maxOrNull() ?: 0 }
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Friends",style=MaterialTheme.typography.headlineSmall,color=ink)
+                    Text("Friends",style=MaterialTheme.typography.headlineMedium,color=ink)
                     Text(homeChecked(date,lanes),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
                         color=muted,style=MaterialTheme.typography.bodySmall)
                 }
@@ -349,7 +349,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         if(codes.any { readings.getValue(it)[0]==null && status(0,it)!="Reading…" }) {
             TextButton(onClick=data) { Text("Check health access",color=action) }
         }
-        TextButton(onClick={all(span,"")},modifier=Modifier.fillMaxWidth()) { Text("Compare all stats  ↗",color=action) }
+        Button(onClick={all(span,"")},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Compare all stats  ↗",color=MaterialTheme.colorScheme.onPrimary) }
     }
     if(editing) AlertDialog(onDismissRequest={editing=false},title={Text("Home comparisons")},text={
         Column(Modifier.verticalScroll(rememberScrollState())) {

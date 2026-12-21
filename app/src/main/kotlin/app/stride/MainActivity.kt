@@ -105,10 +105,9 @@ class MainActivity : ComponentActivity() {
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear() }
         val bright=!LocalStrideColors.current.dark
         val activity=androidx.activity.compose.LocalActivity.current
-        val onTrack=route==Destination.Home.route && model.welcomed && !model.updateOverviewPending
         if(activity!=null) SideEffect {
             androidx.core.view.WindowCompat.getInsetsController(activity.window,activity.window.decorView).run {
-                isAppearanceLightStatusBars=bright && !onTrack
+                isAppearanceLightStatusBars=bright
                 isAppearanceLightNavigationBars=bright
             }
         }
@@ -143,7 +142,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(modifier=Modifier.weight(1f),containerColor=Color.Transparent,bottomBar={
                     if(!rail) Column(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp)
+                        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=16.dp,vertical=8.dp)
                             .pane(r=34).padding(5.dp).selectableGroup().selectionLens(tabs.indexOf(destination),tabs.size)) {
                             tabs.forEach { tab -> NavigationButton(tab,destination==tab,{navigate(tab)},Modifier.weight(1f)) }
                         }
@@ -277,8 +276,8 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     val pageScroll=rememberScrollState()
     LaunchedEffect(topSignal) { if(topSignal>0) pageScroll.scrollTo(0) }
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
-        Spacer(Modifier.fillMaxWidth().background(if(track) lagoon else Color.Transparent).statusBarsPadding())
-        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=744.dp).padding(horizontal=10.dp,vertical=5.dp).windowGlass()).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 15.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 14.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
+        Spacer(Modifier.fillMaxWidth().statusBarsPadding())
+        val page=@Composable { m:Modifier -> Column((if(track) Modifier else Modifier.widthIn(max=744.dp)).then(m).fillMaxWidth().verticalScroll(pageScroll).padding(horizontal=if(track) 0.dp else 18.dp),verticalArrangement=Arrangement.spacedBy(if(track) 0.dp else 16.dp),horizontalAlignment=if(track) Alignment.CenterHorizontally else Alignment.Start) {
             if(!track) Spacer(Modifier.height(1.dp))
             if(demo) Eyebrow("Offline demo")
             CompositionLocalProvider(LocalPageScroll provides pageScroll) { content() }
@@ -300,7 +299,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
 
 @Composable private fun FriendsHeader(requests:Int,section:Int,pick:(Int)->Unit,profile:()->Unit,add:()->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text("Compare",Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.displaySmall)
+        Text("Compare",Modifier.weight(1f).semantics { heading() },style=if(LargeText()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.displayMedium)
         IconAction(13,"Your friends and requests"+if(requests>0) ", $requests waiting" else "",badge=requests,click=add)
         IconAction(4,"Your profile and updates",click=profile)
     }
@@ -331,10 +330,10 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
 }
 @Composable private fun Welcome(onWelcome: (Destination) -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter) {
-        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().padding(14.dp).windowGlass().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.widthIn(max=600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Wordmark()
             Spacer(Modifier.height(24.dp))
-            Text("Compare your week with friends",style=MaterialTheme.typography.displayMedium,modifier=Modifier.semantics { heading() })
+            SignalBanner("Your week, together","Welcome to STRIDE")
             Text("See cardio load, sleep and steps side by side. Start with your own readings or sign in to compare with friends. You control what you share.",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Button(onClick={onWelcome(Destination.Home)},modifier=Modifier.fillMaxWidth()) { Text("Explore my stats") }
@@ -381,13 +380,15 @@ private val Destination.caption:String get()=when(this) { Destination.Compete->"
     Text("Try the local squad conversation. Messages stay on this phone; live invitations and delivery arrive in the social milestone.")
 }
 @Composable private fun Profile(model: DemoController, open:(String)->Unit, reset: () -> Unit) {
-    Text("You",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    SignalBanner("Your profile","STRIDE")
     UpdateControl()
-    Column {
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        SurfaceLabel("Account and privacy")
         ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
-        ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(2,"Sharing check","See what friends get, and what’s stopping it") { open("profile/sharing") }
+        SurfaceLabel("App settings")
+        ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
         ActionTile(3,"Demos and drafts","Sample data and local challenges") { open("samples") }
     }

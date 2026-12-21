@@ -24,8 +24,6 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
 
 private const val WEEK=7
-/** Tablets use the width instead of a centred phone column. */
-private val WIDE=1200.dp
 
 internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:Int=0,
     val board:Map<String,List<SharedAverage>> = emptyMap(),val unavailable:Set<String> = emptySet(),
@@ -118,7 +116,6 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
     find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,allStats:(Int,String)->Unit={ _,_ -> compare(0) },findFriends:()->Unit={compare(0)}) {
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,allStats,findFriends)
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
@@ -138,16 +135,14 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         }
     }
     @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
-    BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=10.dp,vertical=6.dp).windowGlass().padding(15.dp)) {
-        val two=maxWidth>=760.dp && !LargeText()
-        Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
-            if(two) Row(horizontalArrangement=Arrangement.spacedBy(32.dp)) {
-                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(20.dp)) { Goal();Call() }
-                Column(Modifier.weight(1f)) { Day() }
-            } else { Goal();HorizontalDivider();Day() }
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,allStats,findFriends) {
+        Column(Modifier.fillMaxWidth().innerGlass(24).padding(16.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+            Goal()
+            HorizontalDivider()
+            Day()
             if(stats!=null) { HorizontalDivider();stats() }
-            if(faceoff!=null) { HorizontalDivider();Fold("Daily face-off") { faceoff() } }
-            if(!two) Call()
+            if(faceoff!=null) Fold("Daily face-off") { faceoff() }
+            Call()
         }
     }
 }

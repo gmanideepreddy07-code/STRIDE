@@ -11,10 +11,13 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
-        ReleaseNote(47,"0.44.0","A clearer view of your circle",listOf(
+        ReleaseNote(47,"0.44.0","Your circle at a glance",listOf(
             "Cardio load leads Home with a dotted daily chart. Sleep and steps each have their own trend card. Date ranges and friend comparisons stay in place.",
             "Friends have separate panels, colour accents and a Compare action. In Compare, look for the favourite star, larger values and rounded filters.",
+            "Open Compare to see your reading above the group with reference ticks. XP keeps its ranking. Health groups the range controls and separates the summary.",
+            "Simpler backgrounds replace the track and runner. Welcome, profile, sharing checks and update notes use new banners. Profile groups privacy and app settings.",
             "Health charts have stronger lines, lighter points and a selection halo. Missing days still break the line.",
+            "On tablets, personal progress now sits beside your circle. At large text sizes, friend names wrap and comparison tabs stack.",
             "New light and dark surfaces, aligned numbers, updated account icons and clearer introductory text. Navigation and dates use a moving selection with a reduced-motion fallback."
         ),"No changes to permissions, sharing, scoring or stored health data. Cardio load remains an estimate."),
         ReleaseNote(46,"0.43.0","Your favourite, one tap away",listOf(

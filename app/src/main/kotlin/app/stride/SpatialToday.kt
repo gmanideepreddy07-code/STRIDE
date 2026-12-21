@@ -23,8 +23,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.*
 
-private val foam=Color(0xFFACF8DF)
-internal val lagoon=Color(0xFF102B28)
+private val foam=Color(0xFFDEFF86)
+internal val lagoon=Color(0xFF15151C)
 private val frost=Brush.linearGradient(listOf(Color(0xFA302F39),Color(0xFC131319)))
 internal val lime=Brush.linearGradient(listOf(Color(0xFFF3FFBF),Color(0xFFDBFA78),Color(0xFFC0F658)))
 internal fun Modifier.pane(brush:Brush=frost,r:Int=25):Modifier {
@@ -63,7 +63,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                 }
                 drawArc(Color.Black.copy(.33f),135f,270f,false,tl,dim,style=stroke)
                 if(progress>0f) {
-                    drawArc(Brush.horizontalGradient(listOf(Color(0xFF53D7C6),foam,Color(0xFFDAFFAD))),135f,270f*progress,false,tl,dim,style=stroke)
+                    drawArc(Brush.horizontalGradient(listOf(Color(0xFFBBA6FF),foam,Color(0xFFDAFFAD))),135f,270f*progress,false,tl,dim,style=stroke)
                     drawCircle(Color.White,width*.37f,position(progress))
                 }
                 for(i in 0..30) {
@@ -122,7 +122,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,allStats:(Int,String)->Unit,findFriends:()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,save:()->Unit,saving:Boolean,note:String,allStats:(Int,String)->Unit,findFriends:()->Unit,personal:@Composable ()->Unit) {
     val more=GoogleHealth.more
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -156,20 +156,18 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
         }
     }
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0xDD07101F),Color(0x980E192D),Color(0xF2101016)))))
+        val text=MaterialTheme.colorScheme.onSurface
         BoxWithConstraints(Modifier.align(Alignment.TopCenter).widthIn(max=1040.dp).fillMaxWidth().padding(horizontal=15.dp).padding(bottom=18.dp)) {
             val wide=maxWidth>=700.dp && !LargeText()
             Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Wordmark(Modifier.weight(1f),Color.White)
-                    IconAction(10,"Find anything",Color.White,click=find)
-                    IconAction(4,"Your profile and settings",Color.White,click=profile)
+                    Wordmark(Modifier.weight(1f),text)
+                    IconAction(10,"Find anything",text,click=find)
+                    IconAction(4,"Your profile and settings",text,click=profile)
                 }
                 @Composable fun Hero() {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).border(1.dp,Color.White.copy(.32f),RoundedCornerShape(26.dp))) {
-                        Image(painterResource(R.drawable.stride_run),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
-                        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color(0xD410191B),Color(0x3010191B),Color(0x7710191B)))))
-                        Column(Modifier.fillMaxWidth().heightIn(min=142.dp).padding(17.dp),verticalArrangement=Arrangement.SpaceBetween) {
+                    Box(Modifier.fillMaxWidth().glassFace(RoundedCornerShape(24.dp),Brush.linearGradient(listOf(Color(0xFF37295A),Color(0xFF242238))))) {
+                        Column(Modifier.fillMaxWidth().heightIn(min=122.dp).padding(17.dp),verticalArrangement=Arrangement.SpaceBetween) {
                             Text(date.format(DateTimeFormatter.ofPattern("EEE, d MMM")),Modifier.background(Color.Black.copy(.45f),CircleShape).padding(horizontal=12.dp,vertical=6.dp),color=Color.White,style=MaterialTheme.typography.labelMedium)
                             FlowRow(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.SpaceBetween,itemVerticalAlignment=Alignment.CenterVertically) {
                                 Column {
@@ -184,8 +182,8 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                 }
                 if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { CircleBoard(date,lanes,days,state,data,allStats,findFriends) }
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges() }
-                } else { CircleBoard(date,lanes,days,state,data,allStats,findFriends);Hero();Gauges() }
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges();personal() }
+                } else { CircleBoard(date,lanes,days,state,data,allStats,findFriends);Hero();Gauges();personal() }
                 if(note.isNotEmpty()) Text(note,Modifier.pane().padding(12.dp).semantics { liveRegion=LiveRegionMode.Polite },color=Color.White)
             }
         }
@@ -193,11 +191,10 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun BoxScope.RoomBackdrop() {
-    Image(painterResource(R.drawable.stride_room),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
     val dark=app.stride.design.LocalStrideColors.current.dark
+    val background=MaterialTheme.colorScheme.background
     Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-        if(dark) listOf(Color(0xDC061121),Color(0xB2091526),Color(0xE909111E))
-        else listOf(Color(0xF4E8F2FF),Color(0xD4EBF4FE),Color(0xF0DBE7F6)))))
+        listOf(if(dark) Color(0xFF211D2B) else Color(0xFFE9E5F5),background,background))))
 }
 
 @Composable internal fun Modifier.windowGlass():Modifier=panel(28,outer=true)

@@ -16,9 +16,7 @@ import app.stride.domain.ReleaseNotes
     val notes=ReleaseNotes.history.filter { it.code<=BuildConfig.VERSION_CODE }
     val current=notes.first()
     if(!automatic) TextButton(onClick=close) { Text("Back to profile") }
-    Text("What’s new",style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
-    Text(current.title,style=MaterialTheme.typography.displayMedium)
-    Text("STRIDE ${current.version}",style=MaterialTheme.typography.titleMedium)
+    SignalBanner(current.title,"What’s new  /  STRIDE ${current.version}")
     Text(current.changes.first())
     if(automatic) Button(onClick=close,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) { Text("Open STRIDE") }
     ReleaseChanges(current,skipFirst=true)
@@ -40,7 +38,7 @@ import app.stride.domain.ReleaseNotes
 @Composable internal fun ReleaseChanges(note: ReleaseNote,skipFirst:Boolean=false) {
     note.changes.forEachIndexed { index,change ->
         if(skipFirst && index==0) return@forEachIndexed
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().innerGlass(20).padding(16.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(if(skipFirst) "•" else "${index+1}.",color=MaterialTheme.colorScheme.primary)
             Text(change,modifier=Modifier.weight(1f))
         }

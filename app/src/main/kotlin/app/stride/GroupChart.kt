@@ -41,16 +41,20 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
     val c=MaterialTheme.colorScheme
     val s=LocalStrideColors.current
     val reduced=LocalReducedMotion.current
-    val shape=RoundedCornerShape(26.dp)
+
     val quick=listOf(loadIndex,8,0,3)
-    val colors=if(s.dark) listOf(Color(0xFF302B40),Color(0xFF1C1A26)) else listOf(Color(0xFFFFFFFF),Color(0xFFF7F3FF))
-    Column(Modifier.fillMaxWidth().glassFace(shape,Brush.linearGradient(colors),s.dark)
-        .padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    val tone=when(metric) {
+        loadIndex -> if(s.dark) Color(0xFFFF96AE) else Color(0xFFAC164A)
+        0 -> if(s.dark) Color(0xFFCEB4FF) else Color(0xFF6542B3)
+        8 -> if(s.dark) Color(0xFFD6F873) else Color(0xFF436205)
+        else -> s.you
+    }
+    Column(Modifier.fillMaxWidth().innerGlass(26).padding(16.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
         FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(4.dp),itemVerticalAlignment=Alignment.CenterVertically) {
             quick.forEach { i ->
                 Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clip(CircleShape).selectable(metric==i,role=Role.Tab) { metric=i },contentAlignment=Alignment.Center) {
-                    Text(if(i==loadIndex) "Load" else nameFor(i),Modifier.background(if(metric==i) s.you else Color.Transparent,CircleShape).padding(horizontal=8.dp,vertical=8.dp),
-                        color=if(metric==i) c.onPrimary else c.onSurface,style=MaterialTheme.typography.labelLarge)
+                    Text(if(i==loadIndex) "Load" else nameFor(i),Modifier.background(if(metric==i) tone else Color.Transparent,CircleShape).padding(horizontal=8.dp,vertical=8.dp),
+                        color=if(metric==i) (if(s.dark) Color(0xFF121218) else Color.White) else c.onSurface,style=MaterialTheme.typography.labelLarge)
                 }
             }
             TextButton(onClick={showMenu=true}) { Text("More") }
@@ -64,11 +68,19 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
             if(open!=null) TextButton(onClick={open(metric)}) { Text("Details ↗") }
         }
         if(metric==loadIndex) Text("Estimated from heart rate",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
-        visible.forEach { person ->
+        if(!isXp && rows.size>1) rows.firstOrNull()?.let { mine ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tone.copy(.13f)).padding(14.dp)) {
+                Text("You",style=MaterialTheme.typography.labelLarge,color=c.onSurface)
+                Text(label(mine.metric,mine.value),color=c.onSurface,style=MaterialTheme.typography.displayMedium)
+                if(partly(mine).isNotEmpty()) Text(partly(mine),style=MaterialTheme.typography.bodySmall)
+                if(!isXp && rows.size>1) Text("The tick on each bar marks your reading.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            }
+        }
+        visible.filter { isXp || it!=0 || rows.firstOrNull()==null || rows.size==1 }.forEach { person ->
             key(names[person],person) {
                 val row=rows[person]
                 val fraction=comparisonFraction(row?.value,peak)
-                val tint=if(person==0) s.you else s.them
+                val tint=if(person==0 || !isXp) tone else s.them
                 val fill=animateFloatAsState(fraction ?: 0f,if(reduced) snap() else tween(400,easing=FastOutSlowInEasing),label="Relative result")
                 val text=if(row!=null) label(row.metric,row.value) else missing(metric,person).let { if(it=="Tap to read") "Open details" else it }
                 Column(Modifier.fillMaxWidth().semantics(mergeDescendants=true) {},verticalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -81,10 +93,14 @@ internal fun comparisonFraction(value:Int?,peak:Int):Float? =
                             color=if(row==null) c.onSurfaceVariant else c.onSurface)
                     }
                     if(row!=null) {
-                        Canvas(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
+                        Canvas(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape)) {
                             drawRect(tint.copy(.12f))
                             if(fill.value>0f) drawRoundRect(Brush.horizontalGradient(listOf(tint.copy(.65f),tint)),
                                 size=size.copy(width=size.width*fill.value),cornerRadius=androidx.compose.ui.geometry.CornerRadius(size.height/2))
+                            if(!isXp) comparisonFraction(rows.firstOrNull()?.value,peak)?.let {
+                                val tick=if(size.width>8.dp.toPx()) (size.width*it).coerceIn(4.dp.toPx(),size.width-4.dp.toPx()) else size.width/2
+                                drawLine(c.onSurface,androidx.compose.ui.geometry.Offset(tick,0f),androidx.compose.ui.geometry.Offset(tick,size.height),3.dp.toPx())
+                            }
                         }
                         if(partly(row).isNotEmpty()) Text(partly(row),style=MaterialTheme.typography.labelMedium,color=c.onSurfaceVariant)
                     }

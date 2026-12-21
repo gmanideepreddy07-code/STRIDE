@@ -6,7 +6,12 @@ val strideConfig = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val hostUiTests = providers.gradleProperty("strideUiTests").orNull == "true"
 android {
+    if(hostUiTests) {
+        testOptions.unitTests.isIncludeAndroidResources = true
+        sourceSets.getByName("test").kotlin.srcDir("src/hostTest/kotlin")
+    }
     namespace = "app.stride"
     compileSdk = 37
     defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 47; versionName = "0.44.0-github" }
@@ -30,6 +35,12 @@ android {
 }
 dependencies {
     testImplementation(libs.junit)
+    if(hostUiTests) {
+        testImplementation("org.robolectric:robolectric:4.16")
+        testImplementation(platform(libs.compose.bom))
+        testImplementation("androidx.compose.ui:ui-test-junit4")
+        debugImplementation("androidx.compose.ui:ui-test-manifest")
+    }
     testImplementation("org.json:json:20240303")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     implementation("androidx.health.connect:connect-client:1.1.0")

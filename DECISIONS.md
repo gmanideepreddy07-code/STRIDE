@@ -1,5 +1,9 @@
 # Decisions
 
+### 0.44.0 · Visual hierarchy
+
+Adapt the grouping, dotted graphics and colour contrast in Illia Aristov’s Kolo case study to STRIDE’s existing metrics. No borrowed assets or synthetic recovery score. Use gradients and a translated selection lens without live blur. Test real Compose callbacks locally with synthetic data using opt-in host test dependencies only.
+
 ### Favourites and recency · 0.43.0
 
 Use Compare’s account-specific favourite on Home. Reorder display indices only. Keep the Home period separate from Compare preferences. The check time refers to a successful group fetch, never to a watch sync. Home refresh only lists summaries.

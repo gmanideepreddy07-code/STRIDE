@@ -2,6 +2,9 @@ package app.stride
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -24,11 +27,12 @@ internal fun Modifier.glassFace(shape:RoundedCornerShape,fill:Brush,dark:Boolean
         Brush.linearGradient(when {
             outer && dark -> listOf(Color(0xF324232C),Color(0xF5121219),Color(0xF51A1822))
             outer -> listOf(Color(0xF8FFFFFF),Color(0xF0EEEDF4))
-            dark -> listOf(Color(0xFF302F39),Color(0xFF23222D))
-            else -> listOf(Color.White,Color(0xFFF9F8FC))
+            dark -> listOf(Color(0xFF28272F),Color(0xFF1E1D24))
+            else -> listOf(Color.White,Color(0xFFFEFDFF))
         })
     }
-    return glassFace(RoundedCornerShape(radius.dp),fill,dark)
+    return if(outer) glassFace(RoundedCornerShape(radius.dp),fill,dark)
+        else clip(RoundedCornerShape(radius.dp)).background(fill)
 }
 
 // A single selection lens moves behind equal-width targets. Labels never rely on the lens for contrast.
@@ -50,4 +54,30 @@ internal fun Modifier.glassFace(shape:RoundedCornerShape,fill:Brush,dark:Boolean
             }
         }
     }
+}
+
+/** A decorative frequency pattern, isolated from measurement plots and screen readers. */
+@Composable internal fun SignalBanner(title:String,caption:String,modifier:Modifier=Modifier) {
+    val big=androidx.compose.ui.platform.LocalDensity.current.fontScale>1.25f
+    val brush=remember { Brush.linearGradient(listOf(Color(0xFF672A69),Color(0xFFB9144F),Color(0xFFAD3247))) }
+    Box(modifier.fillMaxWidth().glassFace(RoundedCornerShape(28.dp),brush).padding(20.dp)) {
+        if(!big) Canvas(Modifier.matchParentSize()) {
+            val cell=minOf(size.width/38f,size.height/10f)
+            repeat(10) { i ->
+                val rows=listOf(2,4,6,8,5,3,5,9,7,4)[i]
+                repeat(rows) { j ->
+                    drawCircle(Color.White.copy(.35f+j*.055f),cell*.31f,Offset(size.width-cell*(i+.5f),size.height/2+(j-(rows-1)/2f)*cell))
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth(if(big) 1f else .71f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text(caption,color=Color.White,style=MaterialTheme.typography.labelLarge)
+            Text(title,Modifier.semantics { heading() },color=Color.White,style=MaterialTheme.typography.displaySmall)
+        }
+    }
+}
+
+@Composable internal fun SurfaceLabel(text:String) {
+    Text(text,Modifier.padding(top=10.dp,bottom=4.dp).semantics { heading() },
+        style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
 }

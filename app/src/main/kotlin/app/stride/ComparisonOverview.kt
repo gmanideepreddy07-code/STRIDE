@@ -38,7 +38,7 @@ private fun shown(i:Int,value:Int)=metrics[i].first.let { if(it=="steps") "%,d".
     Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(25.dp)).background(if(on) s.them else MaterialTheme.colorScheme.surfaceVariant.copy(.5f))
         .border(1.5.dp,if(on) Color.Transparent else s.line,RoundedCornerShape(25.dp)).selectable(on,role=Role.Tab,onClick=click)
         .semantics { if(favourite) stateDescription="Favourite" }.padding(horizontal=16.dp),contentAlignment=Alignment.Center) {
-        Text(if(favourite) "★ $name" else name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=1)
+        Text(if(favourite) "★ $name" else name,style=MaterialTheme.typography.labelLarge,color=if(on) s.onThem else MaterialTheme.colorScheme.onSurface,maxLines=if(LargeText()) 3 else 1,overflow=TextOverflow.Ellipsis)
     }
 }
 
@@ -83,10 +83,13 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
     val scroll=rememberScrollState()
     // Keep the chosen person visible when they sit off the right edge.
     LaunchedEffect(active,scroll.maxValue) { if(active>2 && names.size>1) scroll.scrollTo(scroll.maxValue*active/(names.size-1)) }
-    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+    @Composable fun People() {
         PersonChip("Everyone",active==0,false) { choose(0) }
         names.indices.drop(1).forEach { i -> PersonChip(display[i],active==i,i==favourite) { choose(i) } }
     }
+    if(LargeText()) FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp),
+        verticalArrangement=Arrangement.spacedBy(6.dp)) { People() }
+    else Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { People() }
     between()
     GroupChart(display,values,active,span,::absent,if(sample) null else pick)
     val xp=values[3]

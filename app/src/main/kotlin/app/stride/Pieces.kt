@@ -30,6 +30,10 @@ import kotlin.math.*
 @Composable internal fun LargeText()=LocalDensity.current.fontScale>1.35f
 
 @Composable internal fun SubTabs(labels:List<String>,active:Int,pick:(Int)->Unit) {
+    if(LargeText()) {
+        SectionPicker(labels,active,onPick=pick)
+        return
+    }
     Row(Modifier.fillMaxWidth().innerGlass(30).horizontalScroll(rememberScrollState()).selectableGroup().padding(4.dp),
         horizontalArrangement=Arrangement.SpaceEvenly) {
         labels.forEachIndexed { i,label ->
