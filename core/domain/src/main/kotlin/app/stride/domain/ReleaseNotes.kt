@@ -15,7 +15,9 @@ object ReleaseNotes {
             "Everyone’s days now count towards The Relay at the same time. There are no turns and nothing to pass on.",
             "Tap Join The Relay once. After that, each day you reach your own usual steps or sleep moves the baton one leg by itself.",
             "If you work out with a friend, you both add a leg that day. The card shows who counted today.",
-            "You can stop counting your days on the card whenever you like."
+            "You can stop counting your days on the card whenever you like.",
+            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
+            "STRIDE now looks for updates every hour instead of every six."
         ),"A day counts when you open STRIDE on that day or the next. Friends on 0.47.0 still tap Pass the baton, and their legs count too. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(51,"0.47.0","The Relay",listOf(
             "Carry one baton from Hyderabad to Goa with your friends each week. Your own usual steps or sleep moves it one leg, so everyone counts the same.",
@@ -24,7 +26,6 @@ object ReleaseNotes {
             "Friends see that you ran your leg, never your readings. Challenge notifications can tell you when a friend passes you the baton."
         ),"The Relay needs the matching server update and at least one friend. Your relay is you and your own friends, so theirs can include other people. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
-            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
             "A new Today tab holds your own day: steps, sleep, today’s challenges, weekly goal, last week and the daily face-off. Home is now just you and your friends.",
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",
