@@ -89,3 +89,21 @@ internal object PhoneStats {
         }
     }
 }
+
+/** Metres inside running workouts for each of the last 30 days. Null without access, so it is never mistaken for no running. */
+internal suspend fun runMeters(ctx:Context):Map<LocalDate,Long>? = try {
+    val client=HealthConnectClient.getOrCreate(ctx)
+    val granted=client.permissionController.getGrantedPermissions()
+    if(!granted.containsAll(listOf("exercise","distance").map { HealthPermission.getReadPermission(recordFor(it)) })) null else {
+        val zone=ZoneId.systemDefault()
+        val runs=client.recordsFor(ExerciseSessionRecord::class,TimeRangeFilter.between(LocalDate.now().minusDays(30).atStartOfDay(zone).toInstant(),Instant.now()))
+            .filter { it.exerciseType in setOf(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL) &&
+                it.metadata.recordingMethod!=androidx.health.connect.client.records.metadata.Metadata.RECORDING_METHOD_MANUAL_ENTRY }
+        // Two apps can save the same run, so overlapping times are read once.
+        ComparisonMath.merged(runs.map { it.startTime.toEpochMilli() to it.endTime.toEpochMilli() }).mapNotNull { (from,to) ->
+            val start=Instant.ofEpochMilli(from)
+            client.aggregate(androidx.health.connect.client.request.AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL),TimeRangeFilter.between(start,Instant.ofEpochMilli(to))))[DistanceRecord.DISTANCE_TOTAL]
+                ?.let { start.atZone(zone).toLocalDate() to it.inMeters }
+        }.groupBy({ it.first },{ it.second }).mapValues { it.value.sum().roundToLong() }
+    }
+} catch(e:CancellationException) { throw e } catch(_:Exception) { null }

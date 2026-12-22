@@ -11,6 +11,15 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(52,"0.48.0","Your own relay",listOf(
+            "The Relay has its own tab, and it no longer shows on Home. Choose 7 to 30 days, your rest days, the distance for each run day and which friends are in it.",
+            "Runs count from real kilometres in Health Connect or Google Health. Choose walks and runs, or only running workouts.",
+            "You and your friends count at the same time. There are no turns and no button to press each day.",
+            "Settings lock when a relay starts. After that you can cancel it or start a new one.",
+            "Do all your runs in time for a postcard and 50 XP.",
+            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
+            "STRIDE now looks for updates every hour instead of every six."
+        ),"The new relay needs the matching server update, and friends need 0.48.0 to join. The weekly relay from 0.47.0 ends here. Runs are added when you open the Relay tab. Distance comes from each person’s device and isn’t independently checked, and with walks and runs, distance typed into another app can count."),
         ReleaseNote(51,"0.47.0","The Relay",listOf(
             "Carry one baton from Hyderabad to Goa with your friends each week. Your own usual steps or sleep moves it one leg, so everyone counts the same.",
             "Reach Goa by Sunday and everyone who ran a leg gets a postcard and 50 XP. Days off never move the baton back.",
@@ -18,7 +27,6 @@ object ReleaseNotes {
             "Friends see that you ran your leg, never your readings. Challenge notifications can tell you when a friend passes you the baton."
         ),"The Relay needs the matching server update and at least one friend. Your relay is you and your own friends, so theirs can include other people. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
-            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
             "A new Today tab holds your own day: steps, sleep, today’s challenges, weekly goal, last week and the daily face-off. Home is now just you and your friends.",
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",

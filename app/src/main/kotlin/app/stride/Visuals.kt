@@ -85,6 +85,11 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
                 drawLine(color,Offset(w*.8f,h*.24f),Offset(w*.8f,h*.54f),1.7.dp.toPx(),StrokeCap.Round)
                 drawLine(color,Offset(w*.65f,h*.39f),Offset(w*.95f,h*.39f),1.7.dp.toPx(),StrokeCap.Round)
             }
+            14 -> rotate(-40f) {
+                drawRoundRect(color,Offset(w*.06f,h*.36f),Size(w*.88f,h*.28f),androidx.compose.ui.geometry.CornerRadius(h*.14f),style=stroke)
+                drawLine(color,Offset(w*.33f,h*.36f),Offset(w*.33f,h*.64f),1.7.dp.toPx())
+                drawLine(color,Offset(w*.67f,h*.36f),Offset(w*.67f,h*.64f),1.7.dp.toPx())
+            }
             11,12 -> {
                 val star=Path().apply {
                     repeat(10) { n ->

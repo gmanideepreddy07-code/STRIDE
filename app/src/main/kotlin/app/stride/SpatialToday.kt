@@ -122,7 +122,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,all:(Int,String)->Unit,findFriends:()->Unit,day:Boolean,relay:(@Composable ()->Unit)?,top:@Composable ()->Unit,personal:@Composable ()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,all:(Int,String)->Unit,findFriends:()->Unit,day:Boolean,top:@Composable ()->Unit,personal:@Composable ()->Unit) {
     val more=allStats
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -180,7 +180,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                         }
                     }
                 }
-                if(!day) Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max=744.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { relay?.invoke();CircleBoard(date,lanes,days,state,data,all,findFriends) }
+                if(!day) Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max=744.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { CircleBoard(date,lanes,days,state,data,all,findFriends) }
                 else if(wide) Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges() }
                     Column(Modifier.weight(1f)) { personal() }

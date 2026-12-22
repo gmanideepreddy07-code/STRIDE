@@ -3,6 +3,11 @@ package app.stride.domain
 import kotlin.math.roundToLong
 
 object ComparisonMath {
+    /** Joins overlapping times, so nothing inside them is read twice. */
+    fun merged(times:List<Pair<Long,Long>>):List<Pair<Long,Long>> = times.sortedBy { it.first }.fold(emptyList()) { done,next ->
+        val last=done.lastOrNull()
+        if(last==null || next.first>last.second) done+next else done.dropLast(1)+(last.first to maxOf(last.second,next.second))
+    }
     fun stageMinutes(intervals:List<Pair<Long,Long>>,start:Long,end:Long):Long? {
         var cursor=start
         var total=0L

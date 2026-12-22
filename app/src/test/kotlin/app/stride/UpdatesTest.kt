@@ -20,6 +20,6 @@ class UpdatesTest {
             assertFalse(ReleaseFeed.allowed(URL(bad)))
         assertTrue(ReleaseFeed.due(0,10))
         assertFalse(ReleaseFeed.due(100,10))
-        assertTrue(ReleaseFeed.due(21600000L,0))
+        assertFalse(ReleaseFeed.due(3599999L,0));assertTrue(ReleaseFeed.due(3600000L,0))
     }
 }

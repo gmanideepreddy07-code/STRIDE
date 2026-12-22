@@ -1390,3 +1390,5 @@ Built: all stats and friend comparison on Today, automatic sharing after one con
 0.46.0 (local): Challenge everyone and XP leaderboard implemented; live server pending migration. Compare Everyone and single friend implemented, unverified while signed in on a device. Group chat and group challenges removed from the client.
 
 0.47.0 (local): The Relay implemented with card, one route, postcards, XP and optional notification; released; server live; card and tutorial checked signed in; unverified between two accounts.
+
+0.48.0 (local): Relay tab with locked settings, invitations, real distance and rest days implemented; server migration not run; unreleased, unverified signed in.

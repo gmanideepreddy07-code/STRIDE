@@ -38,7 +38,7 @@ internal object ReleaseFeed {
         .matchEntire(tag)?.groupValues?.get(1)?.toIntOrNull()
     fun allowed(url:URL)=url.protocol=="https" && url.port in listOf(-1,443) &&
         url.userInfo==null && url.host in setOf("api.github.com","github.com","release-assets.githubusercontent.com","objects.githubusercontent.com")
-    fun due(now:Long,last:Long)=now<last || now-last>=6*60*60*1000L
+    fun due(now:Long,last:Long)=now<last || now-last>=60*60*1000L
 }
 
 private data class NewBuild(val version:String,val code:Int,val notes:String,val url:String,val sha:String,val size:Long)

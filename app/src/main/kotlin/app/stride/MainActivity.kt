@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
         route==null -> initialDestination
         route=="compete" -> Destination.Compete
         route=="today" -> Destination.Today
+        route=="relay" -> Destination.Relay
         route=="analytics" || route?.startsWith("health/")==true || route=="settings/health" -> Destination.Analytics
         route in listOf("squads","requests","challenges") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
         else -> Destination.Home
@@ -197,6 +198,7 @@ class MainActivity : ComponentActivity() {
                                                 else -> { header();EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") } }
                                             }
                                         }
+                                        Destination.Relay -> if(online!=null) RelayPage(online) { open("health/data") } else Text("Account preview")
                                         Destination.Profile -> {
                                             TextButton(onClick={if(!navController.popBackStack()) navigate(Destination.Compete)}) { Text("Back") }
                                             Profile(model,::open) { confirmReset=true }
@@ -312,15 +314,15 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     SubTabs(listOf("Stats",if(waiting>0) "Challenges ($waiting)" else "Challenges"),section,pick)
 }
 
-private val tabs=listOf(Destination.Home,Destination.Today,Destination.Compete,Destination.Analytics)
-private val Destination.glyph:Int get()=when(this) { Destination.Compete->2; Destination.Analytics->1; Destination.Today->8; else->0 }
-private val Destination.caption:String get()=when(this) { Destination.Compete->"Compare"; Destination.Analytics->"Health"; Destination.Today->"Today"; else->"Home" }
+private val tabs=listOf(Destination.Home,Destination.Today,Destination.Compete,Destination.Relay,Destination.Analytics)
+private val Destination.glyph:Int get()=when(this) { Destination.Relay->14; Destination.Compete->2; Destination.Analytics->1; Destination.Today->8; else->0 }
+private val Destination.caption:String get()=when(this) { Destination.Relay->"Relay"; Destination.Compete->"Compare"; Destination.Analytics->"Health"; Destination.Today->"Today"; else->"Home" }
 
 @Composable private fun NavigationButton(tab: Destination, active: Boolean, click: () -> Unit, modifier: Modifier, vertical:Boolean=false) {
     val c=MaterialTheme.colorScheme
     val tint=if(active) Color(0xFFE0FF8C) else Color(0xFFD2DCEA)
     if(!vertical) {
-        // Four names share the width of a phone, so the bar grows with text size only as far as they fit.
+        // Five names share the width of a phone, so the bar grows with text size only as far as they fit.
         val density=androidx.compose.ui.platform.LocalDensity.current
         CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,density.fontScale.coerceAtMost(1.1f))) {
             Column(modifier.clip(RoundedCornerShape(28.dp)).selectable(active,role=Role.Tab,onClick=click).heightIn(min=56.dp).padding(vertical=4.dp),

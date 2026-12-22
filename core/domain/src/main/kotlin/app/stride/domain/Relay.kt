@@ -2,29 +2,50 @@ package app.stride.domain
 
 import java.time.LocalDate
 
-data class RelayLeg(val member:String,val day:LocalDate)
-data class Postcard(val week:LocalDate,val runners:List<String>)
-/** This week's baton for you and your friends. [goal] is null without friends; [mine] also covers yesterday, which can be last week. */
-data class Relay(val goal:Int?,val legs:List<RelayLeg>,val mine:Set<LocalDate>,val postcards:List<Postcard>)
+/** Chosen once. A started relay can only be cancelled or replaced, never changed. */
+data class RelayPlan(val days:Int=7,val rest:Int=2,val meters:Int=3000,val runsOnly:Boolean=false) {
+    val runs get()=days-rest
+    val km get()="${meters/1000} km"
+    /** Changing the length keeps the rest days possible. */
+    fun lasting(value:Int)=value.coerceIn(DAYS).let { copy(days=it,rest=rest.coerceIn(restRange(it))) }
+    companion object {
+        // The server checks the same limits. Phones only keep 30 days of readings.
+        val DAYS=7..30
+        val KM=1..21
+        /** At least one rest day in every full week, and always more running than resting. */
+        fun restRange(days:Int)=days/7..days/2
+    }
+}
+data class Runner(val id:String,val joined:Boolean,val finished:Boolean,val legs:Set<LocalDate>)
+data class Relay(val id:String,val creator:String,val starts:LocalDate,val plan:RelayPlan,val cancelled:Boolean,val team:List<Runner>) {
+    val ends:LocalDate get()=starts.plusDays(plan.days-1L)
+    fun runner(id:String?)=team.firstOrNull { it.id==id }
+}
 
-/** Everyone runs against their own usual day, so a beginner moves the baton as far as an athlete. A missed day never moves it back. */
 object Relays {
-    // shortcut: one route for every week. Add more here, picked by week, once people have finished this one.
+    // shortcut: one route for every relay. Add more here once people have finished this one.
     val stops=listOf("Hyderabad","Kurnool","Ballari","Hampi","Hubballi","Goa")
     val route=stops.first()+" to "+stops.last()
+    /** Everyone who joined carries it together, so two people running on one day are two legs. */
+    fun legs(relay:Relay)=relay.team.filter { it.joined }.sumOf { it.legs.size }
+    fun goal(relay:Relay)=relay.plan.runs*relay.team.count { it.joined }.coerceAtLeast(1)
     fun fraction(legs:Int,goal:Int)=(legs.toFloat()/goal).coerceIn(0f,1f)
     /** The last stop already reached. */
     fun stop(legs:Int,goal:Int)=stops[legs.coerceIn(0,goal)*(stops.size-1)/goal]
-    fun monday(day:LocalDate):LocalDate=day.minusDays(day.dayOfWeek.value-1L)
 
-    /** The low end of the usual range, so an ordinary day is enough. Null while there are too few days to know. */
-    fun target(points:Map<LocalDate,Long>,day:LocalDate):Long?=DailyBrief.usual(points.toList(),day)?.first
-    /** Any reading counts until the usual range is known. No reading is never a failure, only a wait. */
-    private fun reached(points:Map<LocalDate,Long>,day:LocalDate):Boolean {
-        val value=points[day] ?: return false
-        return value>0 && value>=(target(points,day) ?: 0)
+    /** The one I joined that is still on, or ended in the last days so a late watch sync can still count. */
+    fun current(all:List<Relay>,me:String,today:LocalDate)=all.firstOrNull { it.runner(me)?.joined==true && !it.cancelled && today<=it.ends.plusDays(2) }
+    fun invites(all:List<Relay>,me:String)=all.filter { it.runner(me)?.joined==false && !it.cancelled }
+    fun postcards(all:List<Relay>,me:String)=all.filter { it.runner(me)?.finished==true }
+
+    /** Days whose real distance reached the plan and that the server doesn't have yet. No reading is never a run. */
+    fun ready(relay:Relay,me:String,meters:Map<LocalDate,Long>,today:LocalDate):List<LocalDate> {
+        val mine=relay.runner(me)?.takeIf { it.joined && !it.finished } ?: return emptyList()
+        return meters.filter { (day,m) -> day>=relay.starts && day<=minOf(relay.ends,today) && m>=relay.plan.meters && day !in mine.legs }.keys.sorted().take(relay.plan.runs-mine.legs.size)
     }
-    /** The day this person can pass the baton for: today, or yesterday when a watch synced late. */
-    fun ready(relay:Relay,steps:Map<LocalDate,Long>,sleep:Map<LocalDate,Long>,today:LocalDate):LocalDate?=
-        listOf(today,today.minusDays(1)).firstOrNull { it !in relay.mine && (reached(steps,it) || reached(sleep,it)) }
+    /** Rest days still free. Today isn't a rest day until it is over. Below zero, the runs no longer fit. */
+    fun restLeft(relay:Relay,runner:Runner,today:LocalDate):Int {
+        val past=(java.time.temporal.ChronoUnit.DAYS.between(relay.starts,minOf(today,relay.ends.plusDays(1)))).toInt().coerceAtLeast(0)
+        return relay.plan.rest-(past-runner.legs.count { it<today })
+    }
 }

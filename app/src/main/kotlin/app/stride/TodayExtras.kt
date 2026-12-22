@@ -30,13 +30,8 @@ internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDu
         }
 }
 
-/** At most one a day, and only while this person hasn't run their leg. */
-internal fun batonNotice(relay:Relay?,me:String?,names:Map<String,String>,today:LocalDate):Invite? {
-    val goal=relay?.goal ?: return null
-    if(me==null || today in relay.mine) return null
-    val last=relay.legs.lastOrNull { it.day==today && it.member!=me } ?: return null
-    return Invite("${names[last.member]?.substringBefore(" · @") ?: "A friend"} passed you the baton",
-        if(relay.legs.size>=goal) "It reached ${Relays.stops.last()}!" else "It’s in ${Relays.stop(relay.legs.size,goal)}, ${relay.legs.size} of $goal legs run","home","baton-$today")
+internal fun relayInvites(relays:List<Relay>?,me:String?,names:Map<String,String>):List<Invite> =if(me==null) emptyList() else Relays.invites(relays.orEmpty(),me).map {
+    Invite("${names[it.creator]?.substringBefore(" · @") ?: "A friend"} invited you to a relay","${it.plan.days} days, ${it.plan.km} on ${it.plan.runs} of them","relay","relay-${it.id}")
 }
 
 @Composable internal fun InviteList(list:List<Invite>,open:(String)->Unit) {
