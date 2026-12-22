@@ -114,12 +114,12 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now(),model.challenges.orEmpty(),date),invite=invite,
         recap=remember(xp,glance.history,date) { WeekRecap.of(xp?.dates.orEmpty(),glance.history?.points(HealthMetric.SleepMinutes).orEmpty(),glance.history?.points(HealthMetric.Steps).orEmpty(),date) },
         faceoffs={ start -> model?.session?.userId?.let { weekTally(ctx,it,start) } ?: emptyList() },
-        day=day,all=all,findFriends=findFriends,relay=if(model==null) null else {{ RelaySection(model,glance.history,date,data) }},stats=if(preview || model?.session==null) null else {{ model.session?.userId?.let { SharingStatus(it) } }})
+        day=day,all=all,findFriends=findFriends,stats=if(preview || model?.session==null) null else {{ model.session?.userId?.let { SharingStatus(it) } }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
     find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,
-    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },day:Boolean=false,all:(Int,String)->Unit={ _,_ -> compare(0) },findFriends:()->Unit={compare(0)},relay:(@Composable ()->Unit)?=null) {
+    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },day:Boolean=false,all:(Int,String)->Unit={ _,_ -> compare(0) },findFriends:()->Unit={compare(0)}) {
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
@@ -139,7 +139,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         }
     }
     @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,all,findFriends,day,relay,top={
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,all,findFriends,day,top={
         val shown=if(day) waiting.filter { it.route=="challenges" } else waiting
         if(shown.isNotEmpty()) InviteList(shown,invite)
     }) {

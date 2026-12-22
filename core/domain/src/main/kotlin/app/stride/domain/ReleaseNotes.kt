@@ -11,14 +11,15 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
-        ReleaseNote(52,"0.48.0","The Relay, together",listOf(
-            "Everyone’s days now count towards The Relay at the same time. There are no turns and nothing to pass on.",
-            "Tap Join The Relay once. After that, each day you reach your own usual steps or sleep moves the baton one leg by itself.",
-            "If you work out with a friend, you both add a leg that day. The card shows who counted today.",
-            "You can stop counting your days on the card whenever you like.",
+        ReleaseNote(52,"0.48.0","Your own relay",listOf(
+            "The Relay has its own tab, and it no longer shows on Home. Choose 7 to 30 days, your rest days, the distance for each run day and which friends are in it.",
+            "Runs count from real kilometres in Health Connect or Google Health. Choose walks and runs, or only running workouts.",
+            "You and your friends count at the same time. There are no turns and no button to press each day.",
+            "Settings lock when a relay starts. After that you can cancel it or start a new one.",
+            "Do all your runs in time for a postcard and 50 XP.",
             "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
             "STRIDE now looks for updates every hour instead of every six."
-        ),"A day counts when you open STRIDE on that day or the next. Friends on 0.47.0 still tap Pass the baton, and their legs count too. Legs come from each person’s device and aren’t independently checked."),
+        ),"The new relay needs the matching server update, and friends need 0.48.0 to join. The weekly relay from 0.47.0 ends here. Runs are added when you open the Relay tab. Distance comes from each person’s device and isn’t independently checked, and with walks and runs, distance typed into another app can count."),
         ReleaseNote(51,"0.47.0","The Relay",listOf(
             "Carry one baton from Hyderabad to Goa with your friends each week. Your own usual steps or sleep moves it one leg, so everyone counts the same.",
             "Reach Goa by Sunday and everyone who ran a leg gets a postcard and 50 XP. Days off never move the baton back.",

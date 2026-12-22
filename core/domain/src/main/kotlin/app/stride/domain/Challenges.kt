@@ -44,6 +44,11 @@ object Challenges {
         "Invalid day" -> "That day isn’t open. Check your phone’s date and time."
         "Closed" -> "This challenge isn’t open right now, so it can’t be claimed."
         "Unavailable" -> "This challenge is no longer available. Its sender may not be your friend any more."
+        "Too many new relays today" -> "You’ve started five relays today. Try again tomorrow."
+        "It is too late to join this relay" -> "It’s too late to join this relay. There aren’t enough days left for every run."
+        "Leave your current relay first" -> "Leave or cancel your current relay before you join another."
+        "This relay is no longer running" -> "This relay is no longer running. Pull down to refresh."
+        "Choose up to nine friends" -> "One of these people isn’t your friend any more. Pull down to refresh, then choose again."
         else -> null
     }
     /** Friends' challenges this person hasn't finished yet. */

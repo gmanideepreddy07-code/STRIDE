@@ -18,20 +18,20 @@ import app.stride.domain.*
 
 private data class GuideStep(val title:String,val text:String,val at:Float)
 private val guide=listOf(
-    GuideStep("One baton, all your friends","Each week you and your friends carry one baton from ${Relays.stops.first()} to ${Relays.stops.last()}. Everyone’s days count at the same time, so there are no turns.",0f),
-    GuideStep("Your usual day is enough","Join once. Then each day you reach your own usual steps or sleep moves the baton one leg by itself. If you and a friend both do it, that’s two legs. Friends see that you ran, never your readings.",.4f),
-    GuideStep("Days off are fine","Each person adds up to one leg a day. If you miss a day, the baton waits. It never goes back. Open STRIDE today or tomorrow for a day to count.",.8f),
-    GuideStep("Make it to ${Relays.stops.last()}","Arrive by Sunday and everyone who ran a leg gets a postcard and ${Challenges.XP} XP. A new race starts on Monday.",1f))
+    GuideStep("Make it your own","Choose how many days, how many rest days and how far to go on each run day. Then pick the friends who carry the baton with you.",0f),
+    GuideStep("Real kilometres only","STRIDE checks your distance in Health Connect or Google Health. Reach it and the day counts by itself, for you and your friends at the same time.",.4f),
+    GuideStep("Rest days are part of it","Everyone uses their own rest days whenever they like. The baton never goes back. If you forget to open this tab, STRIDE adds your runs next time.",.8f),
+    GuideStep("Make it to ${Relays.stops.last()}","Do all your runs in time for a postcard and ${Challenges.XP} XP. Settings lock at the start: after that you can only cancel or start a new relay.",1f))
 
 /** Opens once by itself when [ready], then only when [content] asks. */
 @Composable internal fun WithRelayGuide(ready:Boolean,content:@Composable (help:()->Unit)->Unit) {
     val ctx=LocalContext.current.applicationContext
     val prefs=remember { ctx.getSharedPreferences("stride_relay",Context.MODE_PRIVATE) }
-    var seen by remember { mutableStateOf(prefs.getBoolean("guide_seen",false)) }
+    var seen by remember { mutableStateOf(prefs.getBoolean("custom_guide_seen",false)) }
     var asked by rememberSaveable { mutableStateOf(false) }
     content { asked=true }
-    if(asked || (ready && !seen)) Dialog(onDismissRequest={ prefs.edit().putBoolean("guide_seen",true).apply();seen=true;asked=false }) {
-        RelayGuide { prefs.edit().putBoolean("guide_seen",true).apply();seen=true;asked=false }
+    if(asked || (ready && !seen)) Dialog(onDismissRequest={ prefs.edit().putBoolean("custom_guide_seen",true).apply();seen=true;asked=false }) {
+        RelayGuide { prefs.edit().putBoolean("custom_guide_seen",true).apply();seen=true;asked=false }
     }
 }
 

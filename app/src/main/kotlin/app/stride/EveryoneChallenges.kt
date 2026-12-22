@@ -62,7 +62,7 @@ import kotlinx.coroutines.delay
     val s=LocalStrideColors.current
     val places=FriendBoard.xpPlaces(board.map { it.second })
     PersonBars(board.mapIndexed { i,(id,xp) -> PersonBar("${places[i]}. "+(names[id] ?: "Friend"),xp,"%,d XP".format(xp),if(id==me) s.you else s.them) })
-    Text("Each finished challenge is ${Challenges.XP} XP, once per stat a day. A finished relay week is ${Challenges.XP} XP too. Results come from each person’s own device.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+    Text("Each finished challenge is ${Challenges.XP} XP, once per stat a day. Results come from each person’s own device.",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
     val past=items-live.toSet()
     if(past.isNotEmpty()) Fold("Last 7 days","past challenges") {
         past.forEach { item ->

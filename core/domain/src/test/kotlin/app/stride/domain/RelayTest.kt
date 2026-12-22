@@ -5,35 +5,54 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RelayTest {
-    private val today=LocalDate.of(2026,12,22)
-    private val relay=Relay(6,emptyList(),emptySet(),emptyList())
-    private fun usual(value:Long)=(1L..14L).associate { today.minusDays(it) to value }
-    @Test fun anOrdinaryDayIsEnoughForAnyone() {
-        assertEquals(today,Relays.ready(relay.copy(mine=setOf(today.minusDays(1))),usual(2000)+(today to 2000L),emptyMap(),today))
-        assertEquals(today,Relays.ready(relay.copy(mine=setOf(today.minusDays(1))),usual(15000)+(today to 15000L),emptyMap(),today))
-        assertNull(Relays.ready(relay.copy(mine=setOf(today.minusDays(1))),usual(15000)+(today to 2000L),emptyMap(),today))
+    private val start=LocalDate.of(2026,12,1)
+    private fun relay(vararg mine:Int,plan:RelayPlan=RelayPlan(25,5,5000),finished:Boolean=false)=Relay("r","me",start,plan,false,
+        listOf(Runner("me",true,finished,mine.map { start.plusDays(it.toLong()) }.toSet()),Runner("a",true,false,setOf(start)),Runner("b",false,false,emptySet())))
+    private fun km(vararg days:Pair<Int,Long>)=days.associate { start.plusDays(it.first.toLong()) to it.second }
+    @Test fun restDaysAlwaysFitTheLength() {
+        assertEquals(20,RelayPlan(25,5).runs)
+        for(days in RelayPlan.DAYS) for(rest in RelayPlan.restRange(days)) assertTrue(days-rest>=rest && rest>=1)
+        assertEquals(RelayPlan(7,3),RelayPlan(30,15).lasting(7))
+        assertEquals(RelayPlan(30,4),RelayPlan(7,1).lasting(99))
     }
-    @Test fun sleepCountsAsMuchAsSteps() {
-        assertEquals(today,Relays.ready(relay,emptyMap(),usual(420)+(today to 430L),today))
+    @Test fun onlyRealKilometresAreALeg() {
+        val today=start.plusDays(3)
+        assertEquals(listOf(start,today),Relays.ready(relay(),"me",km(-1 to 9000L,0 to 5000L,1 to 4999L,3 to 7200L,4 to 9000L),today))
+        assertTrue(Relays.ready(relay(),"me",emptyMap(),today).isEmpty())
+        assertTrue(Relays.ready(relay(),"b",km(0 to 9000L),today).isEmpty())
     }
-    @Test fun aNewPersonCanJoinOnTheFirstDay() {
-        assertEquals(today,Relays.ready(relay,mapOf(today to 300L),emptyMap(),today))
-        assertNull(Relays.ready(relay,mapOf(today to 0L),emptyMap(),today))
-        assertNull(Relays.ready(relay,emptyMap(),emptyMap(),today))
+    @Test fun aLegIsSentOnceAndNeverMoreThanAsked() {
+        val short=RelayPlan(7,3,5000)
+        val all=(0..6).map { it to 6000L }.toTypedArray()
+        assertEquals(listOf(start.plusDays(1)),Relays.ready(relay(0,2,3,plan=short),"me",km(*all),start.plusDays(6)))
+        assertTrue(Relays.ready(relay(0,1,2,3,plan=short,finished=true),"me",km(*all),start.plusDays(6)).isEmpty())
     }
-    @Test fun aLateSyncCanStillPassYesterdaysBatonOnce() {
-        val steps=usual(5000)
-        assertEquals(today.minusDays(1),Relays.ready(relay,steps,emptyMap(),today))
-        assertNull(Relays.ready(relay.copy(mine=setOf(today.minusDays(1))),steps,emptyMap(),today))
-        assertNull(Relays.ready(relay,steps-today.minusDays(1),emptyMap(),today))
+    @Test fun aDayAfterTheEndNeverCounts() {
+        val short=RelayPlan(7,3,5000)
+        assertTrue(Relays.ready(relay(plan=short),"me",km(7 to 9000L),start.plusDays(8)).isEmpty())
+        assertNotNull(Relays.current(listOf(relay(plan=short)),"me",start.plusDays(8)))
+        assertNull(Relays.current(listOf(relay(plan=short)),"me",start.plusDays(9)))
+        assertNull(Relays.current(listOf(relay().copy(cancelled=true)),"me",start))
     }
-    @Test fun theBatonOnlyArrivesWhenEveryLegIsRun() {
-        for(goal in 6..15) {
-            assertEquals("Hyderabad",Relays.stop(0,goal))
-            assertNotEquals("Goa",Relays.stop(goal-1,goal))
-            assertEquals("Goa",Relays.stop(goal,goal))
-            assertEquals("Goa",Relays.stop(goal+9,goal))
-        }
-        assertEquals(1f,Relays.fraction(20,15))
+    @Test fun todayIsNotARestDayUntilItIsOver() {
+        val r=relay(0,2)
+        assertEquals(5,Relays.restLeft(r,r.team[0],start))
+        assertEquals(4,Relays.restLeft(r,r.team[0],start.plusDays(2)))
+        assertEquals(4,Relays.restLeft(r,r.team[0],start.plusDays(3)))
+        assertEquals(-1,Relays.restLeft(r,r.team[0],start.plusDays(8)))
+    }
+    @Test fun everyoneCountsTogetherAndGoaNeedsEveryLeg() {
+        assertEquals(3,Relays.legs(relay(0,1)))
+        assertEquals(40,Relays.goal(relay()))
+        assertEquals("Hyderabad",Relays.stop(0,40))
+        assertNotEquals("Goa",Relays.stop(39,40))
+        assertEquals("Goa",Relays.stop(40,40))
+    }
+    @Test fun twoAppsSavingOneRunCountOnce() {
+        assertEquals(listOf(0L to 30L,40L to 50L),ComparisonMath.merged(listOf(40L to 50L,10L to 30L,0L to 20L,12L to 15L)))
+    }
+    @Test fun anInvitationWaitsApart() {
+        assertEquals(1,Relays.invites(listOf(relay()),"b").size)
+        assertNull(Relays.current(listOf(relay()),"b",start))
     }
 }

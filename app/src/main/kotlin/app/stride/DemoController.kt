@@ -45,5 +45,5 @@ interface DemoController {
 }
 
 enum class Destination(val route: String) {
-    Home("home"), Today("today"), Analytics("analytics"), Squads("squads"), Compete("compete"), Profile("profile")
+    Home("home"), Today("today"), Analytics("analytics"), Squads("squads"), Compete("compete"), Profile("profile"), Relay("relay")
 }
