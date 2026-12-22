@@ -4,9 +4,9 @@
 
 [Download the latest Android release](https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/latest) · [Privacy notice](https://gmanideepreddy07-code.github.io/STRIDE-updates/privacy.html) · [Comparison guide](docs/FRIEND_COMPARISON.md)
 
-**Android 10+** · 0.45.1 released, 0.46.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
+**Android 10+** · 0.45.1 released, 0.46.0 and 0.47.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
 
-This page describes 0.46.0, which is not released yet. The public 0.45.1 does not have **Challenge everyone** or the challenge XP leaderboard.
+This page describes 0.47.0, which is not released yet. The public 0.45.1 does not have **The Relay**, **Challenge everyone** or the challenge XP leaderboard.
 
 | Your day | Compare with friends | Explore your history |
 |:---:|:---:|:---:|
@@ -27,6 +27,7 @@ This page describes 0.46.0, which is not released yet. The public 0.45.1 does no
 - **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
 - **Compare** opens on Everyone with every stat. Choose yesterday, 7 days or 30 days, or one friend to see only their stats beside yours. Cardio load is shared only from its Details.
 - **Today** holds your own day: steps, sleep, today's challenges, weekly goal and last week.
+- **The Relay** is one race you run with your friends each week, from Hyderabad to Goa. Your own usual steps or sleep moves the baton one leg a day, and days off never move it back. Finish by Sunday and everyone who ran gets a postcard and 50 XP. Friends see that you ran, never your readings.
 - **Challenges** sends a ready-made steps, kilometres or sleep target to every friend. Finishing earns 50 XP on the overall leaderboard.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
 - **Weekly goals** count days with saved progress. Choose one to seven days and revisit six weeks on Today. A date with qualifying imported steps or sleep earns 50 XP once. Only XP has standings. Scores are device-reported.

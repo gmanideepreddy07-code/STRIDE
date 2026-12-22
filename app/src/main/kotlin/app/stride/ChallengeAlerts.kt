@@ -14,7 +14,7 @@ internal object ChallengeAlerts {
     private const val CHANNEL="challenges"
     private const val JOB=50
     /** The only pages a notification may open. */
-    val routes=setOf("today","challenges","challengeDuels","requests")
+    val routes=setOf("home","today","challenges","challengeDuels","requests")
     private fun prefs(ctx:Context)=ctx.getSharedPreferences("challenge_alerts",Context.MODE_PRIVATE)
     fun on(ctx:Context)=prefs(ctx).getBoolean("on",false)
     fun set(ctx:Context,on:Boolean) { prefs(ctx).edit().putBoolean("on",on).apply();schedule(ctx) }
@@ -39,7 +39,7 @@ internal object ChallengeAlerts {
         if(!on(ctx) || !DailyReminder.allowed(ctx)) return
         val seen=prefs(ctx).getStringSet("seen",emptySet()).orEmpty()
         val manager=ctx.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL,"Challenges and friend requests",NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,"Challenges, The Relay and friend requests",NotificationManager.IMPORTANCE_DEFAULT))
         waiting.filter { it.id !in seen }.forEach { item ->
             val open=PendingIntent.getActivity(ctx,item.id.hashCode(),Intent(ctx,MainActivity::class.java).putExtra("open",item.route),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             manager.notify(item.id,JOB,Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.stride_notify).setContentTitle(item.title).setContentText(item.detail).setAutoCancel(true).setContentIntent(open).build())
@@ -72,5 +72,5 @@ class ChallengeAlertJob:JobService() {
     val start=remember { !preview && ChallengeAlerts.on(ctx) && DailyReminder.allowed(ctx) }
     var on by remember { mutableStateOf(start) }
     if(prompt && start) return
-    NotifySwitch("Challenge notifications","Get a notification when a friend challenges you or sends a request. It can take half an hour or longer.",on) { ChallengeAlerts.set(ctx,it);on=it }
+    NotifySwitch("Challenge notifications","Get a notification when a friend challenges you, passes you the baton or sends a request. It can take half an hour or longer.",on) { ChallengeAlerts.set(ctx,it);on=it }
 }

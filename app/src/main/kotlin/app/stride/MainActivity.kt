@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(page,route!=null) { if(page!=null && route!=null) { Destination.entries.firstOrNull { it.route==page }?.let(::navigateNow) ?: open(page);opened() } }
             LaunchedEffect(online?.busy,online?.profile) {
                 if(online!=null && !online.busy && online.profile!=null)
-                    ChallengeAlerts.seen(pageContext,invites(online.session?.userId,online.requests,online.duels,online.memberLabels,java.time.Instant.now(),online.challenges.orEmpty()))
+                    ChallengeAlerts.seen(pageContext,online.notices(java.time.LocalDate.now()))
             }
             val tablet=maxWidth>=600.dp
             // A side menu only where height is scarcer than width.

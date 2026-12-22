@@ -3,6 +3,9 @@ package app.stride
 import app.stride.domain.ChallengeKind
 import app.stride.domain.EveryoneChallenge
 import app.stride.domain.FriendBoard
+import app.stride.domain.Postcard
+import app.stride.domain.Relay
+import app.stride.domain.RelayLeg
 import app.stride.domain.SharedAverage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -57,6 +60,25 @@ class OnlineAccount: ViewModel() {
         }
         val points=data.getJSONArray("board")
         xpBoard=List(points.length()) { i -> points.getJSONObject(i).let { it.getString("member") to it.getInt("xp") } }
+    }
+    /** Null until the server answers, and while it doesn't have the relay update yet. */
+    var relay by mutableStateOf<Relay?>(null);private set
+    private suspend fun relay(op:String,day:java.time.LocalDate) {
+        val data=JSONObject(call("/rest/v1/rpc/relay","POST",JSONObject().put("op",op).put("on_day",day.toString()),session?.token ?: throw OnlineFailure(401)))
+        fun date(text:String)=java.time.LocalDate.parse(text)
+        val legs=data.getJSONArray("legs");val mine=data.getJSONArray("mine");val cards=data.getJSONArray("postcards")
+        relay=Relay(if(data.isNull("goal")) null else data.getInt("goal"),
+            List(legs.length()) { i -> legs.getJSONObject(i).let { RelayLeg(it.getString("member"),date(it.getString("day"))) } },
+            (0 until mine.length()).map { date(mine.getString(it)) }.toSet(),
+            List(cards.length()) { i -> cards.getJSONObject(i).let { row -> val runners=row.getJSONArray("runners");Postcard(date(row.getString("week")),List(runners.length()) { runners.getString(it) }) } })
+    }
+    /** Sends only that this person ran their leg on [day], never a reading. */
+    fun passBaton(day:java.time.LocalDate,today:java.time.LocalDate)=run {
+        val before=relay?.postcards.orEmpty().size
+        relay("leg",day)
+        // Yesterday can belong to last week, so show this week again.
+        if(day!=today) relay("list",today)
+        message=if(relay?.postcards.orEmpty().size>before) { challenge("list");"You earned a postcard and ${app.stride.domain.Challenges.XP} XP." } else "You passed the baton."
     }
     private fun challengeAction(action:suspend ()->String)=run {
         try { message=action() } catch(e:OnlineFailure) {
@@ -150,6 +172,9 @@ class OnlineAccount: ViewModel() {
         }
     } }
     private companion object { val renewLock=Mutex() }
+    /** Everything worth a phone notification: what waits for an answer, and the baton. */
+    internal fun notices(today:java.time.LocalDate)=invites(session?.userId,requests,duels,memberLabels,java.time.Instant.now(),challenges.orEmpty(),today)+
+        listOfNotNull(batonNotice(relay,session?.userId,memberLabels,today))
     /** For the background check, on an instance of its own. Null when signed out. */
     internal suspend fun waiting(context:android.content.Context,today:java.time.LocalDate):List<Invite>? {
         val store=SessionStore(context)
@@ -157,7 +182,7 @@ class OnlineAccount: ViewModel() {
         vault=store
         renew()
         refreshData()
-        return invites(session?.userId,requests,duels,memberLabels,java.time.Instant.now(),challenges.orEmpty(),today)
+        return notices(today)
     }
     private fun launchAction(renewFirst:Boolean=true,action: suspend () -> Unit):Job? {
         if(busy) return null
@@ -323,7 +348,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relay=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
     fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }
@@ -439,6 +464,8 @@ class OnlineAccount: ViewModel() {
         rewards=List(ledger.length()) { i -> ledger.getJSONObject(i).let { it.getString("awarded_at").take(10) to it.getInt("amount") } }
         val leaders=JSONArray(call("/rest/v1/rpc/friend_board","POST",JSONObject(),user.token))
         board=List(leaders.length()) { i -> leaders.getJSONObject(i).let { it.getString("member") to it.getLong("points") } }
+        // Before the leaderboard, because finishing the relay adds XP.
+        try { relay("list",java.time.LocalDate.now()) } catch(e:OnlineFailure) { if(e.status!=404) throw e;relay=null }
         try { challenge("list") } catch(e:OnlineFailure) { if(e.status!=404) throw e;challenges=null }
         val blocked=JSONArray(call("/rest/v1/blocked_users?select=blocked_id&limit=100","GET",token=user.token))
         blocks=List(blocked.length()) { blocked.getJSONObject(it).getString("blocked_id") }
@@ -455,7 +482,7 @@ class OnlineAccount: ViewModel() {
             if(data!=null) { connection.doOutput=true;connection.outputStream.use { it.write(data.toString().toByteArray(Charsets.UTF_8)) } }
             val status=connection.responseCode
             if(status !in 200..299) {
-                val challenge=path.endsWith("/everyone_challenge")
+                val challenge=path.endsWith("/everyone_challenge") || path.endsWith("/relay")
                 val feedback=if(challenge || path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
                     runCatching {
                         connection.errorStream?.bufferedReader()?.use { reader ->
