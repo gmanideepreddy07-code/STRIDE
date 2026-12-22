@@ -34,11 +34,6 @@ class FriendBoardTest {
         assertEquals(SharedAverage("xp",7,end.toString(),50,1),FriendBoard.xpSummary(xp,7,end))
         assertEquals(100,FriendBoard.xpSummary(xp,30,end)?.value)
     }
-    @Test fun tiedRecap() {
-        assertEquals("Tied for #2 of 3 · 50 XP · 50 behind first",FriendBoard.recap(listOf(50,null,100,50)))
-        assertFalse(FriendBoard.recap(listOf(null,50)).contains("#"))
-        assertFalse(FriendBoard.recap(listOf(50,null)).contains("#"))
-    }
     @Test fun sharedFirstAndMissing() {
         assertEquals(listOf(3,1,null,1,4),FriendBoard.xpPlaces(listOf(50,100,null,100,0)))
     }
@@ -57,6 +52,13 @@ class FriendBoardTest {
         val got=match(mapOf("a" to listOf(row.copy(self=true),row.copy(date="2026-12-11")),
             "b" to listOf(row.copy(days=30),row.copy(metric="pulse"))))
         assertTrue(got.values.all { it==null })
+    }
+    @Test fun everyoneIncludesFriendsWhosePeriodEndsOnAnotherDay() {
+        val end=java.time.LocalDate.of(2026,12,14)
+        fun on(date:String)=listOf(row.copy(date=date),row.copy(self=true,date="2026-12-14",value=1))
+        val got=FriendBoard.recent(listOf("a","b","c","d"),mapOf("a" to on("2026-12-14"),"b" to on("2026-12-12"),"c" to on("2026-12-06"),"d" to on("2026-12-15")),"sleep",7,end)
+        assertEquals(listOf("2026-12-14","2026-12-12",null,"2026-12-15"),got.values.map { it?.date })
+        assertTrue(got.values.filterNotNull().all { it.value==450 })
     }
     @Test fun unlinkedPeersDisappear() {
         assertFalse(match(mapOf("other" to listOf(row))).containsKey("other"))

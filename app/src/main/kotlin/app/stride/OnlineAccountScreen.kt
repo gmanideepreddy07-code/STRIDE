@@ -20,7 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
-@Composable fun OnlineAccountScreen(model: OnlineAccount,showBack:Boolean=true,duels:Boolean=false,duelFriend:String?=null,openRooms:Boolean=false,tournaments:Boolean=false,requestsOnly:Boolean=false,embedded:Boolean=false,rootTap:Int=0,back: () -> Unit) {
+@Composable fun OnlineAccountScreen(model: OnlineAccount,showBack:Boolean=true,duels:Boolean=false,duelFriend:String?=null,requestsOnly:Boolean=false,embedded:Boolean=false,rootTap:Int=0,back: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var username by remember(model.profile) { mutableStateOf(model.profile?.username ?: "") }
@@ -34,9 +34,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         onDispose { lifecycle.removeObserver(observer) }
     }
     SecureScreen()
-    if(!embedded && (showBack || openRooms || requestsOnly)) TextButton(onClick=back) { Text("Back") }
-    val heading=when { requestsOnly->"Friend requests";tournaments->"Group challenges"; openRooms->"Group chats";duels->"1-on-1 challenges";showBack->"Account";else->"Your friends" }
-    if(!embedded) Text(heading,style=MaterialTheme.typography.displaySmall,modifier=Modifier.semantics { heading() })
+    if(!embedded && (showBack || duels || requestsOnly)) TextButton(onClick=back) { Text("Back") }
+    val heading=when { requestsOnly->"Friend requests";duels->"1-on-1 weeks";showBack->"Account";else->"Your friends" }
+    if(!embedded) SignalBanner(heading,"STRIDE")
 
     if(!model.configured) { Text("The backend is not configured in this build.");return }
     if(model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -82,8 +82,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         Text("Follow any email confirmation requested by the project. Passwords are sent securely to Supabase and are not saved in STRIDE. STRIDE keeps you signed in with an encrypted session on this device. Sign out to remove it.",style=MaterialTheme.typography.bodySmall)
         }
     } else {
-        var section by androidx.compose.runtime.saveable.rememberSaveable(model.session?.userId,openRooms,rootTap) { mutableIntStateOf(if(requestsOnly) 2 else if(openRooms) 1 else 0) }
-        if(model.profile!=null && !showBack && !openRooms && !requestsOnly) {
+        var section by androidx.compose.runtime.saveable.rememberSaveable(model.session?.userId,rootTap) { mutableIntStateOf(if(requestsOnly) 2 else 0) }
+        if(model.profile!=null && !showBack && !requestsOnly) {
             SectionPicker(listOf("My friends","Requests"),if(section==2) 1 else 0) { section=if(it==1) 2 else 0 }
         }
         @Composable fun EditProfile() {
@@ -95,7 +95,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         if(model.profile==null && !model.busy) {
             Button(onClick=model::refresh) { Text("Retry profile setup") }
         }
-        if(model.profile!=null && !duels && !requestsOnly && !openRooms && (showBack || section==0)) {
+        if(model.profile!=null && !duels && !requestsOnly && (showBack || section==0)) {
             FriendPass(model)
             if(showBack) Fold("Edit name and friend ID") { EditProfile() }
         }
@@ -106,10 +106,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         }
         if(duels && model.profile!=null) FriendChallenges(model,session.userId,duelFriend)
         if(model.profile!=null && !showBack) {
-            if(section==1) {
-
-            OnlineSocial(model,session.userId,tournaments)
-            } else {
             if(section==0) {
             Text("Add a friend",style=MaterialTheme.typography.titleLarge)
             Text("Enter the friend ID they shared with you.")
@@ -124,13 +120,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                 Box(Modifier.fillMaxWidth().then(if(label!=null && " · @" in label) Modifier.copiesId(label.substringAfterLast(" · @")) else Modifier).heightIn(min=48.dp),
                     contentAlignment=androidx.compose.ui.Alignment.CenterStart) { Text(label ?: "Member ${id.take(8)}") }
                 Fold("Manage friendship") {
-                    TextButton(onClick={pending="Remove this friend and clear shared challenges and end shared room access?" to {model.removeFriend(id)}},enabled=!model.busy) { Text("Remove") }
-                    TextButton(onClick={pending="Block this member and end the friendship, shared challenges and shared room access?" to {model.block(id,true)}},enabled=!model.busy) { Text("Block") }
+                    TextButton(onClick={pending="Remove this friend and clear your 1-on-1 challenges?" to {model.removeFriend(id)}},enabled=!model.busy) { Text("Remove") }
+                    TextButton(onClick={pending="Block this member and end the friendship and your 1-on-1 challenges?" to {model.block(id,true)}},enabled=!model.busy) { Text("Block") }
                 }
             }
             } else {
             Text("Pending requests",style=MaterialTheme.typography.titleLarge)
-            if(model.requests.isEmpty()) Text("No pending requests.")
+            if(model.requests.isEmpty()) Text(if(model.busy) "Checking for requests…" else "No pending requests.")
             model.requests.forEach { request ->
                 val incoming=request.receiver==session.userId
                 val other=if(incoming) request.sender else request.receiver
@@ -147,10 +143,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             }
             }
             OutlinedButton(onClick=model::refresh,enabled=!model.busy) { Text("Refresh friends and requests") }
-            }
         }
         if(showBack && !duels) OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
-        if(!showBack && !openRooms && !requestsOnly) Fold("Edit my profile") {
+        if(!showBack && !requestsOnly) Fold("Edit my profile") {
             if(model.profile!=null) EditProfile()
         OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
         }
@@ -164,29 +159,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     var category by remember { mutableStateOf("Activity") }
     var confirm by remember { mutableStateOf<Pair<String,()->Unit>?>(null) }
     fun label(id:String)=model.memberLabels[id] ?: "Member "+id.take(8)
-    Text("Seven-day challenge",style=MaterialTheme.typography.titleLarge)
-    Text("Invite one friend. The week begins when they accept. Invitations expire in seven days. One invitation per friend every 24 hours. Sync is optional. Both friends can see participation totals. Raw readings stay private.")
-    OutlinedButton(onClick=model::refresh,enabled=!model.busy) { Text("Refresh invitations") }
-    if(model.friends.isEmpty()) Text("Add a friend first, with the add friend button at the top of Friends.")
-    else {
-        Text("Choose a friend",style=MaterialTheme.typography.titleMedium)
-        model.friends.forEach { id ->
-            FilterChip(colors=chipColors(),selected=chosen==id,onClick={chosen=id},label={Text(label(id))})
-        }
-        if(chosen?.let { it in model.friends }==true) {
-            app.stride.domain.Pillar.entries.forEach { pillar ->
-                FilterChip(colors=chipColors(),selected=category==pillar.name,onClick={category=pillar.name},label={Text(pillar.name)})
-            }
-            Button(enabled=!model.busy,onClick={
-                val id=chosen ?: return@Button
-                val kind=category
-                confirm="Invite "+label(id)+" to a seven-day "+kind+" challenge?" to { model.duel("invite",id,kind) }
-            }) { Text("Invite friend") }
-        }
-    }
-    Text("Invitations & history",style=MaterialTheme.typography.titleLarge)
-    if(model.duels.isEmpty()) Text("No challenges yet.")
-    model.duels.forEach { event ->
+    fun over(event:FriendDuel)=event.status !in listOf("pending","accepted") || !java.time.Instant.now().isBefore(event.since.plus(java.time.Duration.ofDays(7)))
+    @Composable fun Week(event:FriendDuel) {
         val incoming=event.guest==me
         val end=event.since.plus(java.time.Duration.ofDays(7))
         val expired=!java.time.Instant.now().isBefore(end)
@@ -195,8 +169,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             "accepted" -> if(expired) "Week ended" else "In progress"
             else -> event.status.replaceFirstChar { it.uppercase() }
         }
-        Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceVariant) {
-            Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Box {
+            Column(Modifier.fillMaxWidth().innerGlass().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(event.category+" · "+state,style=MaterialTheme.typography.titleMedium)
                 Text(label(if(incoming) event.host else event.guest))
                 if(event.status in listOf("pending","accepted")) {
@@ -222,14 +196,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                         }
                         val metric=if(event.category=="Activity") "steps" else "sleep minutes"
                         OutlinedButton(enabled=!model.busy,onClick={
-                            confirm="Read $metric for this challenge from Health Connect? STRIDE saves which challenge days have a positive total on its server. Your friend sees your total points. Previously shared points remain until the friendship is removed." to {
+                            confirm="Read $metric for this challenge from Health Connect? Your friend sees how many days counted, never the readings." to {
                                 model.syncParticipation(appContext,event)
                             }
                         }) { Text("Sync participation") }
                         TextButton(enabled=!model.busy || auto,onClick={
-                            if(auto) auto=false else confirm="Automatically read $metric now and every 15 minutes while this page is open? STRIDE saves qualifying day indexes on its server and shows your total to this friend. Leaving the page stops automatic sync." to {auto=true}
+                            if(auto) auto=false else confirm="Read $metric now and every 15 minutes while this page is open? Your friend sees how many days counted, never the readings." to {auto=true}
                         }) { Text(if(auto) "Stop automatic sync" else "Auto-sync while here") }
-                        model.message?.let { Text(it,style=MaterialTheme.typography.bodySmall) }
                     }
                 } else if(event.status=="accepted") Text("Recovery is unscored. No physiological readings are compared.")
                 if(!expired && event.status=="pending" && incoming) {
@@ -243,7 +216,31 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             }
         }
     }
-    Text("Removing or blocking a friend clears your shared challenge history.",style=MaterialTheme.typography.bodySmall)
+    val (past,current)=model.duels.partition(::over)
+    // What needs an answer comes first.
+    current.sortedBy { if(it.status=="pending" && it.guest==me) 0 else if(it.status=="accepted") 1 else 2 }.forEach { key(it.id) { Week(it) } }
+    Text("Start a week",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+    if(model.friends.isEmpty()) Text("Add a friend first, from the friends button in Compare.")
+    else {
+        Text("One point for each day you both record. It begins when your friend accepts.")
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { model.friends.forEach { id ->
+            FilterChip(colors=chipColors(),selected=chosen==id,onClick={chosen=id},label={Text(label(id).substringBefore(" · @"))})
+        } }
+        SectionPicker(app.stride.domain.Pillar.entries.map { it.name },app.stride.domain.Pillar.entries.indexOfFirst { it.name==category }) { category=app.stride.domain.Pillar.entries[it].name }
+        Button(enabled=!model.busy && chosen in model.friends,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp),onClick={ chosen?.let { model.duel("invite",it,category) } }) {
+            Text(chosen?.takeIf { it in model.friends }?.let { "Invite "+label(it).substringBefore(" · @") } ?: "Choose a friend")
+        }
+        Text("One invitation per friend a day.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if(past.isNotEmpty()) Fold("Past weeks (${past.size})","past weeks") {
+        past.forEach { event ->
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants=true) {},horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text(label(if(event.guest==me) event.host else event.guest).substringBefore(" · @")+", "+event.category.lowercase(),Modifier.weight(1f))
+                Text(if(event.status=="accepted") model.scores[event.id]?.let { (mine,theirs) -> "$mine to $theirs" } ?: "Finished" else if(event.status=="pending") "Expired" else event.status.replaceFirstChar { it.uppercase() },
+                    color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
     confirm?.let { item -> AlertDialog(onDismissRequest={confirm=null},title={Text(item.first)},confirmButton={TextButton(onClick={confirm=null;item.second()},enabled=!model.busy) { Text("Confirm") }},dismissButton={TextButton(onClick={confirm=null}) { Text("Cancel") }}) }
 }
 
@@ -306,6 +303,23 @@ internal fun FriendPass(model:OnlineAccount) {
                     context.startActivity(android.content.Intent.createChooser(invite,"Share friend ID"))
                 },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text("Invite a friend") }
             } else Text("You can send requests. Turn this on to receive them too.",style=MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable fun VerifiedBoard(model:OnlineAccount,me:String) {
+    Text("Friends · lifetime XP",style=MaterialTheme.typography.titleLarge)
+    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+        Checkbox(model.shareXp,{model.changeSharing(it)},enabled=!model.busy)
+        Text("Share my verified XP total with accepted friends",Modifier.weight(1f))
+    }
+    Text("Only opted-in friends appear. Ties share a rank. Device-reported points do not count here.",style=MaterialTheme.typography.bodySmall)
+    model.board.forEach { (id,xp) ->
+        val rank=model.board.indexOfFirst { it.second==xp }+1
+        val name=if(id==me) "You" else model.memberLabels[id] ?: "Friend"
+        Row(Modifier.fillMaxWidth()) {
+            Text("#$rank  $name",Modifier.weight(1f))
+            Text("$xp XP",color=MaterialTheme.colorScheme.primary)
         }
     }
 }

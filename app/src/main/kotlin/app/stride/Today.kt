@@ -24,50 +24,49 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
 
 private const val WEEK=7
-/** Tablets use the width instead of a centred phone column. */
-private val WIDE=1200.dp
 
-/** [person] is a position in the names list, where 0 is you. */
-internal data class News(val person:Int,val stat:Int,val value:String)
-internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<SharedAverage?>,val missing:List<String>,val favourite:Int,val news:List<News>)
+internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:Int=0,
+    val board:Map<String,List<SharedAverage>> = emptyMap(),val unavailable:Set<String> = emptySet(),
+    val loading:Boolean=false,val checked:java.time.LocalDateTime?=null,
+    val refresh:()->Unit={},val pin:(String?)->Unit={},val previewLoad:Map<LocalDate,Long> = emptyMap())
 
 /** Reads the same friend summaries as Compare. Nothing is sent. */
-@Composable private fun friendLanes(model:OnlineAccount?,own:SharedAverage?,end:LocalDate):Lanes {
+@Composable private fun friendLanes(model:OnlineAccount?,end:LocalDate):Lanes {
     val account=model?.session?.userId
     val ids=model?.friends.orEmpty()
-    if(model==null || account==null || ids.isEmpty()) return Lanes(listOf("You"),emptyList(),listOf(own),listOf("No saved days"),0,emptyList())
+    if(model==null || account==null || ids.isEmpty()) return Lanes(listOf("You"),emptyList())
     SecureScreen()
     return key(account) {
         val ctx=LocalContext.current
         val prefs=remember { ctx.getSharedPreferences("comparison_"+account,0) }
+        var favourite by remember { mutableStateOf(prefs.getString("spotlight",null)) }
+        DisposableEffect(prefs) {
+            val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { store,key ->
+                if(key=="spotlight" || key==null) favourite=store.getString("spotlight",null)
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
         var loaded by remember { mutableStateOf("") }
         LaunchedEffect(ids,end,model.busy) {
             val stamp=end.toString()+ids.joinToString()
             if(!model.busy && loaded!=stamp) {
-                if(loaded.isNotEmpty() || model.lastBoardRead==null || ids.any { it !in model.summaries }) model.loadBoard()
+                if(loaded.isNotEmpty() || model.lastBoardRead?.toLocalDate()!=end.plusDays(1) || ids.any { it !in model.summaries }) model.loadBoard()
                 loaded=stamp
             }
         }
-        var fresh by remember(end) { mutableStateOf<Map<String,Set<String>>>(emptyMap()) }
-        LaunchedEffect(end,model.lastBoardRead) {
-            if(model.lastBoardRead!=null && model.unavailable.isEmpty()) fresh=checkChanges(ctx,account,WEEK,end.toString(),model.summaries,markSeen=false)
-        }
-        fun row(code:String)=FriendBoard.matching(ids,model.summaries,code,WEEK,end.toString())
-        val xp=row("xp")
         val names=FriendBoard.displayNames(listOf("You")+ids.map { model.memberLabels[it] ?: "Friend "+it.take(6) })
-        val news=metrics.indices.flatMap { i ->
-            val code=metrics[i].first
-            val rows=row(code)
-            fresh[code].orEmpty().mapNotNull { id -> rows[id]?.let { News(ids.indexOf(id)+1,i,label(code,it.value)) } }
-        }.filter { it.person>0 }
-        Lanes(names,ids,listOf(own)+ids.map { xp[it] },
-            listOf("No saved days")+ids.map { if(it in model.summaries) "Not shared" else if(model.busy) "Loading" else "Refresh needed" },
-            ids.indexOf(prefs.getString("spotlight",null))+1,news)
+        Lanes(names,ids,ids.indexOf(favourite)+1,model.summaries,model.unavailable,model.busy,model.lastBoardRead,
+            refresh={ if(model.session?.userId==account && !model.busy) model.loadBoard() },
+            pin={ id ->
+                if(model.session?.userId==account && (id==null || id in model.friends))
+                    prefs.edit().putString("spotlight",id).apply()
+            })
     }
 }
 
-/** [compare] takes a friend ID, or "" for everyone. */
-@Composable internal fun Today(model:OnlineAccount?,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,invite:(String)->Unit={},compareLoad:()->Unit={compare("")}) {
+/** Home when [day] is false: you and your friends. Otherwise the Today page. [compare] takes a friend ID, or "" for everyone. */
+@Composable internal fun Today(model:OnlineAccount?,day:Boolean=false,find:()->Unit,profile:()->Unit,compare:(String)->Unit,health:(String)->Unit,data:()->Unit,invite:(String)->Unit={},all:(Int,String)->Unit={ _,id -> compare(id) },findFriends:()->Unit={compare("")}) {
     val ctx=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val preview=LocalInspectionMode.current
@@ -92,13 +91,13 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
         }
     }
     val glance=healthGlance()
-    if(!preview) LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { loadStats(ctx) } }
+    if(!preview) LoadStatsOnReturn()
     if(allStats.isNotEmpty()) SecureScreen()
     val scope=rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var note by remember(date) { mutableStateOf("") }
     val end=date.minusDays(1)
-    val lanes=friendLanes(model,xp?.let { FriendBoard.xpSummary(it,WEEK,end) },end)
+    val lanes=friendLanes(model,end)
     TodayContent(date,if(preview) PersonalXp() else xp,lanes,glance.history,glance.state,failed,saving,note,find,profile,
         compare={ person -> compare(lanes.ids.getOrElse((if(person==0) lanes.favourite else person)-1) { "" }) },health,data,save={
         scope.launch {
@@ -112,20 +111,19 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
             finally { saving=false }
         }
     },faceoff=if(model?.session!=null && model.friends.isNotEmpty()) {{ FaceoffCard(model,date,data) }} else null,
-        waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now()),invite=invite,
+        waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now(),model.challenges.orEmpty(),date),invite=invite,
         recap=remember(xp,glance.history,date) { WeekRecap.of(xp?.dates.orEmpty(),glance.history?.points(HealthMetric.SleepMinutes).orEmpty(),glance.history?.points(HealthMetric.Steps).orEmpty(),date) },
         faceoffs={ start -> model?.session?.userId?.let { weekTally(ctx,it,start) } ?: emptyList() },
-        compareLoad=compareLoad,stats=if(preview) null else {{ HomeStats(model,glance.history,lanes.favourite,lanes.names,lanes.ids,date,health) }})
+        day=day,all=all,findFriends=findFriends,stats=if(preview || model?.session==null) null else {{ model.session?.userId?.let { SharingStatus(it) } }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
     find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,
-    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },compareLoad:()->Unit={compare(0)}) {
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,save,saving,note,compareLoad)
+    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },day:Boolean=false,all:(Int,String)->Unit={ _,_ -> compare(0) },findFriends:()->Unit={compare(0)}) {
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
-        else WeeklyGoal(xp,date,saving,"",save)
+        else WeeklyGoal(xp,date,saving,note,save)
     }
     @Composable fun Day() {
         if(history!=null) DayView(history,health)
@@ -141,37 +139,18 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val xp:List<Sha
         }
     }
     @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
-    BoxWithConstraints(Modifier.widthIn(max=WIDE).padding(horizontal=10.dp,vertical=6.dp).windowGlass().padding(15.dp)) {
-        val two=maxWidth>=760.dp && !LargeText()
-        Column(verticalArrangement=Arrangement.spacedBy(20.dp)) {
-            if(waiting.isNotEmpty()) InviteList(waiting,invite)
-            if(two) Row(horizontalArrangement=Arrangement.spacedBy(32.dp)) {
-                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(20.dp)) { Goal();Call() }
-                Column(Modifier.weight(1f)) { Day() }
-            } else { Goal();HorizontalDivider();Day() }
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,all,findFriends,day,top={
+        val shown=if(day) waiting.filter { it.route=="challenges" } else waiting
+        if(shown.isNotEmpty()) InviteList(shown,invite)
+    }) {
+        Column(Modifier.fillMaxWidth().innerGlass(24).padding(16.dp),verticalArrangement=Arrangement.spacedBy(18.dp)) {
+            Goal()
+            HorizontalDivider()
+            Day()
             if(recap!=null) { HorizontalDivider();RecapCard(recap,faceoffs(recap.start)) }
             if(stats!=null) { HorizontalDivider();stats() }
-            if(faceoff!=null) { HorizontalDivider();faceoff() }
-            if(!two) Call()
-            if(lanes.news.isNotEmpty()) { HorizontalDivider();FriendNews(lanes,compare) }
-        }
-    }
-}
-
-@Composable private fun FriendNews(lanes:Lanes,compare:(Int)->Unit) {
-    Column {
-        Text("New from friends",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-        lanes.news.take(4).forEach { item ->
-            Row(Modifier.fillMaxWidth().clickable { compare(item.person) }.heightIn(min=64.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(40.dp).background(LocalStrideColors.current.fill,CircleShape).clearAndSetSemantics {},contentAlignment=Alignment.Center) {
-                    Text(initial(lanes.names[item.person]),style=MaterialTheme.typography.titleMedium)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(lanes.names[item.person]+" shared "+nameFor(item.stat).replaceFirstChar { if(item.stat==3) it else it.lowercaseChar() },style=MaterialTheme.typography.titleMedium)
-                    Text(item.value+(if(metrics[item.stat].first=="xp") " in 7 days" else " a day, last 7 days"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Chevron()
-            }
+            if(faceoff!=null) Fold("Daily face-off") { faceoff() }
+            Call()
         }
     }
 }
@@ -203,7 +182,7 @@ internal fun daySentence(sleep:Long?,steps:Long?,usualSleep:LongRange?,usualStep
     val sleep=day.values[HealthMetric.SleepMinutes]
     val steps=day.values[HealthMetric.Steps]
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        Text(if(picked==today) "Today" else picked.format(long),Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        Text(if(picked==today) "So far today" else picked.format(long),Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
         Text(daySentence(sleep,steps,sleepUsual,stepsUsual,picked==today),Modifier.semantics { liveRegion=LiveRegionMode.Polite })
         val barMetric=if(HealthMetric.Steps in history.allowed) HealthMetric.Steps else HealthMetric.SleepMinutes
         val code=if(barMetric==HealthMetric.Steps) "steps" else "sleep"

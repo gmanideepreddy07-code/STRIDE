@@ -15,15 +15,18 @@ import app.stride.domain.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
-internal data class Invite(val title:String,val detail:String,val route:String)
+internal data class Invite(val title:String,val detail:String,val route:String,val id:String="")
 
 /** Friend requests and challenges waiting for this person's answer. Challenge invitations expire after seven days. */
-internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDuel>,names:Map<String,String>,now:Instant):List<Invite> {
+internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDuel>,names:Map<String,String>,now:Instant,everyone:List<EveryoneChallenge> = emptyList(),today:LocalDate=LocalDate.now()):List<Invite> {
     if(me==null) return emptyList()
     fun name(id:String)=names[id]?.substringBefore(" · @") ?: "Someone"
-    return requests.filter { it.receiver==me && it.status=="pending" }.map { Invite("${name(it.sender)} wants to be friends","Accept or decline","requests") }+
+    return requests.filter { it.receiver==me && it.status=="pending" }.map { Invite("${name(it.sender)} wants to be friends","Accept or decline","requests",it.id) }+
         duels.filter { it.guest==me && it.status=="pending" && now<it.since.plus(Duration.ofDays(7)) }.sortedBy { it.since }.map {
-            Invite("${name(it.host)} challenged you","Seven days of ${it.category.lowercase()}. Reply by "+it.since.plus(Duration.ofDays(7)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),"challengeDuels")
+            Invite("${name(it.host)} challenged you","Seven days of ${it.category.lowercase()}. Reply by "+it.since.plus(Duration.ofDays(7)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),"challengeDuels",it.id)
+        }+
+        Challenges.waiting(everyone,me,today).map {
+            Invite("${name(it.creator)} challenged everyone: "+it.kind.amount(it.target.toLong()),whenText(it.day,it.kind,today).replaceFirstChar { c -> c.uppercase() }+(if(Challenges.paid(everyone,it,me)) "" else ", for ${Challenges.XP} XP"),"challenges",it.id)
         }
 }
 
@@ -39,7 +42,7 @@ internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDu
                 Chevron()
             }
         }
-        if(list.size>3) Text("${list.size-3} more in Friends",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(list.size>3) Text("${list.size-3} more in Compare",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -65,23 +68,5 @@ internal fun weekTally(ctx:Context,account:String,start:LocalDate):List<Int> {
         recap.sleep?.let { Text("Sleep averaged "+chartValue("sleep",it)+" a night"+change("sleep",it,recap.sleepBefore)+".") }
         recap.steps?.let { Text("Steps averaged "+chartValue("steps",it)+" a day"+change("steps",it,recap.stepsBefore)+".") }
         if(faceoffs.sum()>0) Text("Face-offs: "+wins(faceoffs)+".")
-    }
-}
-
-/** Hiding only tidies Today. Sharing is set separately. */
-@Composable internal fun StatChooser(codes:List<String>,hidden:Set<String>,change:(Set<String>)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    Column {
-        TextButton(onClick={open=!open}) { Text(if(open) "Done" else if(hidden.any { it in codes }) "Choose stats (${codes.count { it in hidden }} hidden)" else "Choose stats") }
-        if(open) {
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                codes.forEach { code ->
-                    val on=code !in hidden
-                    // At least one stat stays, so the section never disappears with its own controls.
-                    FilterChip(on,{ change(if(on) hidden+code else hidden-code) },{ Text(statName(code)) },enabled=!on || codes.count { it !in hidden }>1,colors=chipColors())
-                }
-            }
-            Text("Hidden stats leave Today only. They stay in Health, and friends still get them if you share automatically.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

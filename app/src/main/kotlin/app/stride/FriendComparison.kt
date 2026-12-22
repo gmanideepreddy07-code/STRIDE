@@ -118,7 +118,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     } }
     Text("Last 7 days · Fictional data",style=MaterialTheme.typography.bodyMedium)
     var focus by rememberSaveable { mutableIntStateOf(0) }
-    AllStats(listOf("You","Maya","Alex","Noah"),values,7,sample=true,focus=focus,choose={focus=it},previous=200,changes=mapOf("sleep" to listOf("Maya"),"steps" to listOf("Alex"))) {}
+    AllStats(listOf("You","Maya","Alex","Noah"),values,sample=true,focus=focus,choose={focus=it}) {}
 }
 
 @Composable private fun SharePreference(enabled:Boolean, count:Int, busy:Boolean, change:(Boolean)->Unit) {
@@ -133,8 +133,8 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     }
 }
 
-/** [open] is the chosen friend, or "" for everyone. Null opens the saved favourite. */
-@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,weekLoad:Boolean=false,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},groups:()->Unit={},friends:()->Unit) {
+/** [open] is the chosen friend. Anything else shows everyone. [homeSpan] keeps the period picked on Home. */
+@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,homeSpan:Int?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},friends:()->Unit) {
     val ctx=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(false) }
@@ -188,7 +188,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     key(account) {
         val prefs=remember(account) { ctx.getSharedPreferences("comparison_"+account,android.content.Context.MODE_PRIVATE) }
         var index by rememberSaveable { mutableIntStateOf(prefs.getInt("metric",0).coerceIn(0,metrics.lastIndex)) }
-        var span by rememberSaveable { mutableIntStateOf(if(weekLoad) 7 else prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
+        var span by rememberSaveable { mutableIntStateOf(homeSpan ?: prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
         val (metric,title)=metrics[index]
         var end by remember { mutableStateOf(LocalDate.now().minusDays(1)) }
         LaunchedEffect(Unit) { while(true) { delay(30000);end=LocalDate.now().minusDays(1) } }
@@ -230,7 +230,6 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         val statuses=remember(end) { mutableStateMapOf<Pair<String,Int>,String>() }
         var refresh by remember { mutableIntStateOf(0) }
         var syncing by remember { mutableStateOf(false) }
-        var previousWeek by remember(end) { mutableStateOf<Int?>(null) }
         val xpRevision=PrivateHealthStore.revision.intValue
         LaunchedEffect(xpRevision,end) {
             if(xpRevision>0) {
@@ -265,8 +264,6 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     catch(e:SecurityException) { statuses[k]="Allow access" }
                     catch(e:Exception) { statuses[k]="Check Health" }
                 }
-                if(span==7) previousWeek=try { PrivateHealthStore(ctx).progress()?.let { FriendBoard.xpSummary(it,7,end.minusDays(7))?.value } }
-                    catch(e:CancellationException) { throw e } catch(e:Exception) { null }
                 if(sendPins && pending.isNotEmpty()) {
                     while(model.busy) delay(100)
                     currentCoroutineContext().ensureActive()
@@ -296,15 +293,10 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     dismissButton={TextButton(onClick={revoke=null}){Text("Cancel")}})
             }
         }
-        val changes=remember(end,ids) { mutableStateMapOf<Int,Map<String,Set<String>>>() }
-        LaunchedEffect(span,end,model.lastBoardRead,ids) {
-            if(model.lastBoardRead!=null && !model.busy && ids.all { it in model.summaries } && model.unavailable.isEmpty()) {
-                changes[span]=checkChanges(ctx,account,span,end.toString(),model.summaries)
-            }
-        }
+        LoadStatsOnReturn()
         var options by rememberSaveable { mutableStateOf(false) }
         var favorite by remember(account) { mutableStateOf(prefs.getString("spotlight",null)) }
-        val focus=ids.indexOf(open?.takeIf { it.isEmpty() || it in ids } ?: favorite)+1
+        val focus=ids.indexOf(open)+1
         if(!detail) {
             header()
             val dateFormat=java.time.format.DateTimeFormatter.ofPattern("d MMM")
@@ -313,10 +305,11 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
             val time=model.lastBoardRead?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             if(model.busy || syncing) LinearProgressIndicator(Modifier.fillMaxWidth())
             model.message?.let { Text(it,Modifier.semantics { liveRegion=LiveRegionMode.Polite }) }
-            val board=remember(ids,model.summaries,span,end,mineByStat.toMap(),statuses.toMap()) {
+            val more=allStats
+            val board=remember(ids,model.summaries,span,end,more,mineByStat.toMap(),statuses.toMap()) {
                 metrics.map { (code,_) ->
-                    val peers=FriendBoard.matching(ids,model.summaries,code,span,end.toString())
-                    val mine=mineByStat[code to span] ?: if((code to span) in statuses) null else model.sharedByMe(code,span,end)
+                    val peers=FriendBoard.recent(ids,model.summaries,code,span,end)
+                    val mine=mineByStat[code to span] ?: more[code]?.let { CompareStats.period(code,it,span,end) } ?: if((code to span) in statuses) null else model.sharedByMe(code,span,end)
                     listOf(mine)+ids.map { peers[it] }
                 }
             }
@@ -363,7 +356,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     }
                 }
             }
-            AllStats(listOf("You")+ids.map { name(it) },board,span,focus=focus,choose={ choose(ids.getOrNull(it-1).orEmpty()) },
+            AllStats(listOf("You")+ids.map { name(it) },board,end.toString(),focus=focus,choose={ choose(ids.getOrNull(it-1).orEmpty()) },
                 favourite=ids.indexOf(favorite)+1,
                 between={
                     SectionPicker(listOf("Yesterday","7 days","30 days"),periods.indexOf(span)) {
@@ -379,16 +372,11 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 },
                 actions={ pos ->
                     val friend=ids.getOrNull(pos-1)
-                    if(friend!=null) Button(onClick={duel(friend)},modifier=Modifier.heightIn(min=48.dp)) { Text("Challenge") }
-                    else {
-                        FilledTonalButton(onClick=groups) { Text("Group challenges") }
-                        FilledTonalButton(onClick={duel("")}) { Text("Challenge a friend") }
-                    }
+                    if(friend!=null) FilledTonalButton(onClick={duel(friend)}) { Text("Challenge") }
                 },follow={ pos ->
-                choose(ids.getOrNull(focus-1).orEmpty())
                 favorite=ids.getOrNull(pos-1)
                 prefs.edit().putString("spotlight",favorite).apply()
-            },pinned=pins,usual={ HealthGlance.usual(it) },missing=status,previous=previousWeek,changes=changes[span].orEmpty().mapValues { (_,updated) -> updated.map { name(it) } }) {
+            },pinned=pins,usual={ HealthGlance.usual(it) },missing=status) {
                 returnOffset=scroll?.value ?: 0
                 publishNext=autoShare
                 index=it
@@ -407,7 +395,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         }
         if(sendPins) Text("Changing pins pauses automatic sharing of pinned results.",style=MaterialTheme.typography.bodySmall)
         key(metric,span,end) {
-            val rows=FriendBoard.matching(ids,model.summaries,metric,span,end.toString())
+            val rows=FriendBoard.recent(ids,model.summaries,metric,span,end)
             var local by remember { mutableStateOf(mineByStat[metric to span]) }
             var note by remember { mutableStateOf("") }
             var loading by remember { mutableStateOf(false) }
@@ -443,7 +431,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                 }
             }
             fun amount(sample:SharedAverage)=if(metric=="steps") "%,d".format(sample.value) else label(metric,sample.value)
-            fun note(sample:SharedAverage?)=sample?.let(::partly) ?: ""
+            fun note(sample:SharedAverage?)=sample?.let { listOf(partly(it),if(it.date==end.toString()) "" else "to "+shortDate(it.date)).filter(String::isNotEmpty).joinToString(", ") } ?: ""
             fun place(i:Int)=places.getOrNull(i)?.let { "#$it  " } ?: ""
             val people=FriendBoard.displayNames(ids.map(::name))
             val bars=listOf(PersonBar(place(0)+"You",own?.value,own?.let(::amount) ?: if(loading) "Reading…" else "No data",colors.you,note(own)))+rows.entries.mapIndexed { i,(id,sample) ->

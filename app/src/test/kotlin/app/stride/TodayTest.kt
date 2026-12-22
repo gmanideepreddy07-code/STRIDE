@@ -5,6 +5,49 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TodayTest {
+    @Test fun favouriteKeepsTheRightFriendAndNeverDuplicates() {
+        assertEquals(listOf(6,1,2,3),homeOrder(6,6,false))
+        assertEquals(listOf(6,1,2,3,4,5),homeOrder(6,6,true))
+        assertEquals(listOf(1,2),homeOrder(2,6,false))
+        assertEquals(listOf(1,2,3,4),homeOrder(6,0,false))
+        assertTrue(homeOrder(0,1,true).isEmpty())
+    }
+    @Test fun onlySupportedPeriodsAreRestored() {
+        listOf(1,7,30).forEach { assertEquals(it,homePeriod(it)) }
+        listOf(-1,0,14,31).forEach { assertEquals(7,homePeriod(it)) }
+    }
+    @Test fun successfulCheckShowsDateAfterMidnightAndPartialReadsNeverClaimSuccess() {
+        val now=java.time.LocalDate.of(2026,12,13)
+        fun status(offset:Long=0,failed:Boolean=false,busy:Boolean=false)=homeChecked(now,
+            Lanes(listOf("You","Kai"),listOf("a"),board=mapOf("a" to emptyList()),
+                checked=now.plusDays(offset).atTime(9,42),loading=busy,unavailable=if(failed) setOf("a") else emptySet()))
+        assertEquals("Checked 09:42",status())
+        assertNotEquals(status(),status(-1))
+        assertEquals("Some results unavailable",status(failed=true))
+        assertEquals("Checking friends…",status(failed=true,busy=true))
+    }
+
+    @Test fun homeKeepsRecentFriendsAndNeverMixesDates() {
+        assertEquals(listOf("load","sleep","steps"),homeCodes)
+        val end=java.time.LocalDate.of(2026,12,12)
+        val valid=app.stride.domain.SharedAverage("steps",7,end.toString(),0,7,false)
+        val ids=listOf("a","b","c","d","e")
+        val lanes=Lanes(listOf("You")+ids,ids,
+            board=ids.zip(listOf(valid,valid.copy(self=true),valid.copy(date="2026-12-11"),valid,valid.copy(metric="sleep"))).associate { it.first to listOf(it.second) },
+            unavailable=setOf("d"))
+        assertEquals(listOf(valid,null,valid.copy(date="2026-12-11"),null,null),homePeers(lanes,"steps",7,end))
+        assertTrue(homePeers(lanes,"steps",7,end.plusDays(8)).all { it==null })
+        assertEquals("Different dates",homeGap(valid.copy(self=true),valid.copy(date="2026-12-11")))
+        assertTrue(homePeers(lanes,"steps",1,end).all { it==null })
+        assertEquals("Same result",homeGap(valid.copy(self=true),valid))
+        assertEquals("No matching result",homeGap(valid,null))
+        assertEquals("Incomplete days",homeGap(valid.copy(self=true),valid.copy(samples=6)))
+    }
+    @Test fun homeBarsKeepMissingApartFromZero() {
+        assertNull(comparisonFraction(null,200))
+        assertEquals(0f,comparisonFraction(0,0))
+        assertEquals(.5f,comparisonFraction(100,200))
+    }
     @Test fun loadUsesSevenCompleteDaysAcrossYearBoundary() {
         val date=java.time.LocalDate.of(2027,1,3)
         val week=loadWeek(date)
@@ -52,6 +95,11 @@ class TodayTest {
         val list=invites("me",listOf(OnlineRequest("1","a","me","pending"),OnlineRequest("2","me","b","pending")),
             listOf(duel("a","me","pending",1),duel("a","me","pending",8),duel("me","a","pending",1),duel("a","me","accepted",1)),mapOf("a" to "Maya · @maya_1"),now)
         assertEquals(listOf("Maya wants to be friends","Maya challenged you"),list.map { it.title })
+        assertEquals(listOf("1","d"),list.map { it.id })
+        assertTrue(list.all { it.route in ChallengeAlerts.routes })
+        val day=java.time.LocalDate.of(2026,12,17)
+        val sent=app.stride.domain.EveryoneChallenge("c","a",app.stride.domain.ChallengeKind.Distance,5000,day,emptyList())
+        assertEquals(listOf("Maya challenged everyone: 5 km"),invites("me",emptyList(),emptyList(),mapOf("a" to "Maya · @maya_1"),now,listOf(sent,sent.copy(creator="me"),sent.copy(finished=listOf("me"))),day).map { it.title })
         assertTrue(invites(null,emptyList(),emptyList(),emptyMap(),now).isEmpty())
     }
     @Test fun dismissedPromptReopensOnlyOnAnExplicitRequest() {

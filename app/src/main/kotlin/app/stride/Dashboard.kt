@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.*
                 drawLine(color,Offset(x+1.dp.toPx(),size.height*.92f),Offset(x+size.width*.36f,size.height*.08f),4.dp.toPx())
             }
         }
-        Text("STRIDE",Modifier.padding(start=10.dp),color=color,style=MaterialTheme.typography.titleLarge,letterSpacing=.3.sp)
+        Text("STRIDE",Modifier.padding(start=10.dp),color=color,style=matrixHeading(MaterialTheme.typography.headlineSmall),letterSpacing=.3.sp)
     }
 }
 
@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.*
 }
 
 @Composable fun ActionTile(index:Int,title:String,description:String,click:()->Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical=4.dp).innerGlass().clickable(onClick=click).heightIn(min=64.dp).padding(12.dp),
+    Row(Modifier.fillMaxWidth().padding(vertical=2.dp).innerGlass().clickable(onClick=click).heightIn(min=64.dp).padding(12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)) {
-        Box(Modifier.size(40.dp).background(lime,androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center) { Glyph(index,lagoon) }
+        Box(Modifier.size(42.dp).background(MaterialTheme.colorScheme.primary.copy(.12f),androidx.compose.foundation.shape.RoundedCornerShape(15.dp)),contentAlignment=Alignment.Center) { Glyph(index,MaterialTheme.colorScheme.primary) }
         Column(Modifier.weight(1f)) {
             Text(title,style=MaterialTheme.typography.titleMedium)
             if(description.isNotBlank()) Text(description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,25 @@
 # Feature matrix
 
+### 0.45.1 · Clearer readings
+
+21 December 2026 · 0.45.1-github (49) released as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.45.1-49. Stronger dot glyphs and matching decimal and thousands separators. Scaled-down unit labels for points, hours and minutes. Friends and short banner headings use the display type. Longer titles have more room. Update overview now separates version, header and body, with compact text. No changes to privacy, data or scoring.
+
+### 0.45.0 · Display typography
+
+21 December 2026 · Local STRIDE 0.45.0-github (48). Added the original 5×7 Stride Matrix typeface for the wordmark, main headings, primary Home and dashboard readings, personal Compare totals and Health chart values. Numeric spans leave labels, separators, other scripts and units in Inter. Above 115% font scaling Inter is used throughout. Standard Compose Text remains selectable by accessibility services. No data, XP, permission or sharing changes.
+
+### 0.44.0 · Visual hierarchy and host interaction tests
+
+21 December 2026 · Local STRIDE 0.44.0-github (47) visual overhaul. First pass retained on checkpoint/stride-0.44-first-pass (4e48944). Shared shell now uses a neutral ambient background, aligned numerals, a moving tab highlight and separated panels instead of the track photo, runner banner and full-page glass frame. Real Home readings lead with a berry cardio load dot chart, lavender sleep and citrus steps cards. Friend rows, favourites, missing data and period selection remain. Compare separates the owner reading from friend bars, with reference ticks outside the XP ranking. Health uses coordinated accent lines and a scrubbable halo, controls before the chart, grouped summary and connections. Welcome, accounts, profile, privacy and update views use new banners, group headings and revised wording. Reduced motion snaps selection; no live blur. No backend, data model, XP or permission changes.
+
+### 0.43.0 · Friend shortcuts (local)
+
+21 December 2026 · Local STRIDE 0.43.0-github (46). Home still compares only cardio load, sleep and steps. The starred favourite from Compare now appears first, without changing account or reading indices. Expand a friend to set or remove that favourite or open All stats for that person. The group shortcut still opens everyone. Both use the selected period. Home remembers a supported range on this device. The focus hint now sits beside You at standard text size. The Friends header shows the last successful read time, or a partial-load message, alongside read-only Refresh. Re-entering Home after midnight checks for a new day. Compare sharing settings, XP, backend and permissions unchanged.
+
+### 0.42.0 · Home comparisons (local)
+
+19 December 2026 · Local STRIDE 0.42.0-github (45). Home now opens first. Your circle shows only cardio load, sleep and steps for you and each friend, with an expandable list, daily averages for 7 or 30 completed days or yesterday, matching dates, coverage and missing states. Select a tile for focus and personal history, a friend for full-period differences, or Edit to hide individual columns locally. Named rows, mini trends, personal reference ticks, reduced motion, stacked large text and compact date labels. Compare all stats opens the full group with the same period. Find friends leads to account management with a neutral Back label. Personal dashboard below, daily face-off collapsed. No changes to sharing choices, server, permissions or XP. Public version remains 0.41.0 (44).
+
 0.37.0 adds yesterday and selected-day context, full-period group differences, direct pins and a steps/sleep shortcut.
 
 0.36.0 places comparison and Health first, exposes friend filters directly and groups secondary stats. Pin XP for always-visible standings.
@@ -1364,3 +1384,5 @@ Built: daily face-off, step calls, week runs, badges, opt-in daily reminder and 
 ## 0.40.0 · 2026-12-17 · not released
 
 Built: all stats and friend comparison on Today, automatic sharing after one consent, Sharing check, Health Connect stats on Today, invitations, weekly recap and stat chooser on Today, slim tablet navigation. Two-account test pending.
+
+0.46.0 (local): Challenge everyone and XP leaderboard implemented; live server pending migration. Compare Everyone and single friend implemented, unverified while signed in on a device. Group chat and group challenges removed from the client.

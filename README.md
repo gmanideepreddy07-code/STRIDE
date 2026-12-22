@@ -4,15 +4,15 @@
 
 [Download the latest Android release](https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/latest) · [Privacy notice](https://gmanideepreddy07-code.github.io/STRIDE-updates/privacy.html) · [Comparison guide](docs/FRIEND_COMPARISON.md)
 
-**Android 10+** · 0.41.0 released, 0.42.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
+**Android 10+** · 0.45.1 released, 0.46.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
 
-This page describes 0.42.0. The public 0.41.0 does not yet show Health Connect stats beyond steps, sleep and cardio load on Today, invitations or last week's summary on Today, or **Choose stats**. The in-app updater offers each version once it is published.
+This page describes 0.46.0, which is not released yet. The public 0.45.1 does not have **Challenge everyone** or the challenge XP leaderboard.
 
 | Your day | Compare with friends | Explore your history |
 |:---:|:---:|:---:|
 | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/TodayLight_0ef7a2ff_0.png" width="240" alt="Step goal ring, sleep, saved days, friends' XP, and every stat next to a friend's"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/PaletteLight_767864aa_0.png" width="240" alt="Named bars comparing steps for you and three friends"> | <img src="app/src/screenshotTestDebug/reference/app/stride/AppPreviewsKt/HealthLight_8779b68d_0.png" width="240" alt="Thirty days of sleep against a usual range"> |
 
-*Screenshots show 0.42.0 with fictional data.*
+*Screenshots show 0.42.0 with fictional data. Home and Compare look different now.*
 
 ## Your first comparison
 
@@ -25,7 +25,9 @@ This page describes 0.42.0. The public 0.41.0 does not yet show Health Connect s
 
 - **Today** shows a step goal ring, sleep, saved days and every stat STRIDE can read, next to a friend's result or your friends' average when they shared the same days. Invitations waiting for you are at the top. Hide the stats you don't want with **Choose stats**.
 - **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
-- **Compare** opens on cardio load, an estimate from heart rate in Health Connect. Steps, sleep and XP are one tap away. Named bars show the whole group or one friend. Cardio load is shared only from its **Details**. Everyone compares your result with the average of friends who shared the same complete period.
+- **Compare** opens on Everyone with every stat. Choose yesterday, 7 days or 30 days, or one friend to see only their stats beside yours. Cardio load is shared only from its Details.
+- **Today** holds your own day: steps, sleep, today's challenges, weekly goal and last week.
+- **Challenges** sends a ready-made steps, kilometres or sleep target to every friend. Finishing earns 50 XP on the overall leaderboard.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
 - **Weekly goals** count days with saved progress. Choose one to seven days and revisit six weeks on Today. A date with qualifying imported steps or sleep earns 50 XP once. Only XP has standings. Scores are device-reported.
 - **Daily play** has a face-off on yesterday's steps and sleep, and a guess at tomorrow's steps. Neither gives XP.
@@ -33,7 +35,7 @@ This page describes 0.42.0. The public 0.41.0 does not yet show Health Connect s
 
 ## What stays private
 
-Google sign-in restores your STRIDE profile, friends, requests, groups and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or give STRIDE access to Google Health. Connecting Google Health is a separate choice in Health.
+Google sign-in restores your STRIDE profile, friends, requests and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or give STRIDE access to Google Health. Connecting Google Health is a separate choice in Health.
 
 Automatic sharing is off until you agree. While STRIDE is open, it then sends your averages for yesterday, 7 and 30 days to every accepted friend, including friends you add later. Weight, body fat, temperature, glucose and calories are never sent. Daily readings stay on your phone, except that playing a daily face-off sends yesterday's steps and sleep. STRIDE asks before your first round.
 

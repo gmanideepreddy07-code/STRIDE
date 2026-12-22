@@ -98,13 +98,19 @@ private class PreviewController(override val theme: StrideTheme, override val we
     }
 }
 
-@PreviewTest @Preview(widthDp=360,heightDp=600,fontScale=1.3f) @Composable fun CupStandingsPhone() {
-    StrideDesign(StrideTheme.Dark) {
-        Surface { Column(Modifier.fillMaxSize().padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Text("DEMO · ROOM CUP")
-            CupStandings(listOf(CupPlayer("maya",false,5),CupPlayer("alex",true,4),CupPlayer("noah",false,4)))
+@PreviewTest @Preview(widthDp=390,heightDp=1300) @Composable fun ChallengesDark() { ChallengesFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1300) @Composable fun ChallengesLight() { ChallengesFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=340,heightDp=2400,fontScale=1.8f) @Composable fun ChallengesLargeText() { ChallengesFixture(StrideTheme.Dark) }
+@Composable private fun ChallengesFixture(theme:StrideTheme) {
+    StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
+        Surface { Column(Modifier.fillMaxSize().padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+            val day=java.time.LocalDate.of(2026,12,21)
+            fun item(id:String,by:String,kind:app.stride.domain.ChallengeKind,target:Int,date:java.time.LocalDate,vararg done:String)=app.stride.domain.EveryoneChallenge(id,by,kind,target,date,done.toList())
+            ChallengesContent("me",mapOf("me" to "You","m" to "Maya","a" to "Alex","n" to "Noah"),listOf(item("1","m",app.stride.domain.ChallengeKind.Distance,5000,day,"m"),
+                item("2","a",app.stride.domain.ChallengeKind.Steps,8000,day),item("3","me",app.stride.domain.ChallengeKind.Steps,5000,day.minusDays(2),"me")),
+                listOf("m" to 450,"me" to 350,"a" to 350,"n" to 0),{ if(it.kind==app.stride.domain.ChallengeKind.Steps) 8120L else 3240L },day,false)
         } }
-    }
+    } }
 }
 
 @PreviewTest @Preview(widthDp=360,heightDp=720,fontScale=1.3f) @Composable fun PersonalXpPhone() {
@@ -177,10 +183,9 @@ private class PreviewController(override val theme: StrideTheme, override val we
                     }
                     counts.mapIndexed { i,count -> count?.let { app.stride.domain.SharedAverage(code,7,"2026-12-13",it,if(i==1) 5 else 7,i==0) } }
                 }
-                AllStats(listOf("You","Sam · @sam1","Sam · @sam2","Taylor","Myra"),rows,7,
+                AllStats(listOf("You","Sam · @sam1","Sam · @sam2","Taylor","Myra"),rows,
                     focus=2,favourite=2,follow={},pinned=setOf("steps"),
-                    usual={ if(it=="steps") 5600L..8200L else null },missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared","Not shared") },
-                    previous=100,changes=mapOf("sleep" to listOf("Sam · @sam1","Sam · @sam2"))) {}
+                    usual={ if(it=="steps") 5600L..8200L else null },missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared","Not shared") }) {}
             } }
         }
     }
@@ -206,8 +211,8 @@ private fun sampleHistory():app.stride.domain.HealthHistory {
         mapOf(app.stride.domain.HealthMetric.Steps to steps[i]?.toLong(),app.stride.domain.HealthMetric.SleepMinutes to sleep[i]?.toLong())) },
         app.stride.domain.HealthMetric.entries.toSet(),java.time.Instant.parse("2026-12-13T09:41:00Z"),java.time.ZoneId.of("UTC"))
 }
-@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
-@PreviewTest @Preview(widthDp=390,heightDp=2900) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1900) @Composable fun TodayLight() { TodayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=1900) @Composable fun TodayDark() { TodayFixture(StrideTheme.Dark) }
 @PreviewTest @Preview(widthDp=340,heightDp=5400,fontScale=2f) @Composable fun TodayLargeText() { TodayFixture(StrideTheme.Light) }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthLight() { HealthFixture(StrideTheme.Light,"sleep") }
 @PreviewTest @Preview(widthDp=390,heightDp=1000) @Composable fun HealthDark() { HealthFixture(StrideTheme.Dark,"steps") }
@@ -226,32 +231,29 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     } }
 }
 @PreviewTest @Preview(widthDp=601,heightDp=2600) @Composable fun TodayTabletPortrait() { TodayFixture(StrideTheme.Dark) }
-@PreviewTest @Preview(widthDp=1006,heightDp=1900) @Composable fun TodayTabletLandscape() { TodayFixture(StrideTheme.Dark) }
-@PreviewTest @Preview(widthDp=340,heightDp=2600,fontScale=2f) @Composable fun StatsLargeText() {
-    StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Box(Modifier.padding(20.dp)) { SampleStats(false) } } } }
-}
-@Composable private fun SampleStats(everyone:Boolean) {
-    fun row(code:String,value:Int,days:Int=7)=app.stride.domain.SharedAverage(code,7,"2026-12-12",value,days)
-    val lines=listOf(StatLine("sleep",row("sleep",445),listOf(row("sleep",431),row("sleep",470)),425L..460L),StatLine("steps",row("steps",7400),listOf(row("steps",8728),null),6000L..9000L),
-        StatLine("pulse",row("pulse",66),listOf(row("pulse",62),null),63L..69L),StatLine("hrv",row("hrv",48),listOf(null,null),40L..56L),StatLine("oxygen",row("oxygen",98),listOf(row("oxygen",97),null),null),
-        StatLine("vo2",row("vo2",42),listOf(row("vo2",45),null),null),StatLine("exercise",row("exercise",42,4),listOf(row("exercise",38,5),null),null),
-        StatLine("distance",row("distance",5120),listOf(null,null),null),StatLine("calories",row("calories",2200),listOf(null,null),null),
-        StatLine("deep",row("deep",75),listOf(row("deep",68),null),null),StatLine("rem",null,listOf(row("rem",84),null),null,false),StatLine("skin",row("skin",340),listOf(null,null),null))
-    StatsBoard(lines,1,{},listOf("You","Maya","Alex"),if(everyone) 1 else 0,{}) { SharingRow(true,"On. Last sent 13 Dec, 09:41.") {} }
-}
-@Composable private fun TodayFixture(theme:StrideTheme) {
+@PreviewTest @Preview(widthDp=1006,heightDp=1400) @Composable fun TodayTabletLandscape() { TodayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=390,heightDp=1400) @Composable fun CircleLight() { TodayFixture(StrideTheme.Light,false) }
+@PreviewTest @Preview(widthDp=390,heightDp=1400) @Composable fun CircleDark() { TodayFixture(StrideTheme.Dark,false) }
+@PreviewTest @Preview(widthDp=340,heightDp=3200,fontScale=2f) @Composable fun CircleLargeText() { TodayFixture(StrideTheme.Light,false) }
+@PreviewTest @Preview(widthDp=1006,heightDp=1400) @Composable fun CircleTablet() { TodayFixture(StrideTheme.Dark,false) }
+@PreviewTest @Preview(widthDp=360,heightDp=800) @Composable fun TodayTab() { AppPreview(Destination.Today) }
+@PreviewTest @Preview(widthDp=340,heightDp=800,fontScale=2f) @Composable fun TodayTabLargeText() { AppPreview(Destination.Today) }
+@Composable private fun TodayFixture(theme:StrideTheme,day:Boolean=true) {
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) {
         Surface { Column(Modifier.fillMaxSize()) {
-            val scores=listOf(250,300,250,150,null,50)
             TodayContent(java.time.LocalDate.of(2026,12,13),app.stride.domain.PersonalXp(setOf(1,3,8,9,11,12).map { java.time.LocalDate.of(2026,12,it) }.toSet()),
-                Lanes(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),List(5) { "$it" },scores.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage("xp",7,"2026-12-12",it,it/50,i==0) } },
-                    List(6) { "Not shared" },1,listOf(News(1,0,"6h 58m"),News(2,8,"8,728 steps"))),sampleHistory(),Glance.Ready,faceoff={
+                Lanes(listOf("You","Maya","Alex","Noah","Samantha","Taylor"),List(5) { "$it" },1,
+                    board=(0..4).associate { i ->
+                        fun sample(code:String,v:Int,n:Int=7)=app.stride.domain.SharedAverage(code,7,"2026-12-12",v,n,false)
+                        i.toString() to listOfNotNull(if(i==2) null else sample("load",listOf(74,53,0,86,62)[i]),
+                            sample("sleep",461-i*14,if(i==1) 5 else 7),sample("steps",6580+i*912))
+                    },checked=java.time.LocalDateTime.of(2026,12,13,9,42),previewLoad=(6..12).associate { java.time.LocalDate.of(2026,12,it) to listOf(45L,72L,53L,84L,70L,78L,60L)[it-6] }),sampleHistory(),Glance.Ready,faceoff={
                     val day=java.time.LocalDate.of(2026,12,12)
                     fun result(vararg rounds:Triple<String,Int,Int>)=app.stride.domain.FaceoffResult(day,rounds.map { app.stride.domain.Round(it.first,it.second,it.third) })
                     FaceoffContent(day,listOf(Match("Maya",result(Triple("steps",100,88),Triple("sleep",94,97)),"",Tally(listOf(6,1,4),listOf(21,2,19))),
                         Match("Alex",result(Triple("sleep",94,98)),"",Tally(listOf(3,0,5),listOf(3,0,5))),
                         Match("Noah",null,"Played. Your turn",Tally(listOf(0,0,0),listOf(0,0,0)))),false)
-                },stats={ SampleStats(true) },waiting=listOf(Invite("Maya challenged you","Seven days of activity. Reply by Sun 20 Dec, 18:37","challengeDuels"),Invite("Alex wants to be friends","Accept or decline","requests")),
+                },stats=null,waiting=listOf(Invite("Maya challenged you","Seven days of activity. Reply by Sun 20 Dec, 18:37","challengeDuels"),Invite("Alex wants to be friends","Accept or decline","requests"),Invite("Maya challenged everyone: 5 km","Today, for 50 XP","challenges")),day=day,
                     recap=app.stride.domain.WeekRecap(java.time.LocalDate.of(2026,12,7),5,452,440,7100,7650),faceoffs={ listOf(3,1,2) })
         } }
     } }
@@ -278,7 +280,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                     val counts=when(code) { "xp" -> listOf(250,300,250,150);"steps" -> listOf(8234,7575,8728,null);"sleep" -> listOf(null,418,482,400);"exercise" -> listOf(42,38,null,null);else -> List(4){null} }
                     counts.mapIndexed { i,v -> v?.let { app.stride.domain.SharedAverage(code,7,"2026-12-12",it,if(code=="exercise" && i==1) 4 else 7,i==0) } }
                 }
-                AllStats(listOf("You","Maya","Alex","Noah"),rows,7,follow={},pinned=setOf("xp"),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared") },previous=200) {}
+                AllStats(listOf("You","Maya","Alex","Noah"),rows,follow={},pinned=setOf("xp"),missing=rows.map { listOf("Tap to read","Not shared","Not shared","Not shared") }) {}
             } }
         }
     }
@@ -303,7 +305,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
                             if(code=="xp" && pinnedXp) app.stride.domain.SharedAverage(code,7,"2026-12-13",count,count/50,i==0) else null
                         }
                     }
-                    AllStats(listOf("You","Maya","Alex"),rows,7,follow={},
+                    AllStats(listOf("You","Maya","Alex"),rows,follow={},
                         pinned=if(pinnedXp) setOf("xp") else emptySet()) {}
                 }
             }
