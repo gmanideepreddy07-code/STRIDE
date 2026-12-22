@@ -11,6 +11,12 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(50,"0.45.2","Faster comparisons",listOf(
+            "Search for a friend or a stat at the top of Compare. Tap a friend’s bar to focus on them and tap again to return to everyone.",
+            "Your reading sits above the bars. A one-to-one gap appears for complete matching days. Expand All stats for the full breakdown.",
+            "Two strokes form an S in lime and lavender. The launcher icon adapts to your phone’s icon shape and supports themed icons on compatible launchers.",
+            "The same mark appears on Home and the welcome screen, with a dark version on light backgrounds. Reminders use a white silhouette."
+        ),"This is a visual update. Data, permissions and sharing stay the same."),
         ReleaseNote(49,"0.45.1","Clearer readings",listOf(
             "Hours, minutes and points now sit in smaller type beside the numbers. Decimal points and thousands separators match the dotted digits.",
             "Bolder dots make the STRIDE lettering easier to read. Friends and short profile headings use the same style.",

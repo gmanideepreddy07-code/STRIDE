@@ -80,18 +80,8 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
     val active=focus.coerceIn(names.indices)
     val them=if(active==0) "Friends’ average" else display[active]
     fun absent(i:Int,person:Int)=missing.getOrNull(i)?.getOrNull(person) ?: "No records"
-    val scroll=rememberScrollState()
-    // Keep the chosen person visible when they sit off the right edge.
-    LaunchedEffect(active,scroll.maxValue) { if(active>2 && names.size>1) scroll.scrollTo(scroll.maxValue*active/(names.size-1)) }
-    @Composable fun People() {
-        PersonChip("Everyone",active==0,false) { choose(0) }
-        names.indices.drop(1).forEach { i -> PersonChip(display[i],active==i,i==favourite) { choose(i) } }
-    }
-    if(LargeText()) FlowRow(Modifier.fillMaxWidth().selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp),
-        verticalArrangement=Arrangement.spacedBy(6.dp)) { People() }
-    else Row(Modifier.fillMaxWidth().horizontalScroll(scroll).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(6.dp)) { People() }
     between()
-    GroupChart(display,values,active,span,::absent,if(sample) null else pick)
+    GroupChart(display,values,active,span,::absent,if(sample) null else pick,choose,favourite,pinned)
     val xp=values[3]
     val mine=xp[0]
     Row(verticalAlignment=Alignment.CenterVertically) {
@@ -119,7 +109,8 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
             }
         }
     }
-    Text("All stats",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+    Fold(if(active==0) "All stats vs friends’ average" else "All stats vs "+display[active],"all-stat-breakdown") {
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
     Row(Modifier.fillMaxWidth().padding(top=6.dp).clearAndSetSemantics {},horizontalArrangement=Arrangement.SpaceBetween) { Dotted("You",s.you);Dotted(them,s.them,square=active==0) }
     fun has(i:Int)=values[i][0]!=null || (if(active==0) values[i].any { it!=null } else values[i][active]!=null)
     val ranks=FriendBoard.xpPlaces(xp.map { it?.value })
@@ -183,6 +174,15 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         }
     }
     if(active==0) FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { actions(active) }
+    val others=comparisonSections.drop(1).map { (title,items) -> title to items.filter { !has(it) && metrics[it].first !in pinned } }.filter { it.second.isNotEmpty() }
+    if(!sample && others.isNotEmpty()) Fold("More stats") {
+        others.forEach { (title,items) ->
+            Text(title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { items.forEach { i -> FilledTonalButton(onClick={pick(i)}) { Text(nameFor(i)) } } }
+        }
+    }
+    }
+    }
     val week=GroupPulse.week(xp,xp.firstOrNull { it!=null }?.date.orEmpty())
     if(active==0 && span==7 && week.contributors>=2) {
         HorizontalDivider()
@@ -190,13 +190,6 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         if(previous!=null && mine!=null) {
             val delta=(mine.value-previous)/PersonalXp.DAILY.toInt()
             Text(if(delta==0) "You saved as many days as the week before." else "You saved ${abs(delta)} "+(if(abs(delta)==1) "day " else "days ")+(if(delta>0) "more" else "fewer")+" than the week before.",style=MaterialTheme.typography.bodyMedium)
-        }
-    }
-    val others=comparisonSections.drop(1).map { (title,items) -> title to items.filter { !has(it) && metrics[it].first !in pinned } }.filter { it.second.isNotEmpty() }
-    if(!sample && others.isNotEmpty()) Fold("More stats") {
-        others.forEach { (title,items) ->
-            Text(title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { items.forEach { i -> FilledTonalButton(onClick={pick(i)}) { Text(nameFor(i)) } } }
         }
     }
     Text(if(sample) "Fictional group. No personal data." else "Averages use recorded days. XP is 50 per saved day, reported by each phone. Only XP has places.",

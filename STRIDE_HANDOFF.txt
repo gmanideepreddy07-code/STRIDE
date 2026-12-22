@@ -1,7 +1,12 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
-Prepared 2026-12-21 (Asia/Calcutta)
-Public and installed 0.45.1 (49).
+Prepared 2026-12-22 (Asia/Calcutta)
+Public and installed 0.45.1 (49). Local build 0.45.2 (50).
 READ THIS FIRST
+
+22 December 2026 · Local STRIDE 0.45.2-github (50). New two-stroke S launcher icon with Android themed-icon layer, matching Home and welcome mark and white notification silhouette. Compare has searchable friend and stat selectors, direct friend row focus and return, a compact personal value and exact gaps on matching complete results. The detailed all-stat view folds away. No changes to permissions, data or sharing.
+145 tests passed including seven Robolectric flows, with REM sleep search, row focus and friend selection covered. Debug lint 0 errors, 48 warnings, 2 hints. Reviewed normal and double text comparison screens and light and dark Home. Verified both APKs, certificates, build 50 and client config. Local files in STRIDE-0.45.2. Overview STRIDE-0.45.2-overview.html. Live Google and friend sync, launcher masks and notifications on an actual phone remain unverified. No install or public release.
+
+Prior history
 
 21 December 2026 · 0.45.1-github (49) released as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.45.1-49. Stronger dot glyphs and matching decimal and thousands separators. Scaled-down unit labels for points, hours and minutes. Friends and short banner headings use the display type. Longer titles have more room. Update overview now separates version, header and body, with compact text. No changes to privacy, data or scoring.
 144 tests passed including six host UI tests. Debug lint 0 errors, 47 warnings and 2 hints. Reviewed native preview renders. Installed 0.45.0 then 0.45.1 over 0.41.0 on A001T, confirmed launch, retained first install timestamp and matched installed APK hash. No live Google sync or two-account validation. Both signing certificates, package, versions and client settings verified. Draft digests and both public downloads verified. SHA256 STRIDE.apk 7AACC4C2A0162F06FFDB42B309568828950F3EC515B88302D5158FCB324BAFF7, STRIDE-legacy.apk 9750F4E6CB1B5F97B1E05E5CFF636F942A0DDE824236328F061E01E9C7EE16BB. Overview STRIDE-0.45.1-overview.html.

@@ -399,7 +399,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
         }
         androidx.activity.compose.BackHandler { closeDetail() }
         FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            TextButton(onClick=::closeDetail) { Text("Back to all stats") }
+            TextButton(onClick=::closeDetail) { Text("Back to comparison") }
             TextButton(onClick={updatePins(if(metric in pins) pins-metric else pins+metric)},
                 enabled=!syncing && !model.busy && (metric in pins || pins.size<6)) {
                 Text(when { metric in pins -> "Unpin $title"; pins.size>=6 -> "6 of 6 pinned"; else -> "Pin $title" })

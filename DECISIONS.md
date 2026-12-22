@@ -1,5 +1,9 @@
 # Decisions
 
+### 0.45.2 · Comparisons and icon
+
+Keep person and metric search directly above one chart. The full breakdown remains available on demand. Use a consistent S silhouette across launcher, header and notifications.
+
 ### 0.45.1 · Type scale
 
 Keep numbers prominent by reducing unit size and retaining full-size Inter for larger text. Release both existing signing variants together.

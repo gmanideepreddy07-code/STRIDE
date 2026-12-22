@@ -1,5 +1,9 @@
 # Feature matrix
 
+### 0.45.2 · Comparison navigation
+
+22 December 2026 · Local STRIDE 0.45.2-github (50). New two-stroke S launcher icon with Android themed-icon layer, matching Home and welcome mark and white notification silhouette. Compare has searchable friend and stat selectors, direct friend row focus and return, a compact personal value and exact gaps on matching complete results. The detailed all-stat view folds away. No changes to permissions, data or sharing.
+
 ### 0.45.1 · Clearer readings
 
 21 December 2026 · 0.45.1-github (49) released as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.45.1-49. Stronger dot glyphs and matching decimal and thousands separators. Scaled-down unit labels for points, hours and minutes. Friends and short banner headings use the display type. Longer titles have more room. Update overview now separates version, header and body, with compact text. No changes to privacy, data or scoring.

@@ -102,4 +102,29 @@ class CircleFlowTest {
         ui.onNodeWithText("Groups").assertIsDisplayed().performClick()
         ui.runOnIdle { Assert.assertEquals(listOf("tab:2"),events) }
     }
+    @Test fun searchStatAndFocusFriend() {
+        val rows=metrics.map { (key,_) -> listOf(60,50,80).mapIndexed { i,v ->
+            SharedAverage(key,7,"2026-12-12",v,7,i==0)
+        } }
+        ui.setContent {
+            StrideDesign(StrideTheme.Dark) {
+                var focus by remember { mutableIntStateOf(0) }
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    AllStats(listOf("You","Maya","Alex"),rows,7,focus=focus,choose={focus=it}) {}
+                }
+            }
+        }
+        tap("Choose stat")
+        ui.onNode(hasSetTextAction()).performTextInput("REM")
+        ui.onNodeWithText("REM sleep").performClick()
+        tap("Maya")
+        ui.onNodeWithText("Alex").assertDoesNotExist()
+        tap("Everyone")
+        ui.onNodeWithText("Alex").assertExists()
+        tap("Compare with")
+        ui.onNode(hasSetTextAction()).performTextInput("Ale")
+        ui.onNode(isDialog()).assertExists()
+        ui.onNode(hasText("Alex") and hasAnyAncestor(isDialog())).performClick()
+        ui.onNodeWithText("Maya").assertDoesNotExist()
+    }
 }
