@@ -18,6 +18,7 @@ object ReleaseNotes {
             "Friends see that you ran your leg, never your readings. Challenge notifications can tell you when a friend passes you the baton."
         ),"The Relay needs the matching server update and at least one friend. Your relay is you and your own friends, so theirs can include other people. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
+            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
             "A new Today tab holds your own day: steps, sleep, today’s challenges, weekly goal, last week and the daily face-off. Home is now just you and your friends.",
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",

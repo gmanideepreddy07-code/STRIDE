@@ -1,5 +1,7 @@
 # Decisions
 
+0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
+
 ### 0.45.1 · Type scale
 
 Keep numbers prominent by reducing unit size and retaining full-size Inter for larger text. Release both existing signing variants together.
