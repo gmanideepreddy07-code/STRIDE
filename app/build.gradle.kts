@@ -6,6 +6,11 @@ val strideConfig = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+// A copy of the example settings builds fine but can't reach the server, so never package it for people.
+val placeholderConfig = strideConfig.getProperty("supabase.url", "").contains("YOUR_PROJECT")
+tasks.matching { it.name == "assembleLegacy" || it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst { check(!placeholderConfig) { "stride.properties still has the example server address." } }
+}
 val hostUiTests = providers.gradleProperty("strideUiTests").orNull == "true"
 android {
     if(hostUiTests) {
@@ -14,7 +19,7 @@ android {
     }
     namespace = "app.stride"
     compileSdk = 37
-    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 50; versionName = "0.46.0-github" }
+    defaultConfig { applicationId = "app.stride.demo"; minSdk = 29; targetSdk = 37; versionCode = 51; versionName = "0.47.0-github" }
     defaultConfig {
         buildConfigField("String", "SUPABASE_URL", configLiteral("supabase.url"))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", configLiteral("supabase.publishableKey"))

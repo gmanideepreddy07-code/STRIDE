@@ -312,3 +312,24 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
         }
     }
 }
+
+@Composable private fun RelayFixture(theme:StrideTheme) {
+    val today=java.time.LocalDate.of(2026,12,23)
+    val days=(1L..14L).associate { today.minusDays(it) to 6200L }
+    fun leg(who:String,back:Long)=app.stride.domain.RelayLeg(who,today.minusDays(back))
+    val names=mapOf("me" to "You","a" to "Maya","b" to "Alex")
+    StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        RelayCard(app.stride.domain.Relay(9,listOf(leg("a",2),leg("me",2),leg("a",1),leg("b",1),leg("a",0)),setOf(today.minusDays(1)),emptyList()),"me",names,days+(today to 6400L),emptyMap(),true,today)
+        RelayCard(app.stride.domain.Relay(9,List(9) { leg(listOf("a","b","me")[it%3],it/3L) },setOf(today),listOf(app.stride.domain.Postcard(today.minusDays(2),listOf("a","me","b")))),"me",names,days,emptyMap(),true,today)
+        PostcardView(app.stride.domain.Postcard(today.minusDays(2),listOf("a","me","b")),"me") { names.getValue(it) }
+    } } } }
+}
+@PreviewTest @Preview(widthDp=390,heightDp=1100) @Composable fun RelayLight() { RelayFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=390,heightDp=1100) @Composable fun RelayDark() { RelayFixture(StrideTheme.Dark) }
+@PreviewTest @Preview(widthDp=340,heightDp=2400,fontScale=2f) @Composable fun RelayLargeText() { RelayFixture(StrideTheme.Dark) }
+
+@Composable private fun GuideFixture(theme:StrideTheme) {
+    StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { listOf(1,3).forEach { RelayGuide(it) {} } } } } }
+}
+@PreviewTest @Preview(widthDp=360,heightDp=1000) @Composable fun RelayGuideLight() { GuideFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=340,heightDp=2000,fontScale=2f) @Composable fun RelayGuideLargeText() { GuideFixture(StrideTheme.Dark) }

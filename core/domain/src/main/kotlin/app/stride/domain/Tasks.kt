@@ -4,7 +4,7 @@ data class TaskLink(val title:String,val place:String,val route:String,val icon:
 object Tasks {
     val all=listOf(
         TaskLink("Today and weekly goal","Today","today",0,"save track week xp level days run badge milestone daily face-off play round win versus call guess predict tomorrow"),
-        TaskLink("Your circle","Home","home",0,"friends load sleep steps favourite overview"),
+        TaskLink("Your circle and The Relay","Home","home",0,"baton leg postcard route week together friends load sleep steps favourite overview"),
         TaskLink("Sleep and steps history","Health","analytics",1,"chart days average usual range walking"),
         TaskLink("Import steps or sleep","Health, Data and permissions","health/data",1,"connect sync google fitbit xp records"),
         TaskLink("Add a friend","Compare","squads",2,"friends invite username people"),

@@ -40,8 +40,8 @@ object Challenges {
     /** Why the server refused, from the reason it gives. Null when the reason is unknown. */
     fun refusal(reason:String)=when(reason) {
         "Already sent" -> "You already sent that kind of challenge for that day, with a different target."
-        "Add a friend first" -> "Add a friend first, then send a challenge."
-        "Invalid day" -> "That day isn’t open for challenges. Check your phone’s date and time."
+        "Add a friend first" -> "Add a friend first."
+        "Invalid day" -> "That day isn’t open. Check your phone’s date and time."
         "Closed" -> "This challenge isn’t open right now, so it can’t be claimed."
         "Unavailable" -> "This challenge is no longer available. Its sender may not be your friend any more."
         else -> null
