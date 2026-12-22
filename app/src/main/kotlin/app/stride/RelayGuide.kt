@@ -18,9 +18,9 @@ import app.stride.domain.*
 
 private data class GuideStep(val title:String,val text:String,val at:Float)
 private val guide=listOf(
-    GuideStep("One baton, all your friends","Each week you and your friends carry a baton from ${Relays.stops.first()} to ${Relays.stops.last()}. You’re on the same team.",0f),
-    GuideStep("Your usual day is enough","Reach your own usual steps or sleep, then tap Pass the baton. It moves one leg, whether your usual is 2,000 steps or 12,000. Friends see that you ran, never your readings.",.4f),
-    GuideStep("Days off are fine","You can run one leg a day. If you miss a day, the baton waits. It never goes back.",.8f),
+    GuideStep("One baton, all your friends","Each week you and your friends carry one baton from ${Relays.stops.first()} to ${Relays.stops.last()}. Everyone’s days count at the same time, so there are no turns.",0f),
+    GuideStep("Your usual day is enough","Join once. Then each day you reach your own usual steps or sleep moves the baton one leg by itself. If you and a friend both do it, that’s two legs. Friends see that you ran, never your readings.",.4f),
+    GuideStep("Days off are fine","Each person adds up to one leg a day. If you miss a day, the baton waits. It never goes back. Open STRIDE today or tomorrow for a day to count.",.8f),
     GuideStep("Make it to ${Relays.stops.last()}","Arrive by Sunday and everyone who ran a leg gets a postcard and ${Challenges.XP} XP. A new race starts on Monday.",1f))
 
 /** Opens once by itself when [ready], then only when [content] asks. */

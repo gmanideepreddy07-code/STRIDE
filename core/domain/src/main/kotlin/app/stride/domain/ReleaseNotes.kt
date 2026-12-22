@@ -11,6 +11,12 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(52,"0.48.0","The Relay, together",listOf(
+            "Everyone’s days now count towards The Relay at the same time. There are no turns and nothing to pass on.",
+            "Tap Join The Relay once. After that, each day you reach your own usual steps or sleep moves the baton one leg by itself.",
+            "If you work out with a friend, you both add a leg that day. The card shows who counted today.",
+            "You can stop counting your days on the card whenever you like."
+        ),"A day counts when you open STRIDE on that day or the next. Friends on 0.47.0 still tap Pass the baton, and their legs count too. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(51,"0.47.0","The Relay",listOf(
             "Carry one baton from Hyderabad to Goa with your friends each week. Your own usual steps or sleep moves it one leg, so everyone counts the same.",
             "Reach Goa by Sunday and everyone who ran a leg gets a postcard and 50 XP. Days off never move the baton back.",

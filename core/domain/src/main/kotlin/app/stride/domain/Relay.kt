@@ -24,7 +24,7 @@ object Relays {
         val value=points[day] ?: return false
         return value>0 && value>=(target(points,day) ?: 0)
     }
-    /** The day this person can pass the baton for: today, or yesterday when a watch synced late. */
+    /** The day this person can still add a leg for: today, or yesterday when a watch synced late. */
     fun ready(relay:Relay,steps:Map<LocalDate,Long>,sleep:Map<LocalDate,Long>,today:LocalDate):LocalDate?=
         listOf(today,today.minusDays(1)).firstOrNull { it !in relay.mine && (reached(steps,it) || reached(sleep,it)) }
 }

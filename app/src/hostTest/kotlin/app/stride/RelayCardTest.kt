@@ -22,26 +22,49 @@ class RelayCardTest {
     private val today=LocalDate.of(2026,12,23)
     private val names=mapOf("me" to "You","a" to "Maya · @maya_1")
     private val history=(1L..14L).associate { today.minusDays(it) to 5000L }
-    private val passed=mutableListOf<LocalDate>()
+    private val counted=mutableListOf<LocalDate>()
+    private val joins=mutableListOf<Boolean>()
     private fun relay(vararg legs:RelayLeg,cards:List<Postcard> = emptyList())=Relay(6,legs.toList(),legs.filter { it.member=="me" }.map { it.day }.toSet()+today.minusDays(1),cards)
-    private fun show(relay:Relay,steps:Map<LocalDate,Long>,connected:Boolean=true)=ui.setContent { StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) {
-        Column(Modifier.verticalScroll(rememberScrollState())) { RelayCard(relay,"me",relayNames("me",names),steps,emptyMap(),connected,today,pass={ passed.add(it) }) }
+    private fun show(relay:Relay,steps:Map<LocalDate,Long>,connected:Boolean=true,joined:Boolean=true,message:String?=null)=ui.setContent { StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { RelayCard(relay,"me",relayNames("me",names),steps,emptyMap(),connected,today,message=message,joined=joined,join={ joins.add(it) },count={ counted.add(it) }) }
     } } }
-    @Test fun anOrdinaryDayPassesTheBaton() {
-        show(relay(RelayLeg("a",today)),history+(today to 5000L))
-        ui.onNodeWithText("Passed it on today: Maya").assertExists()
-        ui.onNodeWithText("Pass the baton").performScrollTo().performClick()
-        ui.runOnIdle { assertEquals(listOf(today),passed) }
+    @Test fun joiningIsOneTapAndCanBeStopped() {
+        val joined=mutableStateOf(false)
+        ui.setContent { StrideDesign(StrideTheme.Light) { RelayCard(relay(),"me",relayNames("me",names),history,emptyMap(),true,today,joined=joined.value,join={ joined.value=it }) } }
+        ui.onNodeWithText("never your readings",substring=true).assertExists()
+        ui.onNodeWithText("Join The Relay").performClick()
+        ui.onNodeWithText("Join The Relay").assertDoesNotExist()
+        ui.onNodeWithText("Stop counting my days").performClick()
+        ui.onNodeWithText("Join The Relay").assertExists()
+    }
+    @Test fun aDayCountsByItselfOnceAndOnlyAfterJoining() {
+        val on=mutableStateOf(false);val busy=mutableStateOf(false);val ready=mutableStateOf<LocalDate?>(today)
+        ui.setContent { autoCount(on.value,ready.value,busy.value) { counted.add(it) } }
+        ui.runOnIdle { assertTrue(counted.isEmpty());busy.value=true;on.value=true }
+        ui.runOnIdle { assertTrue(counted.isEmpty());busy.value=false }
+        // A failed try leaves the same day ready.
+        repeat(2) { ui.runOnIdle { busy.value=true };ui.runOnIdle { busy.value=false } }
+        ui.runOnIdle { assertEquals(listOf(today),counted);ready.value=today.minusDays(1) }
+        ui.runOnIdle { assertEquals(listOf(today,today.minusDays(1)),counted) }
+    }
+    @Test fun friendsCountOnTheSameDay() {
+        show(relay(RelayLeg("a",today),RelayLeg("me",today)),history+(today to 5000L))
+        ui.onNodeWithText("Together today: You, Maya").assertExists()
+        ui.onNodeWithText("2 of 6 legs run",substring=true).assertExists()
+    }
+    @Test fun aFailedDayCanBeTriedAgain() {
+        show(relay(),history+(today to 5000L),message="Could not reach STRIDE.")
+        ui.onNodeWithText("Try again").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(listOf(today),counted) }
     }
     @Test fun aQuietDayShowsWhatIsUsualWithoutBlame() {
         show(relay(),history+(today to 900L))
-        ui.onNodeWithText("Pass the baton").assertDoesNotExist()
-        ui.onNodeWithText("Pass it on with your usual day: %,d steps.".format(5000)).assertExists()
+        ui.onNodeWithText("Today counts by itself at your usual %,d steps.".format(5000)).assertExists()
     }
     @Test fun afterMyLegThereIsNothingLeftToDo() {
         show(relay(RelayLeg("me",today)),history+(today to 5000L))
-        ui.onNodeWithText("You ran your leg today. Rest easy.").assertExists()
-        ui.onNodeWithText("Pass the baton").assertDoesNotExist()
+        ui.onNodeWithText("Your day counted. Rest easy.").assertExists()
+        ui.onNodeWithText("Try again").assertDoesNotExist()
     }
     @Test fun aFinishedWeekKeepsItsPostcard() {
         val days=(0L..2L).map { today.minusDays(it) }
@@ -81,7 +104,7 @@ class RelayCardTest {
         assertNull(batonNotice(relay(RelayLeg("a",today.minusDays(1))),"me",names,today))
         assertNull(batonNotice(relay(RelayLeg("a",today),RelayLeg("me",today)),"me",names,today))
         val notice=batonNotice(relay(RelayLeg("a",today)),"me",names,today)!!
-        assertEquals("Maya passed you the baton",notice.title)
+        assertEquals("Maya moved the baton",notice.title)
         assertTrue(notice.route in ChallengeAlerts.routes)
     }
 }

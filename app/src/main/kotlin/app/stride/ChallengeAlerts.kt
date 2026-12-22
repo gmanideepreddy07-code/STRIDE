@@ -72,5 +72,5 @@ class ChallengeAlertJob:JobService() {
     val start=remember { !preview && ChallengeAlerts.on(ctx) && DailyReminder.allowed(ctx) }
     var on by remember { mutableStateOf(start) }
     if(prompt && start) return
-    NotifySwitch("Challenge notifications","Get a notification when a friend challenges you, passes you the baton or sends a request. It can take half an hour or longer.",on) { ChallengeAlerts.set(ctx,it);on=it }
+    NotifySwitch("Challenge notifications","Get a notification when a friend challenges you, moves the baton or sends a request. It can take half an hour or longer.",on) { ChallengeAlerts.set(ctx,it);on=it }
 }

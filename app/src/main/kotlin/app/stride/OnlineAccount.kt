@@ -73,12 +73,12 @@ class OnlineAccount: ViewModel() {
             List(cards.length()) { i -> cards.getJSONObject(i).let { row -> val runners=row.getJSONArray("runners");Postcard(date(row.getString("week")),List(runners.length()) { runners.getString(it) }) } })
     }
     /** Sends only that this person ran their leg on [day], never a reading. */
-    fun passBaton(day:java.time.LocalDate,today:java.time.LocalDate)=run {
+    fun countDay(day:java.time.LocalDate,today:java.time.LocalDate)=run {
         val before=relay?.postcards.orEmpty().size
         relay("leg",day)
         // Yesterday can belong to last week, so show this week again.
         if(day!=today) relay("list",today)
-        message=if(relay?.postcards.orEmpty().size>before) { challenge("list");"You earned a postcard and ${app.stride.domain.Challenges.XP} XP." } else "You passed the baton."
+        message=if(relay?.postcards.orEmpty().size>before) { challenge("list");"You earned a postcard and ${app.stride.domain.Challenges.XP} XP." } else "Your day moved the baton."
     }
     private fun challengeAction(action:suspend ()->String)=run {
         try { message=action() } catch(e:OnlineFailure) {

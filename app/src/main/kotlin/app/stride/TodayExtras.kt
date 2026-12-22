@@ -35,7 +35,7 @@ internal fun batonNotice(relay:Relay?,me:String?,names:Map<String,String>,today:
     val goal=relay?.goal ?: return null
     if(me==null || today in relay.mine) return null
     val last=relay.legs.lastOrNull { it.day==today && it.member!=me } ?: return null
-    return Invite("${names[last.member]?.substringBefore(" · @") ?: "A friend"} passed you the baton",
+    return Invite("${names[last.member]?.substringBefore(" · @") ?: "A friend"} moved the baton",
         if(relay.legs.size>=goal) "It reached ${Relays.stops.last()}!" else "It’s in ${Relays.stop(relay.legs.size,goal)}, ${relay.legs.size} of $goal legs run","home","baton-$today")
 }
 

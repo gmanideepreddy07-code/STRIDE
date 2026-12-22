@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.stride.domain.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -29,17 +31,32 @@ internal val relayNight=Brush.linearGradient(listOf(Color(0xFF3B2A66),Color(0xFF
     val me=model.session?.userId ?: return
     val relay=model.relay ?: return
     val days=statDays(history,allStats)
-    var tried by remember { mutableStateOf(false) }
+    val ctx=LocalContext.current.applicationContext
+    val prefs=remember { ctx.getSharedPreferences("stride_relay",android.content.Context.MODE_PRIVATE) }
+    // Friends see that this person was active, so their days only count by themselves after they join.
+    var joined by remember(me) { mutableStateOf(prefs.getBoolean("joined_$me",false)) }
+    fun join(value:Boolean) { prefs.edit().putBoolean("joined_$me",value).apply();joined=value }
+    val steps=days["steps"].orEmpty();val sleep=days["sleep"].orEmpty()
+    val ready=Relays.ready(relay,steps,sleep,today)
+    fun count(day:LocalDate)=model.countDay(day,today)
+    val tried=autoCount(joined && relay.goal!=null,ready,model.busy,::count)
     // The sharing question comes first, so a new person never meets two dialogs at once.
-    WithRelayGuide(ready=relay.goal!=null && StatSharing.choice(LocalContext.current.applicationContext,me)!=null) { help ->
-        RelayCard(relay,me,relayNames(me,model.memberLabels),days["steps"].orEmpty(),days["sleep"].orEmpty(),"steps" in days || "sleep" in days,today,model.busy,
-            if(tried) model.message else null,{ tried=true;model.passBaton(it,today) },data,help)
+    WithRelayGuide(ready=relay.goal!=null && StatSharing.choice(ctx,me)!=null) { help ->
+        RelayCard(relay,me,relayNames(me,model.memberLabels),steps,sleep,"steps" in days || "sleep" in days,today,model.busy,
+            if(tried==null) null else model.message ?: if(tried==ready && !model.busy) "Your day hasn’t been added yet." else null,joined,::join,::count,data,help)
     }
+}
+/** Counts [ready] by itself, one try per day and visit, so being offline never becomes a loop. Returns the last day tried. */
+@Composable internal fun autoCount(on:Boolean,ready:LocalDate?,busy:Boolean,count:(LocalDate)->Unit):LocalDate? {
+    var tried by remember { mutableStateOf<LocalDate?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { tried=null }
+    LaunchedEffect(on,ready,busy,tried) { if(on && ready!=null && !busy && tried!=ready) { tried=ready;count(ready) } }
+    return tried
 }
 internal fun relayNames(me:String,labels:Map<String,String>)=labels.mapValues { it.value.substringBefore(" · @") }+(me to "You")
 
 @Composable internal fun RelayCard(relay:Relay,me:String,names:Map<String,String>,steps:Map<LocalDate,Long>,sleep:Map<LocalDate,Long>,connected:Boolean,today:LocalDate,busy:Boolean=false,
-    message:String?=null,pass:(LocalDate)->Unit={},data:()->Unit={},help:()->Unit={}) {
+    message:String?=null,joined:Boolean=true,join:(Boolean)->Unit={},count:(LocalDate)->Unit={},data:()->Unit={},help:()->Unit={}) {
     val goal=relay.goal ?: return
     val legs=relay.legs.size
     val finished=legs>=goal
@@ -62,22 +79,24 @@ internal fun relayNames(me:String,labels:Map<String,String>)=labels.mapValues { 
         Route(at)
         Text(if(finished) "You all made it to ${Relays.stops.last()}!" else (if(legs==0) "Ready to start in " else "The baton is in ")+Relays.stop(legs,goal)+". $legs of $goal legs run.",
             color=ink,style=MaterialTheme.typography.titleMedium)
-        val runners=relay.legs.filter { it.day==today }.map { name(it.member) }
-        if(runners.isNotEmpty()) Text("Passed it on today: "+runners.joinToString(),color=soft,style=MaterialTheme.typography.bodyMedium)
+        val runners=relay.legs.filter { it.day==today }.sortedBy { it.member!=me }.map { name(it.member) }
+        if(runners.isNotEmpty()) Text((if(runners.size>1) "Together today: " else "Counted today: ")+runners.joinToString(),color=soft,style=MaterialTheme.typography.bodyMedium)
         val ready=Relays.ready(relay,steps,sleep,today)
         when {
-            ready!=null -> Button(onClick={ pass(ready) },enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=glow,contentColor=lagoon,disabledContainerColor=glow.copy(.45f),disabledContentColor=lagoon)) {
-                Text(if(busy) "One moment…" else if(ready==today) "Pass the baton" else "Pass yesterday’s baton",textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-            }
-            today in relay.mine -> Text("You ran your leg today. Rest easy.",color=glow,style=MaterialTheme.typography.titleMedium)
             !connected -> OutlinedButton(onClick=data) { Text("Connect steps or sleep to join",color=ink) }
+            !joined -> Button(onClick={ join(true) },enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=glow,contentColor=lagoon,disabledContainerColor=glow.copy(.45f),disabledContentColor=lagoon)) {
+                Text("Join The Relay")
+            }
+            ready!=null -> if(busy || message==null) Text("Adding your day…",color=soft,style=MaterialTheme.typography.bodyMedium)
+                else OutlinedButton(onClick={ count(ready) }) { Text("Try again",color=ink) }
+            today in relay.mine -> Text("Your day counted. Rest easy.",color=glow,style=MaterialTheme.typography.titleMedium)
             else -> Text(waitingText(steps,sleep,today),color=soft,style=MaterialTheme.typography.bodyMedium)
         }
         if(message!=null) Text(message,Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=ink,style=MaterialTheme.typography.bodyMedium)
-        // Someone with a postcard knows this already. The full rules are behind the question mark.
-        if(relay.postcards.isEmpty()) Text("Friends see that you ran, never your readings.",
+        if(!joined) Text("Your usual days then count by themselves, alongside your friends’. They see that you ran, never your readings.",
             color=soft,style=MaterialTheme.typography.bodySmall)
+        else if(connected) TextButton(onClick={ join(false) },contentPadding=PaddingValues(0.dp)) { Text("Stop counting my days",color=soft) }
         // The fold's own colours follow the theme, so it sits on the page colour rather than on the night sky.
         if(relay.postcards.isNotEmpty()) Surface(shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(horizontal=14.dp).padding(bottom=6.dp)) {
             Fold("Postcards (${relay.postcards.size})","relay postcards") { relay.postcards.forEach { PostcardView(it,me,::name) } }
@@ -90,7 +109,7 @@ internal fun waitingText(steps:Map<LocalDate,Long>,sleep:Map<LocalDate,Long>,tod
     val walk=Relays.target(steps,today)
     val rest=if(today in sleep) null else Relays.target(sleep,today)
     val ways=listOfNotNull(walk?.let { "%,d steps".format(it) },rest?.let { CompareStats.sleepLabel(it.toInt())+" of sleep" })
-    return if(ways.isEmpty()) "Your steps or sleep today will pass it on." else "Pass it on with your usual day: "+ways.joinToString(" or ")+"."
+    return if(ways.isEmpty()) "Your steps or sleep today will count by themselves." else "Today counts by itself at your usual "+ways.joinToString(" or ")+"."
 }
 
 @Composable internal fun Route(at:Float) {
