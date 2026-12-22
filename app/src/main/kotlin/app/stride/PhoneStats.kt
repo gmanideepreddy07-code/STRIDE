@@ -2,12 +2,16 @@ package app.stride
 
 import android.content.Context
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.*
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.stride.domain.ComparisonMath
 import java.time.*
 import kotlin.math.roundToLong
@@ -20,6 +24,12 @@ internal fun preferCloud(cloud:Map<String,Map<LocalDate,Long>>,phone:Map<String,
 /** Every stat besides steps and sleep, from whichever source has it. */
 internal val allStats get()=preferCloud(GoogleHealth.more,PhoneStats.more)
 internal suspend fun loadStats(ctx:Context) { GoogleHealth.load(ctx);PhoneStats.load(ctx) }
+/** Leaving the app clears the stats, so they are read again on every return and not only when a page first opens. */
+@Composable internal fun LoadStatsOnReturn(load:suspend (Context)->Unit=::loadStats) {
+    val ctx=LocalContext.current.applicationContext
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { load(ctx) } }
+}
 
 /** Stats the person allowed in Health Connect, for phones without Google Health. Memory only: cleared when the app leaves the screen. */
 internal object PhoneStats {

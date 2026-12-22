@@ -293,7 +293,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                     dismissButton={TextButton(onClick={revoke=null}){Text("Cancel")}})
             }
         }
-        LaunchedEffect(HealthGlance.pulls) { loadStats(ctx) }
+        LoadStatsOnReturn()
         var options by rememberSaveable { mutableStateOf(false) }
         var favorite by remember(account) { mutableStateOf(prefs.getString("spotlight",null)) }
         val focus=ids.indexOf(open)+1

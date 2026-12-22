@@ -30,7 +30,9 @@ internal object ChallengeAlerts {
     fun seen(ctx:Context,waiting:List<Invite>) {
         val manager=ctx.getSystemService(NotificationManager::class.java)
         waiting.forEach { manager.cancel(it.id,JOB) }
-        prefs(ctx).edit().putStringSet("seen",waiting.map { it.id }.toSet()).apply()
+        // The open app can be behind the background check, so it adds to the list. The next check, always fresh, trims it.
+        val before=if(on(ctx)) prefs(ctx).getStringSet("seen",emptySet()).orEmpty() else emptySet()
+        prefs(ctx).edit().putStringSet("seen",before+waiting.map { it.id }).apply()
     }
     /** One notification per new item, ever. */
     fun announce(ctx:Context,waiting:List<Invite>) {

@@ -26,7 +26,7 @@ internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDu
             Invite("${name(it.host)} challenged you","Seven days of ${it.category.lowercase()}. Reply by "+it.since.plus(Duration.ofDays(7)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm")),"challengeDuels",it.id)
         }+
         Challenges.waiting(everyone,me,today).map {
-            Invite("${name(it.creator)} challenged everyone: "+it.kind.amount(it.target.toLong()),(if(it.kind==ChallengeKind.Sleep && it.day>today) "Tonight" else "Today")+", for ${Challenges.XP} XP","challenges",it.id)
+            Invite("${name(it.creator)} challenged everyone: "+it.kind.amount(it.target.toLong()),whenText(it.day,it.kind,today).replaceFirstChar { c -> c.uppercase() }+(if(Challenges.paid(everyone,it,me)) "" else ", for ${Challenges.XP} XP"),"challenges",it.id)
         }
 }
 

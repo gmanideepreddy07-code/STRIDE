@@ -58,16 +58,21 @@ class OnlineAccount: ViewModel() {
         val points=data.getJSONArray("board")
         xpBoard=List(points.length()) { i -> points.getJSONObject(i).let { it.getString("member") to it.getInt("xp") } }
     }
-    private fun challengeAction(done:String,refused:String,action:suspend ()->Unit)=run {
-        try { action();message=done } catch(e:OnlineFailure) {
-            if(e.status!=400 && e.status!=404) throw e
-            message=if(e.status==404) "Challenges aren’t switched on for STRIDE’s server yet." else refused
+    private fun challengeAction(action:suspend ()->String)=run {
+        try { message=action() } catch(e:OnlineFailure) {
+            if(e.status!=404) throw e
+            message="Challenges aren’t switched on for STRIDE’s server yet."
         }
     }
     fun challengeEveryone(kind:ChallengeKind,target:Int,day:java.time.LocalDate)=
-        challengeAction("Sent to all your friends.","You already sent a "+kind.label.lowercase()+" challenge for that day.") { challenge("create",kind=kind,target=target,day=day) }
+        challengeAction { challenge("create",kind=kind,target=target,day=day);"Sent to all your friends." }
     fun claimChallenge(id:String)=
-        challengeAction("Challenge complete.","This challenge has closed.") { challenge("claim",id) }
+        challengeAction {
+            fun xp()=xpBoard.firstOrNull { it.first==session?.userId }?.second ?: 0
+            val before=xp()
+            challenge("claim",id)
+            if(xp()>before) "Challenge complete. You earned ${app.stride.domain.Challenges.XP} XP." else "Marked as finished. You already had the XP for that stat and day."
+        }
     fun changeSharing(value:Boolean)=run {
         val user=session ?: return@run
         call("/rest/v1/profiles?id=eq."+user.userId,"PATCH",JSONObject().put("share_xp",value),user.token)
@@ -320,6 +325,8 @@ class OnlineAccount: ViewModel() {
     }
     private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
+    /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
+    fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }
     fun saveProfile(username: String,name: String,discoverable: Boolean) = run {
         val user=session ?: return@run
         val normalized=username.trim().lowercase(java.util.Locale.ROOT)
@@ -448,7 +455,8 @@ class OnlineAccount: ViewModel() {
             if(data!=null) { connection.doOutput=true;connection.outputStream.use { it.write(data.toString().toByteArray(Charsets.UTF_8)) } }
             val status=connection.responseCode
             if(status !in 200..299) {
-                val feedback=if(path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
+                val challenge=path.endsWith("/everyone_challenge")
+                val feedback=if(challenge || path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
                     runCatching {
                         connection.errorStream?.bufferedReader()?.use { reader ->
                             val buffer=CharArray(8192)
@@ -458,7 +466,8 @@ class OnlineAccount: ViewModel() {
                                 if(n<=0) break
                                 length+=n
                             }
-                            app.stride.domain.AuthFeedback.explain(JSONObject(String(buffer,0,length)).optString("error_code"))
+                            val body=JSONObject(String(buffer,0,length))
+                            if(challenge) app.stride.domain.Challenges.refusal(body.optString("message")) else app.stride.domain.AuthFeedback.explain(body.optString("error_code"))
                         }
                     }.getOrNull()
                 } else null

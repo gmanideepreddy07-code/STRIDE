@@ -7,11 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.*
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.stride.domain.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -21,9 +18,7 @@ import kotlinx.coroutines.launch
 @Composable internal fun HealthHome(code:String,pick:(String)->Unit,compare:()->Unit,data:()->Unit) {
     val glance=healthGlance()
     val more=allStats
-    val ctx=LocalContext.current.applicationContext
-    val lifecycle=LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { loadStats(ctx) } }
+    LoadStatsOnReturn()
     if(more.isNotEmpty()) SecureScreen()
     HealthHomeContent(glance.history,glance.state,code,pick,compare,more,GoogleHealth.failed,top={ GoogleHealthCard(always=false) },data=data)
 }

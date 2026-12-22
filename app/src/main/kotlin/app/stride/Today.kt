@@ -91,7 +91,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         }
     }
     val glance=healthGlance()
-    if(!preview) LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { loadStats(ctx) } }
+    if(!preview) LoadStatsOnReturn()
     if(allStats.isNotEmpty()) SecureScreen()
     val scope=rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
@@ -123,7 +123,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
-        else WeeklyGoal(xp,date,saving,"",save)
+        else WeeklyGoal(xp,date,saving,note,save)
     }
     @Composable fun Day() {
         if(history!=null) DayView(history,health)
@@ -139,7 +139,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         }
     }
     @Composable fun Call() { if(history!=null && HealthMetric.Steps in history.allowed) { HorizontalDivider();DayCallCard(history) } }
-    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,note,all,findFriends,day,top={
+    SpatialToday(date,xp,lanes,history,state,find,profile,compare,health,data,all,findFriends,day,top={
         val shown=if(day) waiting.filter { it.route=="challenges" } else waiting
         if(shown.isNotEmpty()) InviteList(shown,invite)
     }) {

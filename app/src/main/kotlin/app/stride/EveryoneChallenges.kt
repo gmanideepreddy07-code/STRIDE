@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import app.stride.design.LocalStrideColors
@@ -26,9 +25,8 @@ import kotlinx.coroutines.delay
         OnlineAccountScreen(model,duels=true,embedded=true) {}
         return
     }
-    val ctx=LocalContext.current.applicationContext
     val glance=healthGlance()
-    LaunchedEffect(HealthGlance.pulls) { loadStats(ctx) }
+    LoadStatsOnReturn()
     LaunchedEffect(me) { while(model.busy) delay(200);model.refresh() }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LaunchedEffect(Unit) { while(true) { delay(30000);today=LocalDate.now() } }
@@ -57,7 +55,7 @@ import kotlinx.coroutines.delay
     val live=items.filter { it.day>=today || Challenges.state(it,me,value(it),today)==ChallengeState.Ready }
     if(live.isNotEmpty()) {
         Text("Happening now",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-        live.sortedBy { Challenges.state(it,me,value(it),today)==ChallengeState.Done }.forEach { LiveChallenge(it,me,names,value(it),today,busy,claim,health) }
+        live.sortedBy { Challenges.state(it,me,value(it),today)==ChallengeState.Done }.forEach { LiveChallenge(it,me,names,value(it),today,busy,Challenges.paid(items,it,me),claim,health) }
     }
     NewChallenge(me,items,names.size-1,today,busy,send)
     Text("XP leaderboard",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
@@ -70,27 +68,28 @@ import kotlinx.coroutines.delay
         past.forEach { item ->
             Row(Modifier.fillMaxWidth().semantics(mergeDescendants=true) {},horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text(item.day.format(DateTimeFormatter.ofPattern("EEE d MMM"))+", "+item.kind.amount(item.target.toLong()),Modifier.weight(1f))
-                Text(if(me in item.finished) "+${Challenges.XP} XP" else "Ended",color=if(me in item.finished) c.primary else c.onSurfaceVariant)
+                Text(if(me in item.finished) "Finished" else "Ended",color=if(me in item.finished) c.primary else c.onSurfaceVariant)
             }
         }
     }
 }
 
-private fun whenText(day:LocalDate,kind:ChallengeKind,today:LocalDate)=when {
+internal fun whenText(day:LocalDate,kind:ChallengeKind,today:LocalDate)=when {
     kind==ChallengeKind.Sleep -> when(day) { today.plusDays(1) -> "tonight";today -> "last night";else -> "on "+day.format(DateTimeFormatter.ofPattern("d MMM")) }
     day==today -> "today"
     day==today.minusDays(1) -> "yesterday"
+    day==today.plusDays(1) -> "tomorrow"
     else -> "on "+day.format(DateTimeFormatter.ofPattern("d MMM"))
 }
 
-@Composable private fun LiveChallenge(item:EveryoneChallenge,me:String,names:Map<String,String>,value:Long?,today:LocalDate,busy:Boolean,claim:(String)->Unit,health:()->Unit) {
+@Composable private fun LiveChallenge(item:EveryoneChallenge,me:String,names:Map<String,String>,value:Long?,today:LocalDate,busy:Boolean,paid:Boolean,claim:(String)->Unit,health:()->Unit) {
     val c=MaterialTheme.colorScheme
     val s=LocalStrideColors.current
     val state=Challenges.state(item,me,value,today)
     Column(Modifier.fillMaxWidth().innerGlass().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Column(Modifier.semantics(mergeDescendants=true) {},verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(item.kind.amount(item.target.toLong())+" "+whenText(item.day,item.kind,today),style=MaterialTheme.typography.titleLarge)
-            Text((if(item.creator==me) "From you" else "From "+(names[item.creator] ?: "a friend"))+(if(state==ChallengeState.Done) "" else ", worth ${Challenges.XP} XP"),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
+            Text((if(item.creator==me) "From you" else "From "+(names[item.creator] ?: "a friend"))+(if(state==ChallengeState.Done) "" else if(paid) ", XP already earned" else ", worth ${Challenges.XP} XP"),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)
             if(state==ChallengeState.Open || state==ChallengeState.Ready) {
                 Box(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).background(s.fill)) {
                     Box(Modifier.fillMaxWidth(((value ?: 0L).toFloat()/item.target).coerceIn(0f,1f)).fillMaxHeight().background(s.you,CircleShape))
@@ -101,9 +100,9 @@ private fun whenText(day:LocalDate,kind:ChallengeKind,today:LocalDate)=when {
             if(done.isNotEmpty()) Text("Finished by "+done.joinToString(),style=MaterialTheme.typography.bodyMedium)
         }
         when(state) {
-            ChallengeState.Ready -> Button(onClick={claim(item.id)},enabled=!busy,modifier=Modifier.fillMaxWidth()) { Text("Claim ${Challenges.XP} XP") }
+            ChallengeState.Ready -> Button(onClick={claim(item.id)},enabled=!busy,modifier=Modifier.fillMaxWidth()) { Text(if(paid) "Mark as finished" else "Claim ${Challenges.XP} XP") }
             ChallengeState.Done -> Text("You finished this one",style=MaterialTheme.typography.titleMedium,color=c.primary)
-            ChallengeState.Upcoming -> Text("Check back when you wake up.",style=MaterialTheme.typography.bodyMedium)
+            ChallengeState.Upcoming -> Text(if(item.kind==ChallengeKind.Sleep && item.day==today.plusDays(1)) "Check back when you wake up." else "Counts "+whenText(item.day,item.kind,today)+".",style=MaterialTheme.typography.bodyMedium)
             ChallengeState.Open -> if(value==null) TextButton(onClick=health) { Text("Check health access") }
             ChallengeState.Ended -> Unit
         }

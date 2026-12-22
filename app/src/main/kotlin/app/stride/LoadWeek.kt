@@ -259,7 +259,12 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             }
         }
         val unread=codes.all { readings.getValue(it)[0]==null && status(0,it)!="Reading…" }
-        if(unread) Button(onClick=data,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Connect your health data") }
+        if(unread) {
+            // Allowed but empty is not the same as never connected.
+            val connected=state==Glance.Failed || codes.any { it in days } || (includeLoad && loadStatus=="No samples")
+            if(connected) Text(if(state==Glance.Failed) "Your health data couldn’t be read." else "No readings for these days yet.",color=muted,style=MaterialTheme.typography.bodyMedium)
+            Button(onClick=data,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text(if(connected) "Check your health data" else "Connect your health data") }
+        }
         if(active!=null) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Text(titleFor(active),Modifier.weight(1f),color=palette[homeCodes.indexOf(active)],style=MaterialTheme.typography.titleLarge)

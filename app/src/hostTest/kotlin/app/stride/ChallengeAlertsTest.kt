@@ -32,6 +32,14 @@ class ChallengeAlertsTest {
         ChallengeAlerts.announce(ctx,listOf(first,second))
         assertEquals(0,manager.activeNotifications.size)
     }
+    @Test fun anAppBehindTheCheckDoesNotCauseARepeat() {
+        ChallengeAlerts.set(ctx,true)
+        ChallengeAlerts.announce(ctx,listOf(first,second))
+        manager.cancelAll()
+        ChallengeAlerts.seen(ctx,listOf(first))
+        ChallengeAlerts.announce(ctx,listOf(first,second))
+        assertEquals(0,manager.activeNotifications.size)
+    }
     @Test fun offMeansNoCheckAndNoNotification() {
         val jobs=ctx.getSystemService(JobScheduler::class.java)
         ChallengeAlerts.set(ctx,true)

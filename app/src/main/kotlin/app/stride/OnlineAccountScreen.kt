@@ -126,7 +126,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             }
             } else {
             Text("Pending requests",style=MaterialTheme.typography.titleLarge)
-            if(model.requests.isEmpty()) Text("No pending requests.")
+            if(model.requests.isEmpty()) Text(if(model.busy) "Checking for requests…" else "No pending requests.")
             model.requests.forEach { request ->
                 val incoming=request.receiver==session.userId
                 val other=if(incoming) request.sender else request.receiver

@@ -122,7 +122,7 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
 }
 
 @Composable internal fun SpatialToday(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,
-    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,note:String,all:(Int,String)->Unit,findFriends:()->Unit,day:Boolean,top:@Composable ()->Unit,personal:@Composable ()->Unit) {
+    find:()->Unit,profile:()->Unit,compare:(Int)->Unit,health:(String)->Unit,data:()->Unit,all:(Int,String)->Unit,findFriends:()->Unit,day:Boolean,top:@Composable ()->Unit,personal:@Composable ()->Unit) {
     val more=allStats
     val days=remember(history,more){statDays(history,more)}
     val week=remember(date){(6 downTo 0).map { date.minusDays(it.toLong()) }}
@@ -185,7 +185,6 @@ internal fun stepFraction(count:Long?,goal:Int):Float? =
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)) { Hero();Gauges() }
                     Column(Modifier.weight(1f)) { personal() }
                 } else { Hero();Gauges();personal() }
-                if(note.isNotEmpty()) Text(note,Modifier.pane().padding(12.dp).semantics { liveRegion=LiveRegionMode.Polite },color=Color.White)
             }
         }
     }

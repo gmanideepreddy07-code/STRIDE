@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
         Box(Modifier.fillMaxSize()) { RoomBackdrop() }
         HealthSyncOnOpen()
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear();PhoneStats.clear() }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { online?.returned() }
         val bright=!LocalStrideColors.current.dark
         val activity=androidx.activity.compose.LocalActivity.current
         if(activity!=null) SideEffect {

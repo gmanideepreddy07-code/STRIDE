@@ -29,6 +29,18 @@ class ChallengesTest {
         val list=listOf(item,item.copy(creator="me"),item.copy(finished=listOf("me")),item.copy(day=today.minusDays(1)))
         assertEquals(listOf(item),Challenges.waiting(list,"me",today))
     }
+    @Test fun xpCountsOncePerStatAndDay() {
+        val done=item.copy(target=2000,finished=listOf("me"))
+        assertTrue(Challenges.paid(listOf(done,item),item,"me"))
+        assertFalse(Challenges.paid(listOf(done.copy(day=today.minusDays(1)),done.copy(kind=ChallengeKind.Steps),item),item,"me"))
+        assertFalse(Challenges.paid(listOf(done.copy(finished=listOf("maya")),item),item,"me"))
+    }
+    /** These are the exact reasons the migration raises. */
+    @Test fun eachRefusalHasItsOwnExplanation() {
+        val reasons=listOf("Already sent","Add a friend first","Invalid day","Closed","Unavailable")
+        assertEquals(reasons.size,reasons.mapNotNull(Challenges::refusal).toSet().size)
+        assertNull(Challenges.refusal("violates check constraint"))
+    }
     @Test fun amountsNeverRoundUpToTheTarget() {
         assertEquals("4.9 km",ChallengeKind.Distance.amount(4999))
         assertEquals("5 km",ChallengeKind.Distance.amount(5000))
