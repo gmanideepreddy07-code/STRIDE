@@ -4,9 +4,9 @@
 
 [Download the latest Android release](https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/latest) · [Privacy notice](https://gmanideepreddy07-code.github.io/STRIDE-updates/privacy.html) · [Comparison guide](docs/FRIEND_COMPARISON.md)
 
-**Android 10+** · 0.45.1 released, 0.46.0 and 0.47.0 next · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
+**Android 10+** · 0.47.0 released · Kotlin · Jetpack Compose · Health Connect · Google Health · Supabase
 
-This page describes 0.47.0, which is not released yet. The public 0.45.1 does not have **The Relay**, **Challenge everyone** or the challenge XP leaderboard.
+This page describes 0.47.0, the current public release.
 
 | Your day | Compare with friends | Explore your history |
 |:---:|:---:|:---:|
