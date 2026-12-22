@@ -6,6 +6,11 @@ val strideConfig = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 fun configLiteral(name: String): String = "\"" + strideConfig.getProperty(name, "").replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+// A copy of the example settings builds fine but can't reach the server, so never package it for people.
+val placeholderConfig = strideConfig.getProperty("supabase.url", "").contains("YOUR_PROJECT")
+tasks.matching { it.name == "assembleLegacy" || it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    doFirst { check(!placeholderConfig) { "stride.properties still has the example server address." } }
+}
 val hostUiTests = providers.gradleProperty("strideUiTests").orNull == "true"
 android {
     if(hostUiTests) {
