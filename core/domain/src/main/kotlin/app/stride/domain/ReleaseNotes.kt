@@ -14,6 +14,7 @@ object ReleaseNotes {
         ReleaseNote(51,"0.47.0","The Relay",listOf(
             "Carry one baton from Hyderabad to Goa with your friends each week. Your own usual steps or sleep moves it one leg, so everyone counts the same.",
             "Reach Goa by Sunday and everyone who ran a leg gets a postcard and 50 XP. Days off never move the baton back.",
+            "A short tutorial opens the first time you see The Relay. Tap the small question mark on its card to open it again.",
             "Friends see that you ran your leg, never your readings. Challenge notifications can tell you when a friend passes you the baton."
         ),"The Relay needs the matching server update and at least one friend. Your relay is you and your own friends, so theirs can include other people. Legs come from each person’s device and aren’t independently checked."),
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(

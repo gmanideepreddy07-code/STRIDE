@@ -54,6 +54,28 @@ class RelayCardTest {
         show(relay(),emptyMap(),connected=false)
         ui.onNodeWithText("Connect steps or sleep to join").assertExists()
     }
+    @Test fun theTutorialOpensOnceThenOnlyFromItsIcon() {
+        val shown=mutableStateOf(true)
+        ui.setContent { StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) {
+            if(shown.value) WithRelayGuide(true) { help -> RelayCard(relay(),"me",relayNames("me",names),history,emptyMap(),true,today,help=help) }
+        } } }
+        ui.onNodeWithText("One baton, all your friends").assertExists()
+        repeat(3) { ui.onNodeWithText("Next").performScrollTo().performClick() }
+        ui.onNodeWithText("Make it to Goa").assertExists()
+        ui.onNodeWithText("Let’s run").performScrollTo().performClick()
+        ui.onNodeWithText("How The Relay works").assertDoesNotExist()
+        ui.runOnIdle { shown.value=false }
+        ui.runOnIdle { shown.value=true }
+        ui.onNodeWithText("How The Relay works").assertDoesNotExist()
+        ui.onNodeWithContentDescription("How The Relay works").performClick()
+        ui.onNodeWithText("One baton, all your friends").assertExists()
+        ui.onNodeWithText("Skip").performClick()
+        ui.onNodeWithText("One baton, all your friends").assertDoesNotExist()
+    }
+    @Test fun theTutorialWaitsWhileSomethingElseIsAsked() {
+        ui.setContent { StrideDesign(StrideTheme.Light) { WithRelayGuide(false) {} } }
+        ui.onNodeWithText("How The Relay works").assertDoesNotExist()
+    }
     @Test fun batonNoticeIsForFriendsAndStopsAfterMyLeg() {
         assertNull(batonNotice(null,"me",names,today))
         assertNull(batonNotice(relay(RelayLeg("a",today.minusDays(1))),"me",names,today))

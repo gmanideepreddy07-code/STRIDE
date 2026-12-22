@@ -327,3 +327,9 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
 @PreviewTest @Preview(widthDp=390,heightDp=1100) @Composable fun RelayLight() { RelayFixture(StrideTheme.Light) }
 @PreviewTest @Preview(widthDp=390,heightDp=1100) @Composable fun RelayDark() { RelayFixture(StrideTheme.Dark) }
 @PreviewTest @Preview(widthDp=340,heightDp=2400,fontScale=2f) @Composable fun RelayLargeText() { RelayFixture(StrideTheme.Dark) }
+
+@Composable private fun GuideFixture(theme:StrideTheme) {
+    StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { listOf(1,3).forEach { RelayGuide(it) {} } } } } }
+}
+@PreviewTest @Preview(widthDp=360,heightDp=1000) @Composable fun RelayGuideLight() { GuideFixture(StrideTheme.Light) }
+@PreviewTest @Preview(widthDp=340,heightDp=2000,fontScale=2f) @Composable fun RelayGuideLargeText() { GuideFixture(StrideTheme.Dark) }
