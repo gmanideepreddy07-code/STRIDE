@@ -12,6 +12,7 @@ object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
         ReleaseNote(50,"0.46.0","Challenge everyone",listOf(
+            "A new S icon appears on your launcher, Home and welcome screen, with a matching notification symbol and support for Android themed icons.",
             "A new Today tab holds your own day: steps, sleep, today’s challenges, weekly goal, last week and the daily face-off. Home is now just you and your friends.",
             "Pick steps, kilometres or sleep, choose a ready-made target and send it to every friend with one tap. A different stat is suggested each day.",
             "Finish a challenge and claim 50 XP. The new XP leaderboard adds up every challenge you and your friends finished.",

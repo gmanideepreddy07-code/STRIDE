@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.*
 
 @Composable internal fun Wordmark(modifier:Modifier=Modifier,color:Color=MaterialTheme.colorScheme.onSurface) {
     Row(modifier.heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
-        Canvas(Modifier.size(24.dp,20.dp)) {
-            repeat(3) { i ->
-                val x=size.width*i*.31f
-                drawLine(color,Offset(x+1.dp.toPx(),size.height*.92f),Offset(x+size.width*.36f,size.height*.08f),4.dp.toPx())
-            }
-        }
+        Image(
+            painter=androidx.compose.ui.res.painterResource(R.drawable.stride_symbol),
+            contentDescription=null,
+            modifier=Modifier.size(28.dp),
+            colorFilter=if(app.stride.design.LocalStrideColors.current.dark) null else ColorFilter.tint(color)
+        )
         Text("STRIDE",Modifier.padding(start=10.dp),color=color,style=matrixHeading(MaterialTheme.typography.headlineSmall),letterSpacing=.3.sp)
     }
 }
