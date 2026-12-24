@@ -29,6 +29,31 @@ class BugFixTest {
     private fun challenges(value:Long?,vararg items:EveryoneChallenge)=show { ChallengesContent("me",mapOf("me" to "You","a" to "Maya","b" to "Alex"),items.toList(),emptyList(),{ value },day,false) }
     private fun steps(id:String,target:Int,on:LocalDate=day,done:List<String> = emptyList())=EveryoneChallenge(id,"a",ChallengeKind.Steps,target,on,done)
 
+    @Test fun accountDeletionRequiresConfirmationForTheCurrentUser() {
+        val deleted = mutableListOf<String>()
+        var user by mutableStateOf("first")
+        var busy by mutableStateOf(false)
+        show { DeleteAccountButton(user, busy) { deleted.add(it) } }
+        val open = ui.onNodeWithText("Delete account")
+        val confirm = ui.onNodeWithText("Delete permanently")
+        open.performClick()
+        ui.onNodeWithText("Cancel").performClick()
+        confirm.assertDoesNotExist()
+        open.performClick()
+        ui.runOnIdle { user = "second" }
+        confirm.assertDoesNotExist()
+        open.performClick()
+        ui.runOnIdle { busy = true }
+        confirm.assertIsNotEnabled()
+        ui.runOnIdle {
+            assertEquals(emptyList<String>(), deleted)
+            busy = false
+        }
+        confirm.performClick()
+        confirm.assertDoesNotExist()
+        ui.runOnIdle { assertEquals(listOf("second"), deleted) }
+    }
+
     @Test fun aSecondTargetNeverPromisesXpAgain() {
         challenges(9000,steps("1",5000,done=listOf("me")),steps("2",8000))
         ui.onNodeWithText("Claim 50 XP").assertDoesNotExist()

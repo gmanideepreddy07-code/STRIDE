@@ -343,6 +343,29 @@ class OnlineAccount: ViewModel() {
             message="Check your email for a confirmation link. After confirming, return here and sign in. Already confirmed? Enter your password."
         }
     }
+    fun deleteAccount(context: android.content.Context, confirmedUser: String) = run {
+        if (session?.userId != confirmedUser) return@run
+        // Finish cleanup even if navigation clears this ViewModel during the request.
+        withContext(kotlinx.coroutines.NonCancellable) {
+            renewLock.withLock {
+                rpc("delete_my_account", JSONObject())
+                clearSession()
+                runCatching { vault?.clear() }
+                runCatching { googleStore?.clear() }
+            }
+            runCatching { DailyReminder.set(context, null) }
+            runCatching { context.getSystemService(android.app.job.JobScheduler::class.java).cancelAll() }
+            runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancelAll() }
+            // Android erases the sandbox, including databases, private files and preferences.
+            val clearing = runCatching {
+                context.getSystemService(android.app.ActivityManager::class.java).clearApplicationUserData()
+            }.getOrDefault(false)
+            if (!clearing) {
+                message="Account deleted. To finish erasing local data, open Android Settings → Apps → STRIDE → Storage → Clear data."
+            }
+        }
+    }
+
     fun signOut() = run(renewFirst=false) {
         val token=session?.token
         clearSession()

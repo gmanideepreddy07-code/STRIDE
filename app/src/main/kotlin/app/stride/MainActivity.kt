@@ -395,7 +395,7 @@ private val Destination.caption:String get()=when(this) { Destination.Relay->"Re
     UpdateControl()
     Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
         SurfaceLabel("Account and privacy")
-        ActionTile(4,"Account","Sign in, edit profile or sign out") { open("profile/account") }
+        ActionTile(4,"Account","Sign in, edit profile, sign out or delete account") { open("profile/account") }
         ActionTile(5,"Data and permissions","Import, saved copy, access and deletion") { open("health/data") }
         ActionTile(2,"Sharing check","See what friends get, and what’s stopping it") { open("profile/sharing") }
         SurfaceLabel("App settings")

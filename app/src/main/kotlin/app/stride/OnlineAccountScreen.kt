@@ -1,6 +1,8 @@
 package app.stride
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -144,13 +146,37 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             }
             OutlinedButton(onClick=model::refresh,enabled=!model.busy) { Text("Refresh friends and requests") }
         }
-        if(showBack && !duels) OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
+        if(showBack && !duels && !embedded) {
+            OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
+            val context = LocalContext.current.applicationContext
+            DeleteAccountButton(session.userId, model.busy) { model.deleteAccount(context, it) }
+        }
         if(!showBack && !requestsOnly) Fold("Edit my profile") {
             if(model.profile!=null) EditProfile()
         OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
         }
     }
     pending?.let { item -> AlertDialog(onDismissRequest={pending=null},title={Text(item.first)},confirmButton={TextButton(onClick={pending=null;item.second()},enabled=!model.busy) { Text("Confirm") }},dismissButton={TextButton(onClick={pending=null}) { Text("Cancel") }}) }
+}
+
+@Composable
+internal fun DeleteAccountButton(userId: String, busy: Boolean, onConfirm: (String) -> Unit) {
+    var confirming by remember(userId) { mutableStateOf(false) }
+    TextButton(onClick={ confirming=true }, enabled=!busy) {
+        Text("Delete account", color=MaterialTheme.colorScheme.error)
+    }
+    if(confirming) AlertDialog(
+        onDismissRequest={ confirming=false },
+        title={ Text("Permanently delete your account?") },
+        text={ Text("Your profile, friends, shared results, messages and XP will be deleted. Relays, rooms and challenges you created will end for everyone. Friends keep earned XP. STRIDE will close and erase all its data on this device, including saved health history and demo progress. Your original watch data stays with its provider. This cannot be undone.", Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton={
+            TextButton(enabled=!busy, onClick={
+                confirming=false
+                onConfirm(userId)
+            }) { Text("Delete permanently", color=MaterialTheme.colorScheme.error) }
+        },
+        dismissButton={ TextButton(onClick={ confirming=false }) { Text("Cancel") } }
+    )
 }
 
 @Composable private fun FriendChallenges(model:OnlineAccount, me:String, friend:String?) {
