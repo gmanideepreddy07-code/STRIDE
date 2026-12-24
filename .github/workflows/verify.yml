@@ -29,7 +29,9 @@ jobs:
           supabase.publishableKey=sb_publishable_ci_dummy
           CONFIG
           chmod +x gradlew
-          ./gradlew --no-daemon test lint assembleDebug
+          ./gradlew --no-daemon lint assembleDebug
+      - name: Run unit and Compose host tests
+        run: ./gradlew --no-daemon -PstrideUiTests=true test
 
   sql:
     runs-on: ubuntu-24.04
