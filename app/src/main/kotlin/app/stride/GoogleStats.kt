@@ -50,6 +50,8 @@ internal val cloudStats=listOf(
 
 /** Stats only Health shows. They are not in [metrics], so they are never offered for sharing. */
 private val privateNames=mapOf(
+    // Fictional readings in HealthMoreLandscape only.
+    "weight" to "Weight", "fat" to "Body fat", "skin" to "Skin temperature at night",
     "climb" to "Elevation gained","calories" to "Calories burned","burned" to "Active calories","azm" to "Active zone minutes","moving" to "Moderate and vigorous minutes",
     "sitting" to "Sedentary time","runvo2" to "Running VO₂ max","swim" to "Swim strokes")
 internal fun statName(code:String)=privateNames[code] ?: nameFor(metrics.indexOfFirst { it.first==code })

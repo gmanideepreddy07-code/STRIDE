@@ -3,7 +3,7 @@ Prepared 2026-12-21 (Asia/Calcutta)
 Public and installed 0.45.1 (49). Superseded: 0.48.0 (52) is now public and installed on the owner's tablet.
 READ THIS FIRST
 
-Development · Health permissions reduced to 11 reads. Removed body and glucose queries from Google Health, updated access and privacy copy and tested the allowlist. Gradle test lint assembleDebug succeeded, 56 lint warnings and two hints. Provider consent and live watch sync pending.
+Development · Health permissions reduced to 11 reads. Removed body and glucose queries from Google Health, updated access and privacy copy and tested the allowlist. Gradle test lint assembleDebug succeeded, 56 lint warnings and two hints. Provider consent and live watch sync pending. Restored fictional measurement labels for the landscape demo. CloudPageTest reproduced an index error before the fix. Gradle test assembleDebug passed after it.
 
 22 December 2026 · STRIDE 0.48.0-github (52) RELEASED as Latest at https://github.com/gmanideepreddy07-code/STRIDE-updates/releases/tag/v0.48.0-52 with the owner's approval. The custom relay migration is live. STRIDE.apk (certificate b7e363fc...) SHA256 853564c6f97ea105ddfc036a8ee2ee75e67b71f108d2c95955c51e1cf791da09. STRIDE-legacy.apk (certificate 1e39edb2...) SHA256 d9ebb1854f6e3bb515b24955e7168b8e213296920919747c04f93f4dbbc0886a. Installed over 0.47.0 on the owner's SM-T225 with data kept. Checked signed in: Relay tab, tutorial, every setting, friend choice, real distance readable, no relay on other pages, no crashes. Not checked: starting, joining, counting or finishing a relay on a device, two accounts, runs only with a real workout, the in-app update, the legacy file on a device.
 
