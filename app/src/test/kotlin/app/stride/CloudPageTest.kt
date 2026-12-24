@@ -33,6 +33,15 @@ class CloudPageTest {
         assertEquals(mapOf("exercise" to listOf(50L)),read("exercise","""{"dataPoints":[${session(30)},${session(20)}]}"""))
         assertEquals(mapOf("deep" to listOf(61L),"rem" to listOf(80L)),read("deep","""{"dataPoints":[{"sleep":{"interval":{"endTime":"2026-12-01T07:00:00Z"},"summary":{"stagesSummary":[{"type":"DEEP","minutes":"61"},{"type":"REM","minutes":"80"}]}}}]}"""))
     }
+    @Test fun sampleMeasurementsKeepLabelsWithoutLiveReads() {
+        val samples = mapOf("weight" to "Weight", "fat" to "Body fat", "skin" to "Skin temperature at night")
+        val liveCodes = cloudStats.flatMap { it.codes }
+        samples.forEach { (code, title) ->
+            assertFalse(code in liveCodes)
+            assertEquals(title, statName(code))
+        }
+    }
+
     @Test fun everyStatHasAPlaceAndAName() {
         val codes=cloudStats.flatMap { it.codes }
         assertEquals(codes.toSet(),cloudSections.flatMap { it.second }.toSet())

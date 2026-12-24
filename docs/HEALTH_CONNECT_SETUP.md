@@ -2,7 +2,7 @@
 
 Open Profile → Health connections. STRIDE checks SDK availability before exposing permission requests. Use Select all supported data, or expand the category cards and select individual permissions, then choose access in Android. Nothing is preselected. Denying access keeps the offline app usable.
 
-The 0.6.0 preview supports all 41 health/fitness record classes in the pinned Health Connect 1.1.0 SDK, using 38 distinct read permissions. Shared permissions (steps/cadence, exercise/cycling, menstruation flow/period) have one control. Planned exercise, skin temperature and mindfulness are feature-gated; mindfulness requires the SDK experimental opt-in. It never requests write access, medical records, background access or extended history. The privacy explanation is registered for both the older Health Connect rationale intent and Android 14+ permission-usage intent.
+Health Connect requests 11 optional reads for steps, sleep, distance, exercise, floors, VO₂ max, heart rate, resting pulse, heart rate variability, oxygen and breathing. Google Health uses read-only activity, sleep and measurements scopes. Google groups several measurements together. STRIDE queries only heart rate, resting pulse, heart rate variability, oxygen and breathing within that scope. Review existing grants in Android or Google account settings.
 
 Read my history first reads paginated source-record availability across supported, granted categories, then performs foreground daily aggregate queries for steps and sleep for the selected 7 or 30 days after checking granted permissions. It rechecks access before displaying results, handles SecurityException, and preserves missing results as “No records” rather than zero. Steps use the aggregate API instead of summing raw records. Permission revocation stops further reads. Disconnect revokes all STRIDE Health Connect grants.
 
@@ -28,7 +28,7 @@ Health Connect client is pinned to stable 1.1.0. API permission choices must be 
 
 ## Expanded access scope - 2026-12-10
 
-Select all is an explicit selection, never an automatic permission grant. All categories start unchecked, including cycle/reproductive health. Unsupported feature permissions are not requested. Read access is separate from records actually being present: a wearable must write its data into Health Connect. Medical/FHIR documents, exercise route maps, newer SDK types such as activity intensity, provider-only proprietary scores, extended history and cloud OAuth are outside this preview.
+Select all is an explicit selection, never an automatic permission grant. All categories start unchecked. Unsupported feature permissions are not requested. Read access is separate from records actually being present: a wearable must write its data into Health Connect. Medical/FHIR documents, exercise route maps, newer SDK types such as activity intensity, provider-only proprietary scores, extended history and cloud OAuth are outside this preview.
 
 The overview reads pages of 500 records, at most 20 pages per type, retaining only counts in memory. A + suffix means additional records exist. These counts are not deduplicated totals, clinical interpretations or XP inputs. No measurements, identifiers or page tokens are logged or persisted. Empty and null page tokens both terminate pagination; repeated tokens fail safely. Permissions are checked before/after every page and before publishing the final result. Cancellation, revocation and errors discard the whole snapshot.
 

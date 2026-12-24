@@ -176,7 +176,7 @@ internal object GoogleHealth {
 
     // Not in compare_access: erasing XP clears that file.
     private fun prefs(ctx:Context)=ctx.getSharedPreferences("google_health",Context.MODE_PRIVATE)
-    fun granted(ctx:Context)=prefs(ctx).getStringSet("scopes",null).orEmpty().toSet()
+    fun granted(ctx:Context)=prefs(ctx).getStringSet("scopes",null).orEmpty().intersect(scopes)
     private fun metrics(ctx:Context)=granted(ctx).let { saved -> HealthMetric.entries.filterTo(mutableSetOf()) { readScopes[it] in saved } }
     fun connected(ctx:Context)=granted(ctx).isNotEmpty()
     /** Whether steps or sleep were allowed, not only other stats. */
@@ -289,7 +289,7 @@ internal object GoogleHealth {
     Surface(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(if(linked) "Google Health connected" else "Fitbit or Pixel Watch?",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
-            if(!linked) Text("Connect Google Health to use your watch’s sleep and steps in Home, Health and Compare, with heart, oxygen, VO₂ max, body and activity stats in Health. Your sharing choices stay the same.")
+            if(!linked) Text("Connect Google Health to use your watch’s sleep and steps in Home, Health and Compare, with heart, oxygen, breathing, VO₂ max and activity stats in Health. Google groups heart, breathing and oxygen under a broader measurements permission. STRIDE skips glucose, temperature and body measurements. Your sharing choices stay the same.")
             else if(history!=null) {
                 val day=history.days.last()
                 Text(history.allowed.joinToString("\n") { metric ->
