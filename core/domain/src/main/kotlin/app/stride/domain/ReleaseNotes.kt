@@ -11,6 +11,13 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(53,"0.49.0","Health privacy and fairer relays",listOf(
+            "Health Connect now asks for 11 read permissions. Google Health skips glucose, weight, body fat and temperature readings. Health explains the permissions and keeps the sample charts.",
+            "Challenges and relays limit repeat claims and check dates. Late watch syncs still count within the allowed window.",
+            "Relay runs count from the day you join. Earlier days use rest days. Invitations show how many remain and close when it is too late to finish. The guide, relay screen and postcards explain your dates.",
+            "Profile → Account now lets you permanently delete your account. Read the confirmation before deleting. Hosted activities end and friends keep earned XP. STRIDE clears its data on this device and closes.",
+            "Automated checks now cover Android builds, unit tests, screen interactions and database changes."
+        ),"Results are device-reported. Account deletion and updated relay rules require the server update. Health records in source apps and local copies on other devices are managed separately."),
         ReleaseNote(52,"0.48.0","Your own relay",listOf(
             "The Relay has its own tab, and it no longer shows on Home. Choose 7 to 30 days, your rest days, the distance for each run day and which friends are in it.",
             "Runs count from real kilometres in Health Connect or Google Health. Choose walks and runs, or only running workouts.",
