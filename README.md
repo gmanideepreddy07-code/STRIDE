@@ -48,7 +48,7 @@ Google may show an unverified app warning when you connect Google Health. XP is 
 
 ## For developers
 
-For online access, copy `stride.properties.example` to an untracked `stride.properties` file and supply the Supabase project URL and publishable key. Keep privileged keys outside the app. The GitHub snapshot stores the disabled CI workflow in `docs/android.yml.example`.
+For online access, copy `stride.properties.example` to an untracked `stride.properties` file and supply the Supabase project URL and publishable key. Keep privileged keys outside the app. GitHub Actions checks every pull request and push to main with a dummy Android configuration and a disposable PostgreSQL database. The SQL tests simulate Supabase authentication.
 
 [Backend](backend/README.md) · [Google setup](docs/GOOGLE_SETUP.md) · [Health Connect setup](docs/HEALTH_CONNECT_SETUP.md) · [Feature tracker](FEATURE_MATRIX.md) · [Product audit](docs/PRODUCT_AUDIT.md) · [Navigation review](docs/NAVIGATION_REVIEW.md) · [Full handoff](STRIDE_HANDOFF.txt)
 

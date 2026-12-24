@@ -1,0 +1,48 @@
+name: Verify STRIDE
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and check debug app
+        run: |
+          cat > stride.properties <<'CONFIG'
+          supabase.url=https://stride-ci.invalid
+          supabase.publishableKey=sb_publishable_ci_dummy
+          CONFIG
+          chmod +x gradlew
+          ./gradlew --no-daemon lint assembleDebug
+      - name: Run unit and Compose host tests
+        run: ./gradlew --no-daemon -PstrideUiTests=true test
+
+  sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL and pgTAP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-16-pgtap
+      - name: Test migrations in a disposable cluster
+        run: pg_virtualenv -v 16 bash backend/ci/test.sh
