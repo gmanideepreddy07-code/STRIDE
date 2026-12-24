@@ -1,7 +1,7 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 Prepared 2026-12-21 (Asia/Calcutta)
 
-Development · Claim limits and SQL regression tests. Ten failures reproduced before the migration. 147 local pgTAP checks passed in PGlite with simulated auth. No live migration or multi-session test. See backend README for residual trust.
+Development · Claim limits and SQL regression tests. Ten failures reproduced before the migration. 147 local pgTAP checks passed in PGlite with simulated auth. No live migration or multi-session test. See backend README for residual trust. Six more checks cover legacy sync, final grace-day replay and rate-limit boundaries. 153 checks passed on the claim branch in PGlite.
 Public and installed 0.45.1 (49). Superseded: 0.48.0 (52) is now public and installed on the owner's tablet.
 READ THIS FIRST
 
