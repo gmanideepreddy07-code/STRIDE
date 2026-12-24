@@ -1,5 +1,10 @@
 # Privacy and data flow — draft, not deployment approval
 
+## Delete your account
+
+Open Profile → Account → Delete account and confirm permanently. Deletion removes your login, profile, friendships, shared summaries, messages, participation and XP. Your rooms, relays and challenges end for all participants. Friends retain their own XP. STRIDE clears this device’s app storage, reminders and sessions and closes. Clear local copies on other devices separately. Health records in your source apps and provider permissions are managed separately.
+
+
 ## Current behavior in 0.31.1
 
 Google authenticates a STRIDE account through Supabase. Android Health Connect permissions are separate. The phone stores the signed-in session and personal XP locally. The social service stores profiles, accepted relationships, friend requests, challenges, group content and shared summaries. Local imports do not publish results by themselves.

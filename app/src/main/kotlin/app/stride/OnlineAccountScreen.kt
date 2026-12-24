@@ -144,7 +144,26 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             }
             OutlinedButton(onClick=model::refresh,enabled=!model.busy) { Text("Refresh friends and requests") }
         }
-        if(showBack && !duels) OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
+        if(showBack && !duels && !embedded) {
+            OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
+            val context = LocalContext.current.applicationContext
+            var confirming by remember(session.userId) { mutableStateOf(false) }
+            TextButton(onClick={ confirming=true }, enabled=!model.busy) {
+                Text("Delete account", color=MaterialTheme.colorScheme.error)
+            }
+            if(confirming) AlertDialog(
+                onDismissRequest={ confirming=false },
+                title={ Text("Permanently delete your account?") },
+                text={ Text("Your profile, friends, shared results, messages and XP will be deleted. Relays, rooms and challenges you created will end for everyone. Friends keep earned XP. STRIDE will close and erase all its data on this device, including saved health history and demo progress. Your original watch data stays with its provider. This cannot be undone.") },
+                confirmButton={
+                    TextButton(enabled=!model.busy, onClick={
+                        confirming=false
+                        model.deleteAccount(context, session.userId)
+                    }) { Text("Delete permanently", color=MaterialTheme.colorScheme.error) }
+                },
+                dismissButton={ TextButton(onClick={ confirming=false }) { Text("Cancel") } }
+            )
+        }
         if(!showBack && !requestsOnly) Fold("Edit my profile") {
             if(model.profile!=null) EditProfile()
         OutlinedButton(onClick=model::signOut,enabled=!model.busy) { Text("Sign out") }
