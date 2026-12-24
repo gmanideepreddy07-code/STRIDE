@@ -53,6 +53,25 @@ class RelayPageTest {
         ui.onNodeWithText("Cancel relay").assertDoesNotExist()
         ui.onNodeWithText("Leave relay").assertExists()
     }
+    @Test fun aLateInvitationShowsTheRemainingRestAllowance() {
+        show(relay(creator="a", joined=false).copy(plan=RelayPlan(7,2)))
+        ui.onNodeWithText("If you join now, runs count from today onward. Rest days left: 0.").assertExists()
+        ui.onNodeWithText("Join").assertIsEnabled()
+    }
+
+    @Test fun aStaleInviteCannotBeAcceptedPastItsLastJoinDay() {
+        show(relay(creator="a", joined=false).copy(plan=RelayPlan(7,1)))
+        ui.onNodeWithText("The deadline to join has passed.").assertExists()
+        ui.onNodeWithText("Join").assertIsNotEnabled()
+    }
+
+    @Test fun aLateRunnerSeesWhenRunsBeginCounting() {
+        val guest = Runner("me", true, false, emptySet(), joinedDay=today)
+        show(relay(creator="a").copy(plan=RelayPlan(7,2), team=listOf(guest)))
+        ui.onNodeWithText("Your runs count from", substring=true).assertExists()
+        ui.onNodeWithText("Your rest days left: 0 of 2.", substring=true).assertExists()
+    }
+
     @Test fun anInvitationExplainsWhatFriendsSee() {
         show(relay(creator="a",joined=false))
         ui.onNodeWithText("never your distance",substring=true).assertExists()

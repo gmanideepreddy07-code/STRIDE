@@ -27,6 +27,22 @@ class RelayTest {
         assertEquals(listOf(start.plusDays(1)),Relays.ready(relay(0,2,3,plan=short),"me",km(*all),start.plusDays(6)))
         assertTrue(Relays.ready(relay(0,1,2,3,plan=short,finished=true),"me",km(*all),start.plusDays(6)).isEmpty())
     }
+    @Test fun joiningOnDayThreeLeavesFiveEligibleDaysAndNoSpareRest() {
+        val days = (0L..6L).map { start.plusDays(it) }
+        val meters = days.associateWith { 5000L }
+        var runner = Runner("me", true, false, emptySet(), joinedDay = days[2])
+        val relay = Relay("id", "friend", start, RelayPlan(7, 2, 5000), false, listOf(runner))
+        assertEquals(days.drop(2), Relays.ready(relay, "me", meters, days.last()))
+        for (day in days.drop(2)) {
+            assertEquals(0, Relays.restLeft(relay, runner, day))
+            val ready = Relays.ready(relay.copy(team = listOf(runner)), "me", meters, day)
+            assertEquals(listOf(day), ready)
+            runner = runner.copy(legs = runner.legs + ready)
+            assertEquals(day == days.last(), runner.legs.size == relay.plan.runs)
+        }
+        assertEquals(0, Relays.restLeft(relay, runner, days.last().plusDays(1)))
+    }
+
     @Test fun aDayAfterTheEndNeverCounts() {
         val short=RelayPlan(7,3,5000)
         assertTrue(Relays.ready(relay(plan=short),"me",km(7 to 9000L),start.plusDays(8)).isEmpty())

@@ -1,7 +1,7 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 Prepared 2026-12-21 (Asia/Calcutta)
 
-Development · Claim limits and SQL regression tests. Ten failures reproduced before the migration. 147 local pgTAP checks passed in PGlite with simulated auth. No live migration or multi-session test. See backend README for residual trust. Six more checks cover legacy sync, final grace-day replay and rate-limit boundaries. 153 checks passed on the claim branch in PGlite.
+Development · Claim limits and SQL regression tests. Ten failures reproduced before the migration. 147 local pgTAP checks passed in PGlite with simulated auth. No live migration or multi-session test. See backend README for residual trust. Six more checks cover legacy sync, final grace-day replay and rate-limit boundaries. 153 checks passed on the claim branch in PGlite. Late join follow-up · Runner joined_day filters dates before the upload limit. Added migration 20261224110000 for legacy personal windows and shared schedule. Invitations, guide, relay card and postcard clarify dates and rest. Day-three join reproduced before the fix. 186 Android and 162 isolated branch SQL checks passed, debug build and lint passed with 56 warnings and 2 hints. Live migration and physical watch sync pending.
 Public and installed 0.45.1 (49). Superseded: 0.48.0 (52) is now public and installed on the owner's tablet.
 READ THIS FIRST
 

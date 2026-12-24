@@ -16,7 +16,7 @@ data class RelayPlan(val days:Int=7,val rest:Int=2,val meters:Int=3000,val runsO
         fun restRange(days:Int)=days/7..days/2
     }
 }
-data class Runner(val id:String,val joined:Boolean,val finished:Boolean,val legs:Set<LocalDate>)
+data class Runner(val id:String,val joined:Boolean,val finished:Boolean,val legs:Set<LocalDate>,val joinedDay:LocalDate?=null)
 data class Relay(val id:String,val creator:String,val starts:LocalDate,val plan:RelayPlan,val cancelled:Boolean,val team:List<Runner>) {
     val ends:LocalDate get()=starts.plusDays(plan.days-1L)
     fun runner(id:String?)=team.firstOrNull { it.id==id }
@@ -41,9 +41,13 @@ object Relays {
     /** Days whose real distance reached the plan and that the server doesn't have yet. No reading is never a run. */
     fun ready(relay:Relay,me:String,meters:Map<LocalDate,Long>,today:LocalDate):List<LocalDate> {
         val mine=relay.runner(me)?.takeIf { it.joined && !it.finished } ?: return emptyList()
-        return meters.filter { (day,m) -> day>=relay.starts && day<=minOf(relay.ends,today) && m>=relay.plan.meters && day !in mine.legs }.keys.sorted().take(relay.plan.runs-mine.legs.size)
+        val first = maxOf(relay.starts, mine.joinedDay ?: relay.starts)
+        val last = minOf(relay.ends, today)
+        return meters.filter { (day, distance) ->
+            day in first..last && distance >= relay.plan.meters && day !in mine.legs
+        }.keys.sorted().take(relay.plan.runs - mine.legs.size)
     }
-    /** Rest days still free. Today isn't a rest day until it is over. Below zero, the runs no longer fit. */
+    /** Days before joining consume rest days because the goal and end date are fixed. Today isn't a rest day until it is over. Below zero, the runs no longer fit. */
     fun restLeft(relay:Relay,runner:Runner,today:LocalDate):Int {
         val past=(java.time.temporal.ChronoUnit.DAYS.between(relay.starts,minOf(today,relay.ends.plusDays(1)))).toInt().coerceAtLeast(0)
         return relay.plan.rest-(past-runner.legs.count { it<today })

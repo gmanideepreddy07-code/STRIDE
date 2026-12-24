@@ -65,3 +65,7 @@ Run the SQL tests in an isolated database before rollout. Existing RPC names, ar
 | friend_board and my_scores | Read only. | Reflect stored claims. |
 
 Challenge create/claim, weekly leg and custom relay mutations share a per-account allowance of 60 successful calls per minute. Failed transactions roll back. This bounds committed writes, not network traffic. Calendar windows accommodate global time zones, so adjacent dates may overlap. Separate accounts and collusion remain possible. No change to historical awards.
+
+### Late joins · 20261224110000
+
+This migration depends on 20261224090000. Deploy both together in order after approval. The team_relay response includes each runner’s joined_day (null for pending invitations) and the original starts, days and rest in schedule. The top-level fields describe the caller’s eligible window so older clients skip pre-join days before limiting their upload. A day-three join in a seven-day relay with two rest days leaves five days and zero rest days. All clients keep the same five-run target and end date.
