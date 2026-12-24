@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
     Text("${granted.intersect(supportedPermissions).size} of ${supportedPermissions.size} supported permissions allowed", style = MaterialTheme.typography.bodySmall)
     OutlinedButton(onClick = { onSelected(supportedPermissions) }, enabled = !busy && supportedPermissions.isNotEmpty()) { Text("Select all supported data") }
     TextButton(onClick = { onSelected(emptySet()) }, enabled = !busy && selected.isNotEmpty()) { Text("Clear selection") }
-    Text("Selection includes cycle and reproductive health. Expand a category to choose individually. Clearing selection does not revoke existing access.", style = MaterialTheme.typography.bodySmall)
+    Text("Expand a category to choose individually. Clearing selection does not revoke existing access.", style = MaterialTheme.typography.bodySmall)
     healthDataCatalog.groupBy { it.group }.forEach { (group, types) ->
         val permissions = types.map { it.permission }.toSet().intersect(supportedPermissions)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {

@@ -70,3 +70,7 @@ Tapping Play sends yesterday’s steps and sleep and the 30-day averages to all 
 ## Automatic sharing (0.40.0)
 
 Off until the person agrees once per account. While STRIDE is open it then sends averages and recorded-day counts for yesterday, 7 and 30 full days, plus saved-day totals, to every accepted friend, including future friends. Covers sleep and stages, steps, exercise, distance, floors, heart, oxygen, breathing and VO₂ max. Never sends weight, body fat, temperature, glucose, calories or other Health-only stats. Turning it off stops all automatic sharing; results already sent stay until replaced, removed or unfriended. The public privacy page must say this before 0.40.0 is published.
+
+## Current development build
+
+Health Connect requests 11 optional reads for steps, sleep, distance, exercise, floors, VO₂ max, heart rate, resting pulse, heart rate variability, oxygen and breathing. Google Health uses read-only activity, sleep and measurements scopes. Google groups several measurements together. STRIDE queries only heart rate, resting pulse, heart rate variability, oxygen and breathing within that scope. Review existing grants in Android or Google account settings.
