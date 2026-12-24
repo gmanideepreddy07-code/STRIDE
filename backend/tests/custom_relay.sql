@@ -39,6 +39,7 @@ insert into stride_test_results select is(jsonb_array_length((select x->'legs' f
 insert into stride_test_results select throws_ok($q$select * from stride_private.team_legs$q$,'42501',null,'Legs are private');
 reset role;
 update stride_private.team_relays set starts=current_date-5;
+update stride_private.team_runners set joined_day=current_date-5, joined_at=now()-interval '5 days' where joined_at is not null;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 insert into stride_test_results select throws_ok($q$select public.team_relay('join',nullif(current_setting('stride.relay',true),'')::uuid,null,null,current_date)$q$,'P0001','It is too late to join this relay','Too late to finish');

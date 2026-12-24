@@ -84,7 +84,10 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
     val running=relay!=null && today<=relay.ends && relay.runner(me)?.finished!=true
     var fresh by rememberSaveable(relay?.id) { mutableStateOf(false) }
     var asking by remember(relay?.id) { mutableStateOf(false) }
-    Relays.invites(all,me).forEach { Invitation(it,name(it.creator),running,busy,answer) }
+    Relays.invites(all,me).forEach { invite ->
+        val rest = Relays.restLeft(invite, requireNotNull(invite.runner(me)), today)
+        Invitation(invite, name(invite.creator), rest, running, busy, answer)
+    }
     if(relay!=null) {
         RelayCard(relay,me,::name,meters,today,busy,failed,retry,data)
         if(!fresh) Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -104,13 +107,17 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
     }
 }
 
-@Composable private fun Invitation(relay:Relay,from:String,running:Boolean,busy:Boolean,answer:(String,String)->Unit) {
+@Composable private fun Invitation(relay:Relay,from:String,rest:Int,running:Boolean,busy:Boolean,answer:(String,String)->Unit) {
     Column(Modifier.fillMaxWidth().innerGlass().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Text("$from invited you to a relay",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
         Text(planText(relay.plan)+" It ends on "+relay.ends.format(dayFormat)+".")
+        if (rest < relay.plan.rest) {
+            Text(if (rest < 0) "The deadline to join has passed."
+                else "If you join now, runs count from today onward. Rest days left: $rest.")
+        }
         Text(if(running) "Leave your current relay before you join this one." else "If you join, everyone in it sees which days you ran, never your distance.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-            Button(onClick={ answer("join",relay.id) },enabled=!busy && !running) { Text("Join") }
+            Button(onClick={ answer("join",relay.id) },enabled=!busy && !running && rest >= 0) { Text("Join") }
             TextButton(onClick={ answer("leave",relay.id) },enabled=!busy) { Text("No thanks") }
         }
     }
@@ -175,12 +182,16 @@ internal fun planText(plan:RelayPlan)="${plan.days} days with ${plan.rest} rest 
     Column(Modifier.fillMaxWidth().glassFace(RoundedCornerShape(24.dp),relayNight).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(Relays.route,Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.titleLarge)
         Text(planText(plan),color=soft,style=MaterialTheme.typography.bodyMedium)
+        mine.joinedDay?.takeIf { it > relay.starts }?.let { joined ->
+            Text("Your runs count from " + joined.format(dayFormat) + ". Earlier days used rest days.",
+                color=soft, style=MaterialTheme.typography.bodyMedium)
+        }
         Route(at)
         Text(if(legs>=goal) "You all made it to ${Relays.stops.last()}!" else (if(legs==0) "Ready to start in " else "The baton is in ")+Relays.stop(legs,goal)+". $legs of $goal legs run.",
             color=ink,style=MaterialTheme.typography.titleMedium)
         when {
             mine.finished -> Text("You finished! Your postcard is below.",color=glow,style=MaterialTheme.typography.titleMedium)
-            over -> Text("This relay ended on "+relay.ends.format(dayFormat)+". A run from its last days still counts for two days.",color=soft,style=MaterialTheme.typography.bodyMedium)
+            over -> Text("This relay ended on "+relay.ends.format(dayFormat)+". You have two days after the end to sync eligible runs.",color=soft,style=MaterialTheme.typography.bodyMedium)
             else -> {
                 if(meters==null) {
                     Text("STRIDE can’t see your kilometres yet.",color=ink,style=MaterialTheme.typography.titleMedium)
@@ -271,7 +282,7 @@ internal fun relayNames(me:String,labels:Map<String,String>)=labels.mapValues { 
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             val paper=Color(0xFF2B2233)
             Text("Greetings from "+Relays.stops.last(),color=paper,style=MaterialTheme.typography.titleMedium)
-            Text("${card.plan.runs} runs of ${card.plan.km}, from "+card.starts.format(DateTimeFormatter.ofPattern("d MMM yyyy")),color=paper,style=MaterialTheme.typography.bodySmall)
+            Text("${card.plan.runs} runs of ${card.plan.km}, from "+maxOf(card.starts, card.runner(me)?.joinedDay ?: card.starts).format(DateTimeFormatter.ofPattern("d MMM yyyy")),color=paper,style=MaterialTheme.typography.bodySmall)
             Text("Finished by "+card.team.filter { it.finished }.sortedBy { it.id!=me }.joinToString { name(it.id) },color=paper,style=MaterialTheme.typography.bodyMedium)
         }
     }

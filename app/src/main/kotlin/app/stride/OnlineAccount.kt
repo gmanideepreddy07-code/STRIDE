@@ -66,12 +66,7 @@ class OnlineAccount: ViewModel() {
     private suspend fun relay(op:String,today:java.time.LocalDate,id:String?=null,plan:JSONObject?=null,ran:List<java.time.LocalDate>?=null) {
         val rows=JSONArray(call("/rest/v1/rpc/team_relay","POST",JSONObject().put("op",op).put("relay_id",id ?: JSONObject.NULL).put("plan",plan ?: JSONObject.NULL)
             .put("ran",ran?.let { days -> JSONArray(days.map { it.toString() }) } ?: JSONObject.NULL).put("on_day",today.toString()),session?.token ?: throw OnlineFailure(401)))
-        fun date(text:String)=java.time.LocalDate.parse(text)
-        relays=List(rows.length()) { i ->
-            val row=rows.getJSONObject(i);val team=row.getJSONArray("team")
-            Relay(row.getString("id"),row.getString("creator"),date(row.getString("starts")),RelayPlan(row.getInt("days"),row.getInt("rest"),row.getInt("meters"),row.getBoolean("runs_only")),row.getBoolean("cancelled"),
-                List(team.length()) { n -> team.getJSONObject(n).let { who -> val legs=who.getJSONArray("legs");Runner(who.getString("member"),who.getBoolean("joined"),who.getBoolean("finished"),(0 until legs.length()).map { date(legs.getString(it)) }.toSet()) } })
-        }
+        relays = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
     }
     fun startRelay(plan:RelayPlan,friends:Set<String>,today:java.time.LocalDate)=run {
         relay("start",today,plan=JSONObject().put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
@@ -516,4 +511,21 @@ class OnlineAccount: ViewModel() {
             text
         } finally { connection.disconnect() }
     }
+}
+
+internal fun parseRelay(row: JSONObject): Relay {
+    val schedule = row.optJSONObject("schedule") ?: row
+    val plan = RelayPlan(schedule.getInt("days"), schedule.getInt("rest"), row.getInt("meters"), row.getBoolean("runs_only"))
+    val team = row.getJSONArray("team")
+    val runners = List(team.length()) { index ->
+        val who = team.getJSONObject(index)
+        val legs = who.getJSONArray("legs")
+        Runner(
+            who.getString("member"), who.getBoolean("joined"), who.getBoolean("finished"),
+            (0 until legs.length()).map { java.time.LocalDate.parse(legs.getString(it)) }.toSet(),
+            if (who.isNull("joined_day")) null else java.time.LocalDate.parse(who.getString("joined_day"))
+        )
+    }
+    return Relay(row.getString("id"), row.getString("creator"), java.time.LocalDate.parse(schedule.getString("starts")),
+        plan, row.getBoolean("cancelled"), runners)
 }
