@@ -34,23 +34,26 @@ class CircleFlowTest {
                         refresh={ events.add("refresh") },pin={ favourite=if(it==null) 0 else 1;events.add("pin:$it") },previewLoad=history)
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         CircleBoard(day,lanes,if(readings) mapOf("sleep" to history,"steps" to history) else emptyMap(),Glance.Ready,
-                            {events.add("access")},{ span,id -> events.add("$span:$id") },{events.add("find")})
+                            {events.add("access")},null,{events.add("find")})
                     }
                 }
             }
         }
     }
     private fun tap(label:String)=ui.onNodeWithText(label).performScrollTo().performClick()
-    @Test fun friendAndGroupRoutesKeepPeriod() {
+    @Test fun scrollToAllStatsWithoutLeavingHome() {
         launch()
         ui.onNodeWithContentDescription("Refresh friends’ results").performScrollTo().performClick()
         ui.onNodeWithContentDescription("30 days").performScrollTo().performClick()
         tap("Compare")
         tap("Make favourite")
-        ui.onNodeWithText("★ Maya").assertExists()
-        tap("All stats  ↗")
-        tap("Compare all stats  ↗")
-        ui.runOnIdle { Assert.assertEquals(listOf("refresh","pin:maya","30:maya","30:"),events) }
+        ui.onAllNodesWithText("★ Maya").assertCountEquals(2)
+        ui.onNodeWithText("Maya’s stats").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Last 30 complete days").assertExists()
+        ui.onNodeWithText("Everyone").performScrollTo().performClick()
+        ui.onNodeWithText("Zone 5").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Compare all stats  ↗").assertDoesNotExist()
+        ui.runOnIdle { Assert.assertEquals(listOf("refresh","pin:maya"),events) }
     }
     @Test fun noFriendsRoute() {
         launch(true)
@@ -82,7 +85,7 @@ class CircleFlowTest {
         tap("Edit")
         ui.onAllNodes(isToggleable()).onFirst().performClick()
         ui.onNodeWithText("Done").performClick()
-        ui.onNodeWithText("Cardio load").assertExists()
+        ui.onAllNodesWithText("Cardio load").assertCountEquals(2)
     }
     @Test fun openAppFromReleaseNotes() {
         ui.setContent {

@@ -75,7 +75,7 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
 /** Everyone's results per stat, or you beside one friend. [focus] 0 means everyone, [end] is the last day of the period. */
 @Composable internal fun AllStats(names:List<String>,values:List<List<SharedAverage?>>,end:String?=null,
     sample:Boolean=false,focus:Int=0,choose:(Int)->Unit={},favourite:Int=0,follow:((Int)->Unit)?=null,pinned:Set<String> = emptySet(),missing:List<List<String>> = emptyList(),
-    usual:(String)->LongRange?={ null },between:@Composable ()->Unit={},actions:@Composable (Int)->Unit={},pick:(Int)->Unit) {
+    usual:(String)->LongRange?={ null },between:@Composable ()->Unit={},actions:@Composable (Int)->Unit={},hidden:List<String> = emptyList(),pick:((Int)->Unit)?) {
     val c=MaterialTheme.colorScheme
     val s=LocalStrideColors.current
     val display=remember(names) { FriendBoard.displayNames(names) }
@@ -107,8 +107,8 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         val (with,without)=row.indices.partition { row[it]!=null }
         // Only XP has places. Health results keep the same order, so nobody is ranked on them.
         val order=if(i==XP_STAT) with.sortedByDescending { row[it]!!.value } else with
-        Column(Modifier.fillMaxWidth().innerGlass().then(if(sample) Modifier else Modifier.clickable(onClickLabel="Open "+nameFor(i),role=Role.Button) { pick(i) }).padding(horizontal=14.dp,vertical=10.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically) { Text(nameFor(i),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium);if(!sample) Chevron() }
+        Column(Modifier.fillMaxWidth().innerGlass().then(if(sample || pick==null) Modifier else Modifier.clickable(onClickLabel="Open "+nameFor(i),role=Role.Button) { pick(i) }).padding(horizontal=14.dp,vertical=10.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) { Text(nameFor(i),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium);if(!sample && pick!=null) Chevron() }
             PersonBars(order.map { p -> PersonBar(display[p],row[p]!!.value,shown(i,row[p]!!.value),if(p==0) s.you else s.them,note(row[p]!!)) },min=36.dp)
             // The same reason is said once for everyone it applies to.
             without.groupBy { absent(i,it) }.forEach { (why,who) -> Text(who.joinToString { display[it] }+": "+why.replaceFirstChar(Char::lowercase),style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant) }
@@ -120,19 +120,19 @@ internal fun friendGap(i:Int,mine:SharedAverage?,other:SharedAverage?):String? {
         val them=other?.let { (shown(i,it.value)+" "+note(it)).trim() } ?: absent(i,active)
         val words=listOfNotNull("You, "+(mine?.let { (shown(i,it.value)+" "+partly(it)).trim() } ?: absent(i,0)),display[active]+", "+them,friendGap(i,mine,other),
             range?.let { "Your usual day is "+chartValue(metrics[i].first,it.first)+" to "+chartValue(metrics[i].first,it.last) }).joinToString(". ")
-        StatRow(i,mine,absent(i,0),other?.let { shown(i,it.value) },other?.let(::note) ?: absent(i,active),words,if(sample) null else { { pick(i) } }) {
+        StatRow(i,mine,absent(i,0),other?.let { shown(i,it.value) },other?.let(::note) ?: absent(i,active),words,if(sample || pick==null) null else { { pick(i) } }) {
             Ruler(metrics[i].first,mine?.value?.toLong(),other?.value?.toLong(),initial(display[active]),usual=range)
         }
     }
     comparisonSections.forEachIndexed { n,(title,all) ->
-        val rows=if(n==0) all+metrics.indices.filter { metrics[it].first in pinned && it !in all } else all.filter { has(it) && metrics[it].first !in pinned }
+        val rows=(if(n==0) all+metrics.indices.filter { metrics[it].first in pinned && it !in all } else all.filter { (pick==null || has(it)) && metrics[it].first !in pinned }).filterNot { metrics[it].first in hidden }
         if(rows.isNotEmpty()) {
             if(n>0) Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
             rows.forEach { if(active==0) Everyone(it) else Pair(it) }
         }
     }
     val others=comparisonSections.drop(1).flatMap { it.second }.filter { !has(it) && metrics[it].first !in pinned }
-    if(!sample && others.isNotEmpty()) Fold("Stats nobody has yet") {
+    if(pick!=null && !sample && others.isNotEmpty()) Fold("Stats nobody has yet") {
         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) { others.forEach { i -> FilledTonalButton(onClick={pick(i)}) { Text(nameFor(i)) } } }
     }
     Text(if(sample) "Fictional group. No personal data." else "Averages use recorded days."+if(active>0) " The grey band is your usual range." else "",style=MaterialTheme.typography.bodySmall,color=c.onSurfaceVariant)

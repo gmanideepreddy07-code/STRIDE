@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     val destination=when {
         route==null -> initialDestination
         route=="compete" -> Destination.Compete
-        route=="today" -> Destination.Today
+        route=="today" -> Destination.Home
         route=="relay" -> Destination.Relay
         route=="analytics" || route?.startsWith("health/")==true || route=="settings/health" -> Destination.Analytics
         route in listOf("squads","requests","challenges") || route?.startsWith("squad/")==true || route?.startsWith("challengeDuels")==true -> Destination.Compete
@@ -95,11 +95,9 @@ class MainActivity : ComponentActivity() {
         }
         scrollTop++
     }
-    var homeSpan by rememberSaveable { mutableStateOf<Int?>(null) }
     var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
     var healthStat by rememberSaveable { mutableStateOf("sleep") }
     fun navigate(target: Destination) {
-        homeSpan=null
         compareWith=null
         if(route?.startsWith("challenge/")==true) {
             val leave: () -> Unit = { navController.popBackStack(); navigateNow(target) }
@@ -176,9 +174,9 @@ class MainActivity : ComponentActivity() {
                                 PageContent(demo=false,topSignal=scrollTop,track=tab==Destination.Home || tab==Destination.Today,
                                     refresh=if(tab==Destination.Profile) null else {{ coroutineScope { launch { online?.pull()?.join() };HealthGlance.pull(pageContext) } }}) {
                                     when(tab) {
-                                        Destination.Home,Destination.Today -> Today(online,day=tab==Destination.Today,find={ finding=true },profile={ open("profile") },
+                                        Destination.Home,Destination.Today -> Today(online,day=tab==Destination.Today,section={ navigate(it) },find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            all={ span,id -> navigate(Destination.Compete);compareWith=id;homeSpan=span },findFriends={open("squads")},
+                                            findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
@@ -193,8 +191,8 @@ class MainActivity : ComponentActivity() {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
                                             } else when(section) {
-                                                0 -> key(homeSpan) { FriendComparison(online,homeSpan=homeSpan,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
-                                                    duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") } }
+                                                0 -> FriendComparison(online,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
+                                                    duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") }
                                                 else -> { header();EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") } }
                                             }
                                         }
@@ -314,7 +312,7 @@ internal val LocalPageScroll = staticCompositionLocalOf<androidx.compose.foundat
     SubTabs(listOf("Stats",if(waiting>0) "Challenges ($waiting)" else "Challenges"),section,pick)
 }
 
-private val tabs=listOf(Destination.Home,Destination.Today,Destination.Compete,Destination.Relay,Destination.Analytics)
+private val tabs=listOf(Destination.Home,Destination.Compete,Destination.Relay,Destination.Analytics)
 private val Destination.glyph:Int get()=when(this) { Destination.Relay->14; Destination.Compete->2; Destination.Analytics->1; Destination.Today->8; else->0 }
 private val Destination.caption:String get()=when(this) { Destination.Relay->"Relay"; Destination.Compete->"Compare"; Destination.Analytics->"Health"; Destination.Today->"Today"; else->"Home" }
 
