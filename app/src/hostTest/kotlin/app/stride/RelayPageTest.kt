@@ -25,13 +25,21 @@ class RelayPageTest {
     private val answers=mutableListOf<String>()
     private fun relay(creator:String="me",joined:Boolean=true,mine:Set<LocalDate> = emptySet(),done:Boolean=false)=Relay("r",creator,today.minusDays(2),RelayPlan(25,5,5000),false,
         listOf(Runner("me",joined,done,mine),Runner("a",true,false,setOf(today))))
-    private fun show(vararg all:Relay,meters:Map<LocalDate,Long>? = emptyMap())=ui.setContent { StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) {
-        Column(Modifier.verticalScroll(rememberScrollState())) { RelayContent("me",names,listOf("a","b"),all.toList(),meters,today,start={ p,f -> started.add(p to f) },answer={ op,_ -> answers.add(op) }) }
+    private fun show(vararg all:Relay,routes:Boolean=false,meters:Map<LocalDate,Long>? = emptyMap())=ui.setContent { StrideDesign(StrideTheme.Light) { CompositionLocalProvider(LocalReducedMotion provides true) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { RelayContent("me",names,listOf("a","b"),all.toList(),meters,today,routesAvailable=routes,start={ p,f -> started.add(p to f) },answer={ op,_ -> answers.add(op) }) }
     } } }
     private fun tap(text:String)=ui.onNodeWithText(text).performScrollTo().performClick()
     private fun press(label:String,times:Int)=repeat(times) { ui.onNodeWithContentDescription(label).performScrollTo().performClick() }
-    @Test fun starterPicksRoute() {
+    @Test fun unconfirmedRoutesOnlyOfferGoa() {
         show()
+        ui.onNodeWithText("Pune").assertDoesNotExist()
+        ui.onNodeWithText("Ooty").assertDoesNotExist()
+        ui.onNodeWithText("Hyderabad to Goa").assertExists()
+        tap("Start and invite 2 friends")
+        ui.runOnIdle { assertEquals(RelayRoute.Goa,started.single().first.route) }
+    }
+    @Test fun starterPicksRoute() {
+        show(routes=true)
         tap("Pune")
         ui.onNodeWithText("Mumbai to Pune").assertExists()
         tap("Ooty")
@@ -60,6 +68,11 @@ class RelayPageTest {
         show(relay(creator="a"))
         ui.onNodeWithText("Cancel relay").assertDoesNotExist()
         ui.onNodeWithText("Leave relay").assertExists()
+    }
+    @Test fun legacyInvitationDisclosesEarlierDays() {
+        show(relay(creator="a",joined=false).copy(plan=RelayPlan(7,2),hasJoinDates=false))
+        ui.onNodeWithText("including days before you join",substring=true).assertExists()
+        ui.onNodeWithText("from today onward",substring=true).assertDoesNotExist()
     }
     @Test fun aLateInvitationShowsTheRemainingRestAllowance() {
         show(relay(creator="a", joined=false).copy(plan=RelayPlan(7,2)))

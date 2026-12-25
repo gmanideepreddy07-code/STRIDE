@@ -18,10 +18,10 @@ import app.stride.domain.*
 
 private data class GuideStep(val title:String,val text:String,val at:Float)
 private val guide=listOf(
-    GuideStep("Make it your own","Choose your route, how many days, how many rest days and how far to go on each run day. Then pick the friends who carry the baton with you.",0f),
+    GuideStep("Make it your own","Check the route and choose the length, rest days and distance per run day. Then pick the friends who carry the baton with you.",0f),
     GuideStep("Real kilometres only","STRIDE checks your distance in Health Connect or Google Health. Reach it and the day counts by itself, for you and your friends at the same time.",.4f),
-    GuideStep("Rest days are part of it","Runs count from the day you join. Earlier days use up rest days. If you forget to open this tab, STRIDE adds your runs next time.",.8f),
-    GuideStep("Reach the finish","Do all your runs in time for a postcard and ${Challenges.XP} XP. Settings lock at the start: after that you can only cancel or start a new relay.",1f))
+    GuideStep("Rest days are part of it","Check your invitation for which days count. Rest days keep the end date fixed. If you forget to open this tab, STRIDE adds your runs next time.",.8f),
+    GuideStep("Reach the finish","Finish in time for a postcard. The server checks XP. Once you start, settings are locked.",1f))
 
 /** Opens once by itself when [ready], then only when [content] asks. */
 @Composable internal fun WithRelayGuide(ready:Boolean,content:@Composable (help:()->Unit)->Unit) {

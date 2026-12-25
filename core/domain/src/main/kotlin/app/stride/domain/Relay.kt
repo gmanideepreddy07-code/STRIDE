@@ -25,7 +25,7 @@ data class RelayPlan(val days:Int=7,val rest:Int=2,val meters:Int=3000,val runsO
     }
 }
 data class Runner(val id:String,val joined:Boolean,val finished:Boolean,val legs:Set<LocalDate>,val joinedDay:LocalDate?=null)
-data class Relay(val id:String,val creator:String,val starts:LocalDate,val plan:RelayPlan,val cancelled:Boolean,val team:List<Runner>) {
+data class Relay(val id:String,val creator:String,val starts:LocalDate,val plan:RelayPlan,val cancelled:Boolean,val team:List<Runner>,val hasJoinDates:Boolean=true) {
     val ends:LocalDate get()=starts.plusDays(plan.days-1L)
     fun runner(id:String?)=team.firstOrNull { it.id==id }
 }
@@ -50,7 +50,7 @@ object Relays {
         val last = minOf(relay.ends, today)
         return meters.filter { (day, distance) ->
             day in first..last && distance >= relay.plan.meters && day !in mine.legs
-        }.keys.sorted().take(relay.plan.runs - mine.legs.size)
+        }.keys.sorted().take((relay.plan.runs - mine.legs.size).coerceAtLeast(0))
     }
     /** Days before joining consume rest days because the goal and end date are fixed. Today isn't a rest day until it is over. Below zero, the runs no longer fit. */
     fun restLeft(relay:Relay,runner:Runner,today:LocalDate):Int {
