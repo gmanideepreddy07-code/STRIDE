@@ -79,6 +79,18 @@ class BugFixTest {
         ui.onNodeWithText("No readings for these days yet.").assertExists()
         ui.onNodeWithText("Check your health data").assertExists()
     }
+    @Test fun homeSwitchesBetweenFriendsAndToday() {
+        val selected=androidx.compose.runtime.mutableStateOf(Destination.Home)
+        show {
+            TodayContent(day,PersonalXp(),Lanes(listOf("You"),emptyList()),null,Glance.NoAccess,
+                day=selected.value==Destination.Today,section={ selected.value=it })
+        }
+        ui.onNodeWithText("Save today").assertDoesNotExist()
+        ui.onNode(hasText("Today") and hasClickAction()).performClick()
+        ui.onNodeWithText("Save today").assertExists()
+        ui.onNode(hasText("Friends") and hasClickAction()).performClick()
+        ui.onNodeWithText("Save today").assertDoesNotExist()
+    }
     @Test fun saveProblemShowsRightUnderTheButton() {
         val note="No steps or sleep recorded yet today."
         show { TodayContent(day,PersonalXp(),Lanes(listOf("You"),emptyList()),null,Glance.NoAccess,note=note,day=true) }
