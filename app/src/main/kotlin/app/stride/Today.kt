@@ -74,6 +74,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
     var failed by remember { mutableStateOf(false) }
     val revision=PrivateHealthStore.revision.intValue
     var date by remember { mutableStateOf(if(preview) LocalDate.of(2026,12,13) else LocalDate.now()) }
+    var zone by remember { mutableStateOf(java.time.ZoneId.systemDefault()) }
     if(!preview) {
         LaunchedEffect(lifecycle,revision) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -87,7 +88,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
             }
         }
         LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { date=LocalDate.now();delay(30000) } }
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while(true) { zone=java.time.ZoneId.systemDefault();date=LocalDate.now(zone);delay(30000) } }
         }
     }
     val glance=healthGlance()
@@ -114,12 +115,13 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
         waiting=if(model==null) emptyList() else invites(model.session?.userId,model.requests,model.duels,model.memberLabels,java.time.Instant.now(),model.challenges.orEmpty(),date),invite=invite,
         recap=remember(xp,glance.history,date) { WeekRecap.of(xp?.dates.orEmpty(),glance.history?.points(HealthMetric.SleepMinutes).orEmpty(),glance.history?.points(HealthMetric.Steps).orEmpty(),date) },
         faceoffs={ start -> model?.session?.userId?.let { weekTally(ctx,it,start) } ?: emptyList() },
+        streak=if(preview) null else {{ PrivateWorkoutStreak(date,zone,model?.session?.userId) }},
         day=day,section=section,findFriends=findFriends,stats=if(preview || model?.session==null) null else {{ model.session?.userId?.let { SharingStatus(it) } }})
 }
 
 @Composable internal fun TodayContent(date:LocalDate,xp:PersonalXp?,lanes:Lanes,history:HealthHistory?,state:Glance,failed:Boolean=false,saving:Boolean=false,note:String="",
     find:()->Unit={},profile:()->Unit={},compare:(Int)->Unit={},health:(String)->Unit={},data:()->Unit={},save:()->Unit={},faceoff:(@Composable ()->Unit)?=null,stats:(@Composable ()->Unit)?=null,
-    waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },day:Boolean=false,section:(Destination)->Unit={},findFriends:()->Unit={compare(0)}) {
+    streak:(@Composable ()->Unit)?=null,waiting:List<Invite> = emptyList(),invite:(String)->Unit={},recap:WeekRecap?=null,faceoffs:(LocalDate)->List<Int> = { emptyList() },day:Boolean=false,section:(Destination)->Unit={},findFriends:()->Unit={compare(0)}) {
     @Composable fun Goal() {
         if(failed) Text("Saved days are unavailable. Open Health to check your progress.")
         else if(xp==null) Text("Checking saved days…")
@@ -148,6 +150,7 @@ internal class Lanes(val names:List<String>,val ids:List<String>,val favourite:I
             Goal()
             HorizontalDivider()
             Day()
+            if(streak!=null) { HorizontalDivider();streak() }
             if(recap!=null) { HorizontalDivider();RecapCard(recap,faceoffs(recap.start)) }
             if(stats!=null) { HorizontalDivider();stats() }
             if(faceoff!=null) Fold("Daily face-off") { faceoff() }
