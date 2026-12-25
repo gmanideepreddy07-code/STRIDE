@@ -1,5 +1,7 @@
 # Feature matrix
 
+Development — Weekly recap sharing on feature/share-weekly-recap. Today → Last week → Share opens a protected image preview. Days saved starts selected. Sleep and step averages and face-off totals are opt-in each time. No friend names, previous-week details, uploads or new permissions. Android receives a read-only PNG from the private recap cache only after Share image. Added Compose and export tests and two screenshot references. No version bump or release.
+
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
 
 ### 0.45.1 · Clearer readings
