@@ -73,4 +73,5 @@ internal fun weekTally(ctx:Context,account:String,start:LocalDate):List<Int> {
         recap.steps?.let { Text("Steps averaged "+chartValue("steps",it)+" a day"+change("steps",it,recap.stepsBefore)+".") }
         if(faceoffs.sum()>0) Text("Face-offs: "+wins(faceoffs)+".")
     }
+    RecapShareButton(recap,faceoffs)
 }
