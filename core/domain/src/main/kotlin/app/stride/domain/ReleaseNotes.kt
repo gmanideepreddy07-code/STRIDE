@@ -11,6 +11,11 @@ data class ReleaseNote(
 object ReleaseNotes {
     /** Newest first. Add an entry for every distributed build, including wording-only updates. */
     val history = listOf(
+        ReleaseNote(54,"0.50.0","Friends and Today in one place",listOf(
+            "Home now has Friends and Today. Daily reminders still open Today directly. The four main tabs are Home, Compare, Relay and Health.",
+            "Scroll down on Friends to see comparisons for everyone or one friend over your chosen period. Home respects hidden stats and uses the same heart readings for load and zones. Compare still has details and sharing controls.",
+            "Profile has separate switches for new app versions and missing health connections. Tap an alert to check for updates or connect your data. Each reminder appears once until you reconnect."
+        ),"Android may delay background checks. Update alerts are available on builds with the GitHub updater. The account deletion and relay changes in 0.49.0 require the server update."),
         ReleaseNote(53,"0.49.0","Health privacy and fairer relays",listOf(
             "Health Connect now asks for 11 read permissions. Google Health skips glucose, weight, body fat and temperature readings. Health explains the permissions and keeps the sample charts.",
             "Challenges and relays limit repeat claims and check dates. Late watch syncs still count within the allowed window.",
