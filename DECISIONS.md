@@ -1,5 +1,7 @@
 # Decisions
 
+Planning · docs/FCM_PLAN.md covers opt-in for social invitations, owner setup, data handling, costs, staging and polling fallback. No implementation or Firebase configuration. Implementation awaits approval. Local test, assembleDebug and lint passed on the unchanged app with 194 tests, 56 warnings and 2 hints. All 172 isolated pgTAP checks passed. No push delivery tested.
+
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
 
 ### 0.45.1 · Type scale
