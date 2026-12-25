@@ -69,6 +69,24 @@ class OnlineAccount: ViewModel() {
             .put("ran",ran?.let { days -> JSONArray(days.map { it.toString() }) } ?: JSONObject.NULL).put("on_day",today.toString()),session?.token ?: throw OnlineFailure(401)))
         relays = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
     }
+    internal var reactions by mutableStateOf<Map<String,FriendSignal>>(emptyMap())
+        private set
+    private suspend fun reactionRequest(op:String,peer:String?=null,value:Reaction?=null) {
+        val user=session ?: return
+        val args=JSONObject().put("op",op).put("peer",peer).put("reaction",value?.code)
+        val rows=JSONArray(call("/rest/v1/rpc/friend_reactions","POST",args,user.token))
+        if(user.userId==session?.userId) reactions=signals(rows)
+    }
+
+    internal fun react(peer:String,value:Reaction)=run {
+        reactionRequest("send",peer,value)
+        message="Reaction sent."
+    }
+    internal fun muteReactions(peer:String,mute:Boolean)=run {
+        reactionRequest(if(mute) "mute" else "unmute",peer)
+        message=if(mute) "Reactions muted." else "Reactions unmuted."
+    }
+
     fun startRelay(plan:RelayPlan,friends:Set<String>,today:java.time.LocalDate)=run {
         relay("start",today,plan=JSONObject().put("route",plan.route.code).put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
         message=if(friends.isEmpty()) "Your relay has started." else "Your relay has started and your friends are invited."
@@ -374,7 +392,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { reactions=emptyMap();session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
     fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }
@@ -495,6 +513,11 @@ class OnlineAccount: ViewModel() {
         try { challenge("list") } catch(e:OnlineFailure) { if(e.status!=404) throw e;challenges=null }
         val blocked=JSONArray(call("/rest/v1/blocked_users?select=blocked_id&limit=100","GET",token=user.token))
         blocks=List(blocked.length()) { blocked.getJSONObject(it).getString("blocked_id") }
+        reactions=emptyMap()
+        if(friends.isNotEmpty()) try { reactionRequest("list") }
+        catch(e:CancellationException) { throw e }
+        catch(e:OnlineFailure) { if(e.status==401) throw e }
+        catch(_:java.io.IOException) { /* Optional inbox. Keep comparisons available offline. */ }
     }
 
     private suspend fun call(path: String,method: String,data: JSONObject?=null,token: String?=null): String = withContext(Dispatchers.IO) {
@@ -509,7 +532,7 @@ class OnlineAccount: ViewModel() {
             val status=connection.responseCode
             if(status !in 200..299) {
                 val challenge=path.endsWith("/everyone_challenge") || path.endsWith("/team_relay")
-                val feedback=if(challenge || path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
+                val feedback=if(path.endsWith("/friend_reactions") && status==400) "Check your friendship and the reaction limit before trying again." else if(challenge || path.startsWith("/auth/v1/signup") || path.startsWith("/auth/v1/token?grant_type=password")) {
                     runCatching {
                         connection.errorStream?.bufferedReader()?.use { reader ->
                             val buffer=CharArray(8192)
