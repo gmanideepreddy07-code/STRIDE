@@ -36,6 +36,8 @@ This page describes 0.48.0, the current public release.
 
 ## What stays private
 
+In the development build, **Today → Workout streak** counts recorded workouts once per local day. Missing days are flagged. Up to two marked rest days per Monday–Sunday week keep the streak going. Late workouts replace rest marks. STRIDE checks the last 31 days and keeps previously recorded dates encrypted on this device, even if a source later removes a workout. To clear them, open **Review days and mark rest → Reset workout streak**. Counting resumes tomorrow. Streaks earn no XP and stay off the friend board.
+
 Google sign-in restores your STRIDE profile, friends, requests and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or give STRIDE access to Google Health. Connecting Google Health is a separate choice in Health.
 
 Automatic sharing is off until you agree. While STRIDE is open, it then sends your averages for yesterday, 7 and 30 days to every accepted friend, including friends you add later. Weight, body fat, temperature, glucose and calories are never sent. Daily readings stay on your phone, except that playing a daily face-off sends yesterday's steps and sleep. STRIDE asks before your first round.

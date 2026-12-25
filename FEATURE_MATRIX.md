@@ -1,5 +1,7 @@
 # Feature matrix
 
+Development — Private workout streaks on feature/rest-day-streaks. Today counts synced workouts by local start day, including late arrivals. Missing days stay No data and other active days count. Review the last 31 days, mark or undo past rest days and reset with confirmation. Two rests per Monday–Sunday week preserve a streak. The third or later starts a new run. Dates persist beyond the read window encrypted on-device by account, with a separate signed-out history. Reset excludes dates through today. Added search terms, privacy text, tests and dark and large-text screenshot references. No new health permissions, backend changes, XP, sharing or release.
+
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
 
 ### 0.45.1 · Clearer readings
