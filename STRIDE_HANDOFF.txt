@@ -1,5 +1,7 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
 
+STRIDE 0.50.0-github (54) release candidate. Combines Home, inline comparisons and optional alerts. Updated version and release notes. Live migration verification, both signing variants, device checks and publication pending.
+
 Development — Added independent opt-in Profile switches, notification channels and a periodic Android job for new GitHub app versions and missing data connections. Alerts open Profile or Data and permissions. One reminder per disconnection, cleared on reconnect. No health readings or uploads required. Gradle test with strideUiTests, assembleDebug and lintDebug succeeded including five alert tests. Real background scheduling, real provider permissions and update installation on tablet remain untested.
 
 Development — Home / Friends shows comparisons inline for everyone or a selected friend, replacing both All stats buttons. Reuses the period, visibility settings and heart samples for zone calculations. Compare retains detail and sharing controls. Local debug build and lintDebug succeeded. 189 test results, zero skipped or failed. Physical tablet scrolling and real-account health readings remain untested.
