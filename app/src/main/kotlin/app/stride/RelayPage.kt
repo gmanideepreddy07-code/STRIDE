@@ -39,7 +39,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
         }
     }
     if(me==null || model.profile==null) {
-        Text("Pick how many days, how far and how many rest days. Then run it with your friends, from ${Relays.stops.first()} to ${Relays.stops.last()}.")
+        Text("Pick a route, a distance and rest days. Carry the baton with your friends.")
         OnlineAccountScreen(model,embedded=true) {}
         return
     }
@@ -110,6 +110,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
 @Composable private fun Invitation(relay:Relay,from:String,rest:Int,running:Boolean,busy:Boolean,answer:(String,String)->Unit) {
     Column(Modifier.fillMaxWidth().innerGlass().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Text("$from invited you to a relay",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        Text(relay.plan.route.title)
         Text(planText(relay.plan)+" It ends on "+relay.ends.format(dayFormat)+".")
         if (rest < relay.plan.rest) {
             Text(if (rest < 0) "The deadline to join has passed."
@@ -132,11 +133,15 @@ internal fun planText(plan:RelayPlan)="${plan.days} days with ${plan.rest} rest 
     var km by rememberSaveable { mutableIntStateOf(3) }
     var kind by rememberSaveable { mutableIntStateOf(0) }
     var out by rememberSaveable { mutableStateOf(listOf<String>()) }
-    val plan=RelayPlan(days,rest,km*1000,kind==1)
+    var route by rememberSaveable { mutableStateOf(RelayRoute.Goa) }
+    val plan=RelayPlan(days,rest,km*1000,kind==1,route)
     // The server takes nine.
     val chosen=friends.filter { it !in out }.take(9).toSet()
     Column(Modifier.fillMaxWidth().innerGlass().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Text("Set up your relay",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
+        Text("Route",style=MaterialTheme.typography.titleMedium)
+        SectionPicker(RelayRoute.entries.map { it.stops.last() },route.ordinal) { route=RelayRoute.entries[it] }
+        Text(route.title,style=MaterialTheme.typography.bodyLarge)
         Stepper("Length","$days days",days,RelayPlan.DAYS) { plan.lasting(it).let { p -> days=p.days;rest=p.rest } }
         Stepper("Rest days",if(rest==1) "1 day" else "$rest days",rest,RelayPlan.restRange(days)) { rest=it }
         Stepper("Distance each run day","$km km",km,RelayPlan.KM) { km=it }
@@ -180,14 +185,14 @@ internal fun planText(plan:RelayPlan)="${plan.days} days with ${plan.rest} rest 
     val over=today>relay.ends
     val rest=Relays.restLeft(relay,mine,today)
     Column(Modifier.fillMaxWidth().glassFace(RoundedCornerShape(24.dp),relayNight).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text(Relays.route,Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.titleLarge)
+        Text(plan.route.title,Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.titleLarge)
         Text(planText(plan),color=soft,style=MaterialTheme.typography.bodyMedium)
         mine.joinedDay?.takeIf { it > relay.starts }?.let { joined ->
             Text("Your runs count from " + joined.format(dayFormat) + ". Earlier days used rest days.",
                 color=soft, style=MaterialTheme.typography.bodyMedium)
         }
-        Route(at)
-        Text(if(legs>=goal) "You all made it to ${Relays.stops.last()}!" else (if(legs==0) "Ready to start in " else "The baton is in ")+Relays.stop(legs,goal)+". $legs of $goal legs run.",
+        Route(at,plan.route)
+        Text(if(legs>=goal) "You all made it to ${plan.route.stops.last()}!" else (if(legs==0) "Ready to start in " else "The baton is in ")+Relays.stop(legs,goal,plan.route)+". $legs of $goal legs run.",
             color=ink,style=MaterialTheme.typography.titleMedium)
         when {
             mine.finished -> Text("You finished! Your postcard is below.",color=glow,style=MaterialTheme.typography.titleMedium)
@@ -231,8 +236,8 @@ internal fun planText(plan:RelayPlan)="${plan.days} days with ${plan.rest} rest 
 }
 internal fun relayNames(me:String,labels:Map<String,String>)=labels.mapValues { it.value.substringBefore(" · @") }+(me to "You")
 
-@Composable internal fun Route(at:Float) {
-    val count=Relays.stops.size-1
+@Composable internal fun Route(at:Float,route:RelayRoute=RelayRoute.Goa) {
+    val count=route.stops.size-1
     Column(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
         Canvas(Modifier.fillMaxWidth().height(84.dp)) {
             val edge=14.dp.toPx()
@@ -259,29 +264,40 @@ internal fun relayNames(me:String,labels:Map<String,String>)=labels.mapValues { 
             }
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            Text(Relays.stops.first(),color=soft,style=MaterialTheme.typography.labelMedium)
-            Text(Relays.stops.last(),color=soft,style=MaterialTheme.typography.labelMedium)
+            Text(route.stops.first(),color=soft,style=MaterialTheme.typography.labelMedium)
+            Text(route.stops.last(),color=soft,style=MaterialTheme.typography.labelMedium)
         }
     }
 }
 
-@Composable internal fun PostcardArt(modifier:Modifier=Modifier) {
+@Composable internal fun PostcardArt(modifier:Modifier=Modifier,route:RelayRoute=RelayRoute.Goa) {
     Canvas(modifier.fillMaxWidth().height(120.dp)) {
         drawRect(Brush.verticalGradient(listOf(Color(0xFF6A3D8F),Color(0xFFF0715B),Color(0xFFFFC46B))))
         drawCircle(Color(0xFFFFEBB0),size.height*.22f,Offset(size.width*.68f,size.height*.56f))
         fun wave(y:Float,rise:Float,shift:Float,c:Color)=drawPath(Path().apply {
             moveTo(0f,size.height);for(i in 0..40) lineTo(size.width*i/40,size.height*(y+rise*sin(i/40f*2.2f*PI.toFloat()+shift)));lineTo(size.width,size.height);close()
         },c)
+        if(route==RelayRoute.Ooty) {
+            wave(.42f,.16f,2f,Color(0xFF585997));wave(.56f,.12f,0f,Color(0xFF26736C));wave(.8f,.12f,3f,Color(0xFF123C46))
+        } else if(route==RelayRoute.Pune) {
+            wave(.5f,.12f,1f,Color(0xFF653679))
+            for(i in 0..16) {
+                val y=size.height*(.52f+(i*7%11)*.027f)
+                drawRect(Color(0xFF302143),Offset(i*size.width/17,y),androidx.compose.ui.geometry.Size(size.width/17+1,size.height-y))
+            }
+        } else {
         wave(.56f,.13f,2.6f,Color(0xFF5A3569));wave(.72f,.03f,0f,Color(0xFF1F7A8C));wave(.88f,.03f,2f,Color(0xFFF6D9A0))
+        }
     }
 }
 
 @Composable internal fun PostcardView(card:Relay,me:String,name:(String)->String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF8E8)).semantics(mergeDescendants=true) {}) {
-        PostcardArt()
+        PostcardArt(route=card.plan.route)
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             val paper=Color(0xFF2B2233)
-            Text("Greetings from "+Relays.stops.last(),color=paper,style=MaterialTheme.typography.titleMedium)
+            Text(card.plan.route.title,color=paper,style=MaterialTheme.typography.bodySmall)
+            Text("Greetings from "+card.plan.route.stops.last(),color=paper,style=MaterialTheme.typography.titleMedium)
             Text("${card.plan.runs} runs of ${card.plan.km}, from "+maxOf(card.starts, card.runner(me)?.joinedDay ?: card.starts).format(DateTimeFormatter.ofPattern("d MMM yyyy")),color=paper,style=MaterialTheme.typography.bodySmall)
             Text("Finished by "+card.team.filter { it.finished }.sortedBy { it.id!=me }.joinToString { name(it.id) },color=paper,style=MaterialTheme.typography.bodyMedium)
         }

@@ -4,6 +4,7 @@ import app.stride.domain.ChallengeKind
 import app.stride.domain.EveryoneChallenge
 import app.stride.domain.FriendBoard
 import app.stride.domain.Relay
+import app.stride.domain.RelayRoute
 import app.stride.domain.RelayPlan
 import app.stride.domain.Runner
 import app.stride.domain.SharedAverage
@@ -69,7 +70,7 @@ class OnlineAccount: ViewModel() {
         relays = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
     }
     fun startRelay(plan:RelayPlan,friends:Set<String>,today:java.time.LocalDate)=run {
-        relay("start",today,plan=JSONObject().put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
+        relay("start",today,plan=JSONObject().put("route",plan.route.code).put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
         message=if(friends.isEmpty()) "Your relay has started." else "Your relay has started and your friends are invited."
     }
     /** [op] is join, leave or cancel. */
@@ -538,7 +539,7 @@ class OnlineAccount: ViewModel() {
 
 internal fun parseRelay(row: JSONObject): Relay {
     val schedule = row.optJSONObject("schedule") ?: row
-    val plan = RelayPlan(schedule.getInt("days"), schedule.getInt("rest"), row.getInt("meters"), row.getBoolean("runs_only"))
+    val plan = RelayPlan(schedule.getInt("days"), schedule.getInt("rest"), row.getInt("meters"), row.getBoolean("runs_only"),RelayRoute.from(row.optString("route")))
     val team = row.getJSONArray("team")
     val runners = List(team.length()) { index ->
         val who = team.getJSONObject(index)

@@ -171,6 +171,7 @@ internal object GoogleHealth {
     var more by mutableStateOf<Map<String,Map<LocalDate,Long>>>(emptyMap()); private set
     var failed by mutableStateOf<Set<String>>(emptySet()); private set
     private val moreAt=mutableMapOf<String,Instant>()
+    private var exerciseZone:ZoneId?=null
     private val moreLock=Mutex()
     val scopes=cloudStats.map { it.scope }.toSet()
 
@@ -202,6 +203,12 @@ internal object GoogleHealth {
     suspend fun load(ctx:Context,codes:Collection<String> = cloudStats.flatMap { it.codes })=moreLock.withLock {
         val granted=granted(ctx)
         val now=Instant.now()
+        val zone=ZoneId.systemDefault()
+        if(exerciseZone!=zone || moreAt["exercise"]?.atZone(zone)?.toLocalDate()!=now.atZone(zone).toLocalDate()) {
+            moreAt.remove("exercise")
+            more=more-"exercise"
+            exerciseZone=zone
+        }
         val due=cloudStats.filter { stat -> stat.scope in granted && stat.codes.any { it in codes } &&
             moreAt[stat.path]?.let { Duration.between(it,now).seconds in 0 until (if(stat.codes.first() in failed) 60 else 300) }!=true }
         if(due.isEmpty()) return@withLock
