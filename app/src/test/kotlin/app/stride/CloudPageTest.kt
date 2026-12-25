@@ -6,6 +6,15 @@ import org.junit.Test
 import java.time.*
 
 class CloudPageTest {
+    @Test fun overnightWorkoutUsesLocalStartEvenIfShorterThanAMinute() {
+        val input=JSONObject("""{"dataPoints":[{"exercise":{"interval":{"startTime":"2026-12-31T18:29:55Z","startUtcOffset":"19800s","endTime":"2026-12-31T18:30:05Z"},"activeDuration":"10s"}}]}""")
+        val result=mutableMapOf<String,MutableMap<LocalDate,Double>>()
+        parseCloudStat(cloudStats.first { it.path=="exercise" },input,ZoneId.of("Asia/Tokyo"),result)
+        val minutes=result.getValue("exercise").whole()
+        assertEquals(setOf(LocalDate.of(2026,12,31)),minutes.keys)
+        assertEquals(0L,minutes.values.single())
+    }
+
     @Test fun recordedZeroAndMissingStepsStayDistinct() {
         val totals=mutableMapOf<LocalDate,Long>()
         parseCloudPage(HealthMetric.Steps,JSONObject("""{"rollupDataPoints":[{"civilStartTime":{"date":{"year":2026,"month":12,"day":1}},"steps":{"countSum":"0"}},{"steps":{}}]}"""),ZoneOffset.UTC,totals)

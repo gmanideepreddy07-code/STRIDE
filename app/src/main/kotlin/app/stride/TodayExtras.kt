@@ -31,7 +31,7 @@ internal fun invites(me:String?,requests:List<OnlineRequest>,duels:List<FriendDu
 }
 
 internal fun relayInvites(relays:List<Relay>?,me:String?,names:Map<String,String>):List<Invite> =if(me==null) emptyList() else Relays.invites(relays.orEmpty(),me).map {
-    Invite("${names[it.creator]?.substringBefore(" · @") ?: "A friend"} invited you to a relay","${it.plan.days} days, ${it.plan.km} on ${it.plan.runs} of them","relay","relay-${it.id}")
+    Invite("${names[it.creator]?.substringBefore(" · @") ?: "A friend"} invited you to a relay","${it.plan.route.title} · ${it.plan.days} days, ${it.plan.km} on ${it.plan.runs} of them","relay","relay-${it.id}")
 }
 
 @Composable internal fun InviteList(list:List<Invite>,open:(String)->Unit) {
@@ -73,4 +73,5 @@ internal fun weekTally(ctx:Context,account:String,start:LocalDate):List<Int> {
         recap.steps?.let { Text("Steps averaged "+chartValue("steps",it)+" a day"+change("steps",it,recap.stepsBefore)+".") }
         if(faceoffs.sum()>0) Text("Face-offs: "+wins(faceoffs)+".")
     }
+    RecapShareButton(recap,faceoffs)
 }

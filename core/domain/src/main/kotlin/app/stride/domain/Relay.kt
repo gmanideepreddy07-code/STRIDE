@@ -2,8 +2,16 @@ package app.stride.domain
 
 import java.time.LocalDate
 
+enum class RelayRoute(val code:String,val stops:List<String>) {
+    Goa("goa",listOf("Hyderabad","Kurnool","Ballari","Hampi","Hubballi","Goa")),
+    Pune("pune",listOf("Mumbai","Panvel","Khopoli","Lonavala","Talegaon","Pune")),
+    Ooty("ooty",listOf("Chennai","Vellore","Salem","Erode","Mettupalayam","Ooty"));
+    val title get()=stops.first()+" to "+stops.last()
+    companion object { fun from(code:String)=entries.find { it.code==code } ?: Goa }
+}
+
 /** Chosen once. A started relay can only be cancelled or replaced, never changed. */
-data class RelayPlan(val days:Int=7,val rest:Int=2,val meters:Int=3000,val runsOnly:Boolean=false) {
+data class RelayPlan(val days:Int=7,val rest:Int=2,val meters:Int=3000,val runsOnly:Boolean=false,val route:RelayRoute=RelayRoute.Goa) {
     val runs get()=days-rest
     val km get()="${meters/1000} km"
     /** Changing the length keeps the rest days possible. */
@@ -23,15 +31,12 @@ data class Relay(val id:String,val creator:String,val starts:LocalDate,val plan:
 }
 
 object Relays {
-    // shortcut: one route for every relay. Add more here once people have finished this one.
-    val stops=listOf("Hyderabad","Kurnool","Ballari","Hampi","Hubballi","Goa")
-    val route=stops.first()+" to "+stops.last()
     /** Everyone who joined carries it together, so two people running on one day are two legs. */
     fun legs(relay:Relay)=relay.team.filter { it.joined }.sumOf { it.legs.size }
     fun goal(relay:Relay)=relay.plan.runs*relay.team.count { it.joined }.coerceAtLeast(1)
     fun fraction(legs:Int,goal:Int)=(legs.toFloat()/goal).coerceIn(0f,1f)
     /** The last stop already reached. */
-    fun stop(legs:Int,goal:Int)=stops[legs.coerceIn(0,goal)*(stops.size-1)/goal]
+    fun stop(legs:Int,goal:Int,route:RelayRoute=RelayRoute.Goa)=route.stops[legs.coerceIn(0,goal)*route.stops.lastIndex/goal]
 
     /** The one I joined that is still on, or ended in the last days so a late watch sync can still count. */
     fun current(all:List<Relay>,me:String,today:LocalDate)=all.firstOrNull { it.runner(me)?.joined==true && !it.cancelled && today<=it.ends.plusDays(2) }

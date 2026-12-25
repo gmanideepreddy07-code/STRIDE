@@ -26,7 +26,7 @@ This page describes 0.48.0, the current public release.
 - **Today** shows a step goal ring, sleep, saved days and every stat STRIDE can read, next to a friend's result or your friends' average when they shared the same days. Invitations waiting for you are at the top. Hide the stats you don't want with **Choose stats**.
 - **Your usual range** is the middle half of your recorded days over four weeks. It needs at least seven recorded days.
 - **Compare** opens on Everyone with every stat. Choose yesterday, 7 days or 30 days, or one friend to see only their stats beside yours. Cardio load is shared only from its Details.
-- **Today** holds your own day: steps, sleep, today's challenges, weekly goal and last week.
+- **Today** holds your own day: steps, sleep, today's challenges, weekly goal and last week. In the development build, tap **Share** on last week’s recap to preview an image. Choose which values appear, then use **Share image** to pick an app. Sleep and steps start off, and friend names stay out of the image.
 - **The Relay** is a run from Hyderabad to Goa that you set up yourself, in its own tab. Choose 7 to 30 days, your rest days, the distance for each run day and which friends join. Real kilometres from Health Connect or Google Health move the baton, for everyone at the same time. Settings lock at the start. Finish your runs for a postcard and 50 XP. Friends see which days you ran, never your distance.
 - **Challenges** sends a ready-made steps, kilometres or sleep target to every friend. Finishing earns 50 XP on the overall leaderboard.
 - **22 comparison options** include steps, distance, floors, exercise, sleep duration and stages, resting pulse, heart rate, heart-rate variability, five heart-rate zones, estimated cardio load, blood oxygen, breathing rate, VO₂ max and XP. Availability depends on your data source and permissions. Missing readings stay blank.
@@ -35,6 +35,8 @@ This page describes 0.48.0, the current public release.
 - **Profile** includes **Sharing check**, which shows what each friend has from you and what is missing. It also has light and dark appearance, an optional daily reminder, release notes and update checks. Android asks for confirmation before installing an update.
 
 ## What stays private
+
+In the development build, **Today → Workout streak** counts recorded workouts once per local day. Missing days are flagged. Up to two marked rest days per Monday–Sunday week keep the streak going. Late workouts replace rest marks. STRIDE checks the last 31 days and keeps previously recorded dates encrypted on this device, even if a source later removes a workout. To clear them, open **Review days and mark rest → Reset workout streak**. Counting resumes tomorrow. Streaks earn no XP and stay off the friend board.
 
 Google sign-in restores your STRIDE profile, friends, requests and challenge results. Health Connect permissions are separate. Signing in does not back up your private health history or give STRIDE access to Google Health. Connecting Google Health is a separate choice in Health.
 

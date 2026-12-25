@@ -30,6 +30,14 @@ class RelayPageTest {
     } } }
     private fun tap(text:String)=ui.onNodeWithText(text).performScrollTo().performClick()
     private fun press(label:String,times:Int)=repeat(times) { ui.onNodeWithContentDescription(label).performScrollTo().performClick() }
+    @Test fun starterPicksRoute() {
+        show()
+        tap("Pune")
+        ui.onNodeWithText("Mumbai to Pune").assertExists()
+        tap("Ooty")
+        tap("Start and invite 2 friends")
+        ui.runOnIdle { assertEquals(RelayRoute.Ooty,started.single().first.route) }
+    }
     @Test fun everySettingCanBeChosenBeforeStarting() {
         show()
         press("More, Length",18);press("More, Rest days",2);press("More, Distance each run day",2)

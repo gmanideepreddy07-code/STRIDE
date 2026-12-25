@@ -4,6 +4,7 @@ import app.stride.domain.ChallengeKind
 import app.stride.domain.EveryoneChallenge
 import app.stride.domain.FriendBoard
 import app.stride.domain.Relay
+import app.stride.domain.RelayRoute
 import app.stride.domain.RelayPlan
 import app.stride.domain.Runner
 import app.stride.domain.SharedAverage
@@ -29,7 +30,13 @@ class OnlineAccount: ViewModel() {
     var invitation by mutableStateOf<String?>(null)
     var lastBoardRead by mutableStateOf<java.time.LocalDateTime?>(null)
         private set
-    var session by mutableStateOf<OnlineSession?>(null); private set
+    private var currentSession by mutableStateOf<OnlineSession?>(null)
+    var session:OnlineSession?
+        get()=currentSession
+        private set(value) {
+            currentSession=value
+            if(value==null) widgetApplication?.let { ctx -> runCatching { StrideWidget.publish(ctx,null) } }
+        }
     var profile by mutableStateOf<OnlineProfile?>(null); private set
     var friends by mutableStateOf<List<String>>(emptyList()); private set
     var requests by mutableStateOf<List<OnlineRequest>>(emptyList()); private set
@@ -69,7 +76,7 @@ class OnlineAccount: ViewModel() {
         relays = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
     }
     fun startRelay(plan:RelayPlan,friends:Set<String>,today:java.time.LocalDate)=run {
-        relay("start",today,plan=JSONObject().put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
+        relay("start",today,plan=JSONObject().put("route",plan.route.code).put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
         message=if(friends.isEmpty()) "Your relay has started." else "Your relay has started and your friends are invited."
     }
     /** [op] is join, leave or cancel. */
@@ -376,9 +383,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() {
-        widgetApplication?.let { ctx -> runCatching { StrideWidget.publish(ctx,null) } }
-        session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
     fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }
@@ -543,7 +548,7 @@ class OnlineAccount: ViewModel() {
 
 internal fun parseRelay(row: JSONObject): Relay {
     val schedule = row.optJSONObject("schedule") ?: row
-    val plan = RelayPlan(schedule.getInt("days"), schedule.getInt("rest"), row.getInt("meters"), row.getBoolean("runs_only"))
+    val plan = RelayPlan(schedule.getInt("days"), schedule.getInt("rest"), row.getInt("meters"), row.getBoolean("runs_only"),RelayRoute.from(row.optString("route")))
     val team = row.getJSONArray("team")
     val runners = List(team.length()) { index ->
         val who = team.getJSONObject(index)
