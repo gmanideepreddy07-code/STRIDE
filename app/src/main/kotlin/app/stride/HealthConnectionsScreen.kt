@@ -104,6 +104,7 @@ class HealthPrivacyActivity: ComponentActivity() {
         journey=null;summary=null;overview=null;showingSaved=false;hasSavedHistory=false
         availability=HealthConnectClient.getSdkStatus(context)
         granted=client?.permissionController?.getGrantedPermissions() ?: emptySet()
+        if(granted.any { it in supported }) AppAlerts.connection(context,true)
         selected=granted.intersect(supported)
         val allowed=buildSet { if(stepsPermission in granted) add(HealthMetric.Steps);if(sleepPermission in granted) add(HealthMetric.SleepMinutes) }
         hasSavedHistory=privateStore.load(allowed)!=null

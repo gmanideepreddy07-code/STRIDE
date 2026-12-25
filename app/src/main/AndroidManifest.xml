@@ -40,6 +40,7 @@
                 <data android:scheme="stride" android:host="app" />
             </intent-filter>
         </activity>
+        <service android:name=".AppAlertJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".ChallengeAlertJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".ReminderReceiver" android:exported="false">
             <intent-filter>

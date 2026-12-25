@@ -181,7 +181,7 @@ internal object GoogleHealth {
     fun connected(ctx:Context)=granted(ctx).isNotEmpty()
     /** Whether steps or sleep were allowed, not only other stats. */
     fun readsDays(ctx:Context)=metrics(ctx).isNotEmpty()
-    fun connect(ctx:Context,allowed:Set<String>) { prefs(ctx).edit().putStringSet("scopes",allowed).apply();clear() }
+    fun connect(ctx:Context,allowed:Set<String>) { prefs(ctx).edit().putStringSet("scopes",allowed).apply();clear();if(connected(ctx)) AppAlerts.connection(ctx,true) }
     fun disconnect(ctx:Context) { prefs(ctx).edit().clear().apply();clear() }
     /** The next read asks Google again. Keeps what is shown. */
     fun expire() { triedAt=null;moreAt.clear() }
