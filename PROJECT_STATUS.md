@@ -1,5 +1,7 @@
 # Project status
 
+Development — Added independent opt-in Profile switches, notification channels and a periodic Android job for new GitHub app versions and missing data connections. Alerts open Profile or Data and permissions. One reminder per disconnection, cleared on reconnect. No health readings or uploads required. Gradle test with strideUiTests, assembleDebug and lintDebug succeeded including five alert tests. Real background scheduling, real provider permissions and update installation on tablet remain untested.
+
 Development — Home / Friends shows comparisons inline for everyone or a selected friend, replacing both All stats buttons. Reuses the period, visibility settings and heart samples for zone calculations. Compare retains detail and sharing controls. Local debug build and lintDebug succeeded. 189 test results, zero skipped or failed. Physical tablet scrolling and real-account health readings remain untested.
 
 Development — Home now groups Friends (default) and Today with a section switch. Four main tabs on phone and tablet. Existing Today links and reminder destinations retained. Added Compose coverage for switching and Save today visibility. Gradle test with strideUiTests and assembleDebug succeeded. Device navigation and notification launch remain untested. Separate from the signed 0.49.0 candidate.

@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         if(uri.scheme=="stride" && uri.host=="app" && uri.pathSegments.size==2 && uri.pathSegments.first()=="invite")
             account.invitation=FriendBoard.inviteId(uri.toString())
     }
-    override fun onResume() { super.onResume();DailyReminder.opened(this,java.time.LocalDate.now());ChallengeAlerts.schedule(this) }
+    override fun onResume() { super.onResume();DailyReminder.opened(this,java.time.LocalDate.now());ChallengeAlerts.schedule(this);AppAlerts.schedule(this) }
     override fun onNewIntent(intent:android.content.Intent) {
         super.onNewIntent(intent)
         receiveInvite(intent)
@@ -400,6 +400,7 @@ private val Destination.caption:String get()=when(this) { Destination.Relay->"Re
         ActionTile(6,"Theme and motion",model.theme.label) { open("appearance") }
         ActionTile(8,"What’s new",ReleaseNotes.history.first().title) { open("profile/updates") }
     }
+    AppAlertSettings()
     AlertSetting()
     ReminderSetting()
     Fold("Demo tools") {

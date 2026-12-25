@@ -14,7 +14,7 @@ internal object ChallengeAlerts {
     private const val CHANNEL="challenges"
     private const val JOB=50
     /** The only pages a notification may open. */
-    val routes=setOf("home","today","challenges","challengeDuels","requests","relay")
+    val routes=setOf("home","today","profile","health/data","challenges","challengeDuels","requests","relay")
     private fun prefs(ctx:Context)=ctx.getSharedPreferences("challenge_alerts",Context.MODE_PRIVATE)
     fun on(ctx:Context)=prefs(ctx).getBoolean("on",false)
     fun set(ctx:Context,on:Boolean) { prefs(ctx).edit().putBoolean("on",on).apply();schedule(ctx) }

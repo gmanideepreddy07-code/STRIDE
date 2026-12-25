@@ -41,7 +41,7 @@ internal object ReleaseFeed {
     fun due(now:Long,last:Long)=now<last || now-last>=60*60*1000L
 }
 
-private data class NewBuild(val version:String,val code:Int,val notes:String,val url:String,val sha:String,val size:Long)
+internal data class NewBuild(val version:String,val code:Int,val notes:String,val url:String,val sha:String,val size:Long)
 private fun <T> request(address:String,read:(HttpsURLConnection)->T):T {
     var url=URL(address)
     repeat(5) {
@@ -66,7 +66,7 @@ private fun <T> request(address:String,read:(HttpsURLConnection)->T):T {
 private fun Context.installedSigners()=packageManager.getPackageInfo(packageName,PackageManager.GET_SIGNING_CERTIFICATES)
     .signingInfo!!.apkContentsSigners.toSet().also { require(it.isNotEmpty()) }
 
-private fun latest(context:Context):Pair<String,NewBuild?> {
+internal fun latest(context:Context):Pair<String,NewBuild?> {
     val json=request("https://api.github.com/repos/"+ReleaseFeed.repo+"/releases/latest") { c ->
         val body=StringBuilder()
         c.inputStream.bufferedReader().use { reader ->
@@ -138,7 +138,7 @@ private object Updates {
     var manual by mutableIntStateOf(0)
 }
 
-private fun Context.supportsUpdates():Boolean = try {
+internal fun Context.supportsUpdates():Boolean = try {
     val info:android.content.pm.PackageInfo?=packageManager.getPackageInfo(packageName,PackageManager.GET_PERMISSIONS)
     info?.requestedPermissions?.contains("android.permission.REQUEST_INSTALL_PACKAGES")==true
 } catch(_:PackageManager.NameNotFoundException) { false }
@@ -175,6 +175,7 @@ catch(_:SecurityException) { false }
                 latest(ctx)
             }
             prefs.edit().putLong("last",System.currentTimeMillis()).apply()
+            AppAlerts.reviewed(ctx,candidate?.code ?: BuildConfig.VERSION_CODE)
             Updates.pending=candidate
             Updates.status=ReleaseFeed.status(tag,BuildConfig.VERSION_CODE)
         } catch(e:CancellationException) {throw e}
