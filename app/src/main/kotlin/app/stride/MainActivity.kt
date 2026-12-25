@@ -95,11 +95,9 @@ class MainActivity : ComponentActivity() {
         }
         scrollTop++
     }
-    var homeSpan by rememberSaveable { mutableStateOf<Int?>(null) }
     var compareWith by rememberSaveable { mutableStateOf<String?>(null) }
     var healthStat by rememberSaveable { mutableStateOf("sleep") }
     fun navigate(target: Destination) {
-        homeSpan=null
         compareWith=null
         if(route?.startsWith("challenge/")==true) {
             val leave: () -> Unit = { navController.popBackStack(); navigateNow(target) }
@@ -178,7 +176,7 @@ class MainActivity : ComponentActivity() {
                                     when(tab) {
                                         Destination.Home,Destination.Today -> Today(online,day=tab==Destination.Today,section={ navigate(it) },find={ finding=true },profile={ open("profile") },
                                             compare={ friend -> navigate(Destination.Compete);compareWith=friend },
-                                            all={ span,id -> navigate(Destination.Compete);compareWith=id;homeSpan=span },findFriends={open("squads")},
+                                            findFriends={open("squads")},
                                             health={ stat -> healthStat=stat;navigate(Destination.Analytics) },data={ open("health/data") },invite=::open)
                                         Destination.Analytics -> HealthHome(healthStat,{ healthStat=it },compare={ navigate(Destination.Compete) }) { open("health/data") }
                                         Destination.Squads -> {
@@ -193,8 +191,8 @@ class MainActivity : ComponentActivity() {
                                                 header()
                                                 if(section==0) ComparisonPreview() else Text("Account preview")
                                             } else when(section) {
-                                                0 -> key(homeSpan) { FriendComparison(online,homeSpan=homeSpan,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
-                                                    duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") } }
+                                                0 -> FriendComparison(online,health={open("health/data")},requests={open("requests")},open=compareWith,choose={compareWith=it},header=header,
+                                                    duel={ friend -> open("challengeDuels?friend="+android.net.Uri.encode(friend)) }) { open("squads") }
                                                 else -> { header();EveryoneChallenges(online,health={ open("health/data") },friends={ open("squads") }) { open("challengeDuels") } }
                                             }
                                         }

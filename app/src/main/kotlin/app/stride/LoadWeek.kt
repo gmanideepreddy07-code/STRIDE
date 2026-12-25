@@ -49,7 +49,7 @@ internal val homeCodes=listOf("load","sleep","steps")
 private val accents=listOf(Color(0xFFFF9EB0),Color(0xFFC8B6FF),Color(0xFFDAFF76))
 private fun titleFor(code:String)=if(code=="load") "Cardio load" else statName(code)
 internal fun homePeers(lanes:Lanes,code:String,span:Int,end:LocalDate):List<SharedAverage?> {
-    require(code in homeCodes)
+    require(metrics.any { it.first==code })
     val matches=FriendBoard.recent(lanes.ids,lanes.board,code,span,end)
     return lanes.ids.map { if(it in lanes.unavailable) null else matches[it] }
 }
@@ -120,7 +120,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
 }
 
 @Composable internal fun CircleBoard(date:LocalDate,lanes:Lanes,days:Map<String,Map<LocalDate,Long>>,state:Glance,
-    data:()->Unit,all:(Int,String)->Unit,profile:()->Unit) {
+    data:()->Unit,xp:PersonalXp?,profile:()->Unit) {
     val ctx=LocalContext.current.applicationContext
     val prefs=remember { ctx.getSharedPreferences("stride_spatial",0) }
     val preview=LocalInspectionMode.current
@@ -135,7 +135,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
     val end=date.minusDays(1)
     val dates=remember(end,span) { (span-1 downTo 0).map { end.minusDays(it.toLong()) } }
     val includeLoad="load" in codes
-    var loadDays by remember(end,span,includeLoad) { mutableStateOf<Map<LocalDate,Long>>(emptyMap()) }
+    var heartDays by remember(end,span,includeLoad) { mutableStateOf<Map<String,Map<LocalDate,Long>>>(emptyMap()) }
     var loadStatus by remember(end,span,includeLoad) { mutableStateOf("Reading…") }
     if(!preview && includeLoad) {
         SecureScreen()
@@ -143,21 +143,25 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 try {
                     loadStatus="Reading…"
-                    snapshot(ctx,"load",span,end) { series ->
-                        loadDays=series.mapNotNull { (d,v) -> v?.let { d to it } }.toMap()
-                    }
+                    val result=mutableMapOf<String,MutableMap<LocalDate,Long>>()
+                    withContext(Dispatchers.Default) { snapshot(ctx,"load",span,end,result) }
+                    heartDays=result
                     loadStatus="No samples"
                     awaitCancellation()
                 } catch(e:CancellationException) { throw e }
                 catch(e:SecurityException) { loadStatus="Allow access" }
                 catch(e:Exception) { loadStatus="Check access" }
-                finally { loadDays=emptyMap() }
+                finally { heartDays=emptyMap() }
             }
         }
     }
-    val series=days+("load" to if(preview) lanes.previewLoad else loadDays)
-    val readings=codes.associateWith { code ->
-        listOf(CompareStats.period(code,series[code].orEmpty(),span,end))+homePeers(lanes,code,span,end)
+    val series=days+if(preview) mapOf("load" to lanes.previewLoad) else heartDays
+    val readings=remember(series,span,end,xp,lanes.ids,lanes.board,lanes.unavailable) {
+        metrics.associate { (code,_) ->
+            val own=if(code=="xp") xp?.let { FriendBoard.xpSummary(it,span,end) }
+                else CompareStats.period(code,series[code].orEmpty(),span,end)
+            code to listOf(own)+homePeers(lanes,code,span,end)
+        }
     }
     val labelDate=DateTimeFormatter.ofPattern("d MMM")
     val large=LargeText() || LocalDensity.current.fontScale>1.16f || LocalConfiguration.current.screenWidthDp<350
@@ -166,7 +170,8 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
     val visible=if(active==null) codes else listOf(active)
     fun status(i:Int,code:String):String {
         if(i==0) return when {
-            code=="load" -> if(preview) "No samples" else loadStatus
+            code=="xp" -> "No saved days"
+            code in zones -> if(!includeLoad) "Load hidden" else if(preview) "No samples" else loadStatus
             state==Glance.Loading -> "Reading…"
             code !in days -> "Check access"
             else -> "No data"
@@ -343,11 +348,7 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
                                     Text(if(pinned) "Remove favourite" else "Make favourite",color=action)
                                 }
                             }
-                            @Composable fun ComparePerson() {
-                                TextButton(onClick={ all(span,id) }) { Text("All stats  ↗",color=ink) }
-                            }
-                            if(large) Column { Favourite();ComparePerson() }
-                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Favourite();ComparePerson() }
+                            Favourite()
                         }
                     }
                 }
@@ -359,7 +360,12 @@ internal fun homeGap(mine:SharedAverage?,friend:SharedAverage?):String {
         if(!unread && codes.any { readings.getValue(it)[0]==null && status(0,it)!="Reading…" }) {
             TextButton(onClick=data) { Text("Check health access",color=action) }
         }
-        Button(onClick={all(span,"")},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Compare all stats  ↗",color=MaterialTheme.colorScheme.onPrimary) }
+        Text("All stats",Modifier.semantics { heading() },color=ink,style=MaterialTheme.typography.titleLarge)
+        Text(if(span==1) "Yesterday" else "Last $span complete days",color=muted,style=MaterialTheme.typography.bodyMedium)
+        AllStats(lanes.names,metrics.map { readings.getValue(it.first) },end.toString(),
+            focus=lanes.ids.indexOf(person)+1,choose={ person=lanes.ids.getOrNull(it-1) },
+            favourite=lanes.favourite,usual={ HealthGlance.usual(it) },
+            missing=metrics.map { (code,_) -> lanes.names.indices.map { status(it,code) } },hidden=homeCodes-codes.toSet(),pick=null)
     }
     if(editing) AlertDialog(onDismissRequest={editing=false},title={Text("Home comparisons")},text={
         Column(Modifier.verticalScroll(rememberScrollState())) {

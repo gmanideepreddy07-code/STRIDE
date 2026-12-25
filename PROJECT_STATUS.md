@@ -1,5 +1,7 @@
 # Project status
 
+Development — Home / Friends shows comparisons inline for everyone or a selected friend, replacing both All stats buttons. Reuses the period, visibility settings and heart samples for zone calculations. Compare retains detail and sharing controls. Local debug build and lintDebug succeeded. 189 test results, zero skipped or failed. Physical tablet scrolling and real-account health readings remain untested.
+
 Development — Home now groups Friends (default) and Today with a section switch. Four main tabs on phone and tablet. Existing Today links and reminder destinations retained. Added Compose coverage for switching and Save today visibility. Gradle test with strideUiTests and assembleDebug succeeded. Device navigation and notification launch remain untested. Separate from the signed 0.49.0 candidate.
 
 STRIDE 0.49.0-github (53) release candidate. Includes PRs 11–14 for health permissions, claim limits and late joins, confirmed account deletion and CI. Updated version and What’s New. 188 local Android tests and 172 isolated pgTAP checks passed. Public version 0.48.0 (52) at preparation time. Pending live migration verification, signed package checks and publication.

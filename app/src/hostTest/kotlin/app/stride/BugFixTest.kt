@@ -74,7 +74,7 @@ class BugFixTest {
         ui.onNodeWithText("Check back when you wake up.").assertExists()
     }
     @Test fun connectedWithoutReadingsIsNotToldToConnect() {
-        show { CircleBoard(day,Lanes(listOf("You"),emptyList()),mapOf("sleep" to emptyMap(),"steps" to emptyMap()),Glance.Ready,{},{ _,_ -> },{}) }
+        show { CircleBoard(day,Lanes(listOf("You"),emptyList()),mapOf("sleep" to emptyMap(),"steps" to emptyMap()),Glance.Ready,{},null,{}) }
         ui.onNodeWithText("Connect your health data").assertDoesNotExist()
         ui.onNodeWithText("No readings for these days yet.").assertExists()
         ui.onNodeWithText("Check your health data").assertExists()
