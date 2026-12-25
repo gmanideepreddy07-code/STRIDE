@@ -1,5 +1,7 @@
 # Decisions
 
+Security hardening · Clear device health and account-specific caches on sign-out and account changes, invalidate recap exports, protect private notifications and screen capture, and preserve relay privacy, share limits and blocked-author filtering in the final migration. Enable R8 and resource shrinking in release builds, retaining required ViewModel and Room classes.
+
 Legacy server compatibility · Never start a relay as a capability probe. Both APIs can return an empty list, and the older server silently ignores the route. Require explicit recognized route values before offering alternatives. Recheck on every relay response. A successful reactions request is independent of route support. Never queue deletion after a 404.
 
 Development · Compare now shows preset reactions and Your turn for a selected friend and the latest received reaction per friend over 24 hours on refresh. No free text or push. New migration 20261225100000_friend_reactions.sql checks friendships and blocks, keeps mutes private, and limits each sender to one per friend per 10 minutes and 12 total per rolling day. Daily expiry is enforced on read and old rows are pruned on send. Profile deletion cascades. Gradle test, lint and assembleDebug passed with 196 tests, 56 warnings and 2 hints. One screenshot validated and 187 isolated pgTAP checks passed. Live clients, notification delivery and concurrent requests untested.

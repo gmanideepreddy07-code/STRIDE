@@ -75,6 +75,14 @@ private fun recapImage(ctx:Context,dates:String,values:Map<RecapField,String>):B
     return image
 }
 
+internal fun clearRecapExports(ctx:Context) {
+    File(ctx.cacheDir,"recaps").listFiles()?.forEach { file ->
+        val uri=FileProvider.getUriForFile(ctx,ctx.packageName+".updates",file)
+        ctx.revokeUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        file.delete()
+    }
+}
+
 internal fun recapIntent(ctx:Context,image:Bitmap):Intent {
     val dir=File(ctx.cacheDir,"recaps").apply { mkdirs() }
     dir.listFiles()?.filter { it.lastModified()<System.currentTimeMillis()-86_400_000L }?.forEach { it.delete() }

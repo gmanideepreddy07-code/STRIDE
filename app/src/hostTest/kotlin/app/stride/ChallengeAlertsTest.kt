@@ -21,6 +21,7 @@ class ChallengeAlertsTest {
         ChallengeAlerts.set(ctx,true)
         ChallengeAlerts.announce(ctx,listOf(first))
         assertEquals("challenges",Shadows.shadowOf(manager.activeNotifications.single().notification.contentIntent).savedIntent.getStringExtra("open"))
+        assertEquals(Notification.VISIBILITY_PRIVATE,manager.activeNotifications.single().notification.visibility)
         manager.cancelAll()
         ChallengeAlerts.announce(ctx,listOf(first,second))
         assertEquals(listOf("b"),manager.activeNotifications.map { it.tag })
@@ -47,6 +48,17 @@ class ChallengeAlertsTest {
         ChallengeAlerts.set(ctx,false)
         assertEquals(0,jobs.allPendingJobs.size)
         ChallengeAlerts.announce(ctx,listOf(first))
+        assertEquals(0,manager.activeNotifications.size)
+    }
+    @Test fun signOutCancelsJobAndClearsNotifications() {
+        val jobs=ctx.getSystemService(JobScheduler::class.java)
+        ChallengeAlerts.set(ctx,true)
+        ChallengeAlerts.announce(ctx,listOf(first))
+        assertEquals(1,jobs.allPendingJobs.size)
+        assertEquals(1,manager.activeNotifications.size)
+        ChallengeAlerts.clearOnSignOut(ctx)
+        assertFalse(ChallengeAlerts.on(ctx))
+        assertEquals(0,jobs.allPendingJobs.size)
         assertEquals(0,manager.activeNotifications.size)
     }
 }

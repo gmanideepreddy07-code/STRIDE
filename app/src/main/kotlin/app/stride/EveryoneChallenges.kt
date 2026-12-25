@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
         OnlineAccountScreen(model,duels=true,embedded=true) {}
         return
     }
+    SecureScreen()
     val glance=healthGlance()
     LoadStatsOnReturn()
     LaunchedEffect(me) { while(model.busy) delay(200);model.refresh() }

@@ -1,5 +1,7 @@
 # Feature matrix
 
+Security hardening · Account cleanup, private challenge notifications and per-window screenshot protection implemented. Relay privacy, share rate limits and blocked-author filtering are pending live deployment. Minified release builds locally; matching-signed runtime acceptance remains pending.
+
 Legacy server compatibility · Relay setup defaults to Goa until a response confirms route support. Missing optional endpoints disable only their own features. See [known issues](docs/KNOWN_ISSUES.md) for the five pending migrations and device coverage.
 
 Development · Compare now shows preset reactions and Your turn for a selected friend and the latest received reaction per friend over 24 hours on refresh. No free text or push. New migration 20261225100000_friend_reactions.sql checks friendships and blocks, keeps mutes private, and limits each sender to one per friend per 10 minutes and 12 total per rolling day. Daily expiry is enforced on read and old rows are pruned on send. Profile deletion cascades. Gradle test, lint and assembleDebug passed with 196 tests, 56 warnings and 2 hints. One screenshot validated and 187 isolated pgTAP checks passed. Live clients, notification delivery and concurrent requests untested.

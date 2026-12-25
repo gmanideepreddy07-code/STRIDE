@@ -153,6 +153,7 @@ class OnlineAccount internal constructor(
     var rewards by mutableStateOf<List<Pair<String,Int>>>(emptyList()); private set
     var retryRestore by mutableStateOf(false); private set
     private var googleStore:SessionStore?=null
+    private var appContext:android.content.Context?=null
     fun googleLogin(context:android.content.Context) = run(false) {
         if(session!=null) return@run
         if(!JSONObject(call("/auth/v1/settings","GET")).getJSONObject("external").optBoolean("google")) {
@@ -174,12 +175,17 @@ class OnlineAccount internal constructor(
         val saved=store.read() ?: return
         val code=uri.getQueryParameter("code")
         if(code.isNullOrBlank() || !GoogleFlow.fresh(saved,System.currentTimeMillis())) {
+            runCatching { store.clear() }
             message="Google sign-in was cancelled or expired. Try again."
             return
         }
         val body=JSONObject().put("auth_code",code).put("code_verifier",saved.substringAfter('|'))
-        accept(JSONObject(call("/auth/v1/token?grant_type=pkce","POST",body)))
-        store.clear()
+        try {
+            accept(JSONObject(call("/auth/v1/token?grant_type=pkce","POST",body)))
+        } finally {
+            runCatching { store.clear() }
+        }
+        // PKCE verifier is always cleared in finally above.
         refreshData()
     }
     fun googleReturn(uri:android.net.Uri) {
@@ -189,6 +195,7 @@ class OnlineAccount internal constructor(
         }
     }
     fun attach(context:android.content.Context) {
+        if(appContext==null) appContext=context.applicationContext
         if(vault!=null || !configured) return
         googleStore=SessionStore(context,true)
         widgetApplication=context.applicationContext as? android.app.Application
@@ -203,6 +210,12 @@ class OnlineAccount internal constructor(
     private suspend fun accept(data:JSONObject) {
         val next=OnlineSession(data.getJSONObject("user").getString("id"),data.getString("access_token"))
         check(session==null || session?.userId==next.userId)
+        appContext?.let { ctx ->
+            val ownerPrefs=ctx.getSharedPreferences("online_account_owner",android.content.Context.MODE_PRIVATE)
+            val previousOwner=ownerPrefs.getString("user_id",null)
+            if(previousOwner!=null && previousOwner!=next.userId) clearDeviceHealthState(ctx,previousOwner)
+            ownerPrefs.edit().putString("user_id",next.userId).apply()
+        }
         vault?.save(data.getString("refresh_token"))
         renewAt=System.currentTimeMillis()+((data.optLong("expires_in",3600)-120).coerceAtLeast(0)*1000)
         session=next
@@ -413,11 +426,35 @@ class OnlineAccount internal constructor(
         }
     }
 
+    private suspend fun clearDeviceHealthState(ctx:android.content.Context,previousUser:String?) {
+        runCatching { StrideWidget.publish(ctx,null) }
+        runCatching { clearRecapExports(ctx) }
+        HealthGlance.clear()
+        GoogleHealth.disconnect(ctx)
+        PhoneStats.clear()
+        runCatching { PrivateHealthStore(ctx).clear() }
+        runCatching { PrivateHealthStore(ctx).clearProgress() }
+        runCatching { ChallengeAlerts.clearOnSignOut(ctx) }
+        if(previousUser!=null) {
+            runCatching { ctx.deleteSharedPreferences("comparison_$previousUser") }
+            runCatching { ctx.deleteSharedPreferences("faceoff_$previousUser") }
+        }
+    }
+
     fun signOut() = run(renewFirst=false) {
         val token=session?.token
+        val previousUser=session?.userId
         clearSession()
-        renewLock.withLock { vault?.clear() }
-        if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
+        renewLock.withLock {
+            runCatching { vault?.clear() }
+            runCatching { googleStore?.clear() }
+        }
+        appContext?.let { ctx ->
+            val ownerPrefs=ctx.getSharedPreferences("online_account_owner",android.content.Context.MODE_PRIVATE)
+            clearDeviceHealthState(ctx,previousUser ?: ownerPrefs.getString("user_id",null))
+            ownerPrefs.edit().remove("user_id").apply()
+        }
+        if(token!=null) runCatching { call("/auth/v1/logout?scope=local","POST",token=token) }
         message="Signed out on this device."
     }
     private fun clearSession() { routesAvailable=false;reactions=emptyMap();session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
