@@ -24,7 +24,7 @@ import kotlinx.coroutines.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 
-internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,end:LocalDate,series:((List<Pair<LocalDate,Long?>>)->Unit)?=null):SharedAverage? {
+internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,end:LocalDate,heartDays:MutableMap<String,MutableMap<LocalDate,Long>>?=null,series:((List<Pair<LocalDate,Long?>>)->Unit)?=null):SharedAverage? {
     val zone=ZoneId.systemDefault()
     val dates=(0 until span).map { end.minusDays(it.toLong()) }
     if(key=="xp") {
@@ -62,7 +62,7 @@ internal suspend fun snapshot(ctx:android.content.Context,key:String,span:Int,en
             "sleep" -> HealthConnectHistorySource(client).aggregate(HealthMetric.SleepMinutes,date.atStartOfDay(zone).toInstant(),date.plusDays(1).atStartOfDay(zone).toInstant())
             "exercise" -> client.aggregate(AggregateRequest(setOf(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL),range))[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]?.toMinutes()
             "pulse" -> client.aggregate(AggregateRequest(setOf(RestingHeartRateRecord.BPM_AVG),range))[RestingHeartRateRecord.BPM_AVG]?.toLong()
-            else -> client.extraValue(key,date,zone)
+            else -> client.extraValue(key,date,zone,heartDays)
         }
     }
     checkAccess()
@@ -133,8 +133,8 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     }
 }
 
-/** [open] is the chosen friend. Anything else shows everyone. [homeSpan] keeps the period picked on Home. */
-@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,homeSpan:Int?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},friends:()->Unit) {
+/** [open] is the chosen friend. Anything else shows everyone. */
+@Composable fun FriendComparison(model:OnlineAccount,health:()->Unit,requests:()->Unit,open:String?=null,choose:(String)->Unit={},header:@Composable ()->Unit={},duel:(String)->Unit={},friends:()->Unit) {
     val ctx=LocalContext.current
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     var active by remember { mutableStateOf(false) }
@@ -188,7 +188,7 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
     key(account) {
         val prefs=remember(account) { ctx.getSharedPreferences("comparison_"+account,android.content.Context.MODE_PRIVATE) }
         var index by rememberSaveable { mutableIntStateOf(prefs.getInt("metric",0).coerceIn(0,metrics.lastIndex)) }
-        var span by rememberSaveable { mutableIntStateOf(homeSpan ?: prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
+        var span by rememberSaveable { mutableIntStateOf(prefs.getInt("period",7).takeIf { it in periods } ?: 7) }
         val (metric,title)=metrics[index]
         var end by remember { mutableStateOf(LocalDate.now().minusDays(1)) }
         LaunchedEffect(Unit) { while(true) { delay(30000);end=LocalDate.now().minusDays(1) } }

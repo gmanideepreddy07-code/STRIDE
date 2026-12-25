@@ -41,7 +41,7 @@ internal suspend fun HealthConnectClient.nightsEnding(start:Instant,end:Instant)
     recordsFor(SleepSessionRecord::class,TimeRangeFilter.between(start.minusSeconds(86400),end)).filter { it.endTime>start && it.endTime<=end }
 private fun List<Double>.daily()=if(isEmpty()) null else average().roundToLong()
 
-internal suspend fun HealthConnectClient.extraValue(key:String,date:LocalDate,zone:ZoneId):Long? {
+internal suspend fun HealthConnectClient.extraValue(key:String,date:LocalDate,zone:ZoneId,heartDays:MutableMap<String,MutableMap<LocalDate,Long>>?=null):Long? {
     val start=date.atStartOfDay(zone).toInstant()
     val end=date.plusDays(1).atStartOfDay(zone).toInstant()
     val range=TimeRangeFilter.between(start,end)
@@ -53,7 +53,12 @@ internal suspend fun HealthConnectClient.extraValue(key:String,date:LocalDate,zo
         }
         in zones -> {
             val samples=recordsFor(HeartRateRecord::class,range).flatMap { it.samples }.filter { it.time>=start && it.time<end }
-            ComparisonMath.heart(samples.map { it.time.toEpochMilli() to it.beatsPerMinute },key)
+            val points=samples.map { it.time.toEpochMilli() to it.beatsPerMinute }
+            // Reuse the load read for Home rather than fetching every sample six times.
+            if(heartDays!=null) {
+                for(code in zones) ComparisonMath.heart(points,code)?.let { heartDays.getOrPut(code) { mutableMapOf() }[date]=it }
+                heartDays[key]?.get(date)
+            } else ComparisonMath.heart(points,key)
         }
         "steps" -> aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL),range))[StepsRecord.COUNT_TOTAL]
         "distance" -> aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL),range))[DistanceRecord.DISTANCE_TOTAL]?.inMeters?.roundToLong()

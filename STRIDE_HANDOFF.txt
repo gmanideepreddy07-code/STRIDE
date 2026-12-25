@@ -1,4 +1,8 @@
 STRIDE — COMPLETE DEVELOPMENT HANDOFF
+
+Development — Home / Friends shows comparisons inline for everyone or a selected friend, replacing both All stats buttons. Reuses the period, visibility settings and heart samples for zone calculations. Compare retains detail and sharing controls. Local debug build and lintDebug succeeded. 189 test results, zero skipped or failed. Physical tablet scrolling and real-account health readings remain untested.
+
+Development — Home now groups Friends (default) and Today with a section switch. Four main tabs on phone and tablet. Existing Today links and reminder destinations retained. Added Compose coverage for switching and Save today visibility. Gradle test with strideUiTests and assembleDebug succeeded. Device navigation and notification launch remain untested. Separate from the signed 0.49.0 candidate.
 Prepared 2026-12-21 (Asia/Calcutta)
 
 Development · Claim limits and SQL regression tests. Ten failures reproduced before the migration. 147 local pgTAP checks passed in PGlite with simulated auth. No live migration or multi-session test. See backend README for residual trust. Six more checks cover legacy sync, final grace-day replay and rate-limit boundaries. 153 checks passed on the claim branch in PGlite. Late join follow-up · Runner joined_day filters dates before the upload limit. Added migration 20261224110000 for legacy personal windows and shared schedule. Invitations, guide, relay card and postcard clarify dates and rest. Day-three join reproduced before the fix. 186 Android and 162 isolated branch SQL checks passed, debug build and lint passed with 56 warnings and 2 hints. Live migration and physical watch sync pending.
