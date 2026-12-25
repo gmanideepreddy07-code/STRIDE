@@ -42,6 +42,10 @@ Automatic sharing is off until you agree. While STRIDE is open, it then sends yo
 
 Turn automatic sharing off under **Today, All your stats**. You can then still share single results from a stat's chart. Use **Compare, Settings, Sharing** to remove results you already sent.
 
+## Home screen widget
+
+In the development build, add STRIDE today from your launcher and open Today while signed in. The widget shows cached steps, team relay legs and your rank among friends sharing verified XP. Ties share a rank. Tap to reopen Today. Anyone looking at your home screen can see these values. Android controls launcher refresh timing. Signing out, deleting the account or removing the last widget clears the cache.
+
 ## Preview status
 
 Google may show an unverified app warning when you connect Google Health. XP is device-reported, not checked by a server. Automatic sharing between two real accounts and hands-on TalkBack testing remain open. See [project status](PROJECT_STATUS.md) for test evidence and release history.

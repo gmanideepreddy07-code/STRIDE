@@ -1,5 +1,7 @@
 # Feature matrix
 
+Development · Home screen widget with a timestamp and tap to open Today. Uses existing foreground data when signed in, shows tied ranks only when sharing XP and hides yesterday’s values on the next widget refresh. Clears on session removal, account deletion and final widget removal. Local Gradle test, lint and assembleDebug passed with 197 tests, 56 warnings and 2 hints. Rendered and inspected the RemoteViews screenshot with synthetic data. All 172 isolated pgTAP checks passed. Launcher sizing, live sign-out and physical tablet delivery remain untested.
+
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
 
 ### 0.45.1 · Clearer readings

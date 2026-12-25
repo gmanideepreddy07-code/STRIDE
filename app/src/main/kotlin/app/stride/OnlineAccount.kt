@@ -102,6 +102,7 @@ class OnlineAccount: ViewModel() {
         call("/rest/v1/profiles?id=eq."+user.userId,"PATCH",JSONObject().put("share_xp",value),user.token)
         refreshData()
     }
+    private var widgetApplication:android.app.Application?=null
     private var vault:SessionStore?=null
     private var renewAt=Long.MAX_VALUE
     var scores by mutableStateOf<Map<String,Pair<Int,Int>>>(emptyMap()); private set
@@ -146,6 +147,7 @@ class OnlineAccount: ViewModel() {
     fun attach(context:android.content.Context) {
         if(vault!=null || !configured) return
         googleStore=SessionStore(context,true)
+        widgetApplication=context.applicationContext as? android.app.Application
         vault=SessionStore(context)
         restore()
     }
@@ -181,6 +183,7 @@ class OnlineAccount: ViewModel() {
     internal suspend fun waiting(context:android.content.Context,today:java.time.LocalDate):List<Invite>? {
         val store=SessionStore(context)
         if(!configured || store.read()==null) return null
+        widgetApplication=context.applicationContext as? android.app.Application
         vault=store
         renew()
         refreshData()
@@ -373,7 +376,9 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() {
+        widgetApplication?.let { ctx -> runCatching { StrideWidget.publish(ctx,null) } }
+        session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
     fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }

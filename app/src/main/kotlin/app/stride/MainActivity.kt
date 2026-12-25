@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) { RoomBackdrop() }
         HealthSyncOnOpen()
+        if(online!=null) UpdateHomeWidget(online)
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { HealthGlance.clear();GoogleHealth.clear();PhoneStats.clear() }
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { online?.returned() }
         val bright=!LocalStrideColors.current.dark

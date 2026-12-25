@@ -1,0 +1,9 @@
+<resources>
+    <string name="widget_name">STRIDE today</string>
+    <string name="widget_description">Show your cached steps, relay progress and friend XP rank on the home screen.</string>
+    <string name="widget_steps">Steps</string>
+    <string name="widget_relay">Relay legs</string>
+    <string name="widget_rank">Friend XP rank</string>
+    <string name="widget_empty">Open STRIDE to refresh</string>
+    <string name="widget_placeholder">—</string>
+</resources>
