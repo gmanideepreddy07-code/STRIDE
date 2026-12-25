@@ -1,5 +1,7 @@
 # Decisions
 
+Workout streaks — Count workout session dates once across Google Health and Health Connect using the recorded local start date where available. Do not infer rest from missing records. A late workout supersedes manual rest. Reuse Android Keystore and non-backed-up storage with separate streak keys. Preserve known dates across empty reads and source deletions until reset. Only today and 30 earlier days can be refreshed. No raw sessions or XP in the streak history.
+
 Weekly recap sharing — Render a new image from the selected aggregates instead of capturing the screen. The preview and PNG use the same bitmap. Reuse FileProvider with a separate recaps cache path and temporary read access. Remove exports older than a day on the next export. Recipient apps may keep their own copies.
 
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
