@@ -369,6 +369,19 @@ internal fun OnlineAccount.sharedByMe(code:String,span:Int,end:LocalDate)=summar
                         TextButton(onClick={options=!options}) { Text(if(options) "Close" else "Settings") }
                     }
                     if(options) Tools()
+                    val peer=ids.getOrNull(focus-1)
+                    if(peer!=null) {
+                        model.reactions[peer]?.let { signal ->
+                            ReactionPanel(name(peer),signal,model.busy,{ model.react(peer,it) },{ model.muteReactions(peer,it) })
+                        }
+                    } else {
+                        val inbox=ids.mapNotNull { id -> model.reactions[id]?.latest?.let { id to it } }
+                        if(inbox.isNotEmpty()) Fold("Reactions in the last 24 hours ("+inbox.size+")") {
+                            inbox.forEach { (id,value) ->
+                                TextButton(onClick={choose(id)}) { Text(name(id)+"  ·  "+value.label) }
+                            }
+                        }
+                    }
                 },
                 actions={ pos ->
                     val friend=ids.getOrNull(pos-1)

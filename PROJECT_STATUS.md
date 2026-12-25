@@ -1,5 +1,7 @@
 # Project status
 
+Development · Compare now shows preset reactions and Your turn for a selected friend and the latest received reaction per friend over 24 hours on refresh. No free text or push. New migration 20261225100000_friend_reactions.sql checks friendships and blocks, keeps mutes private, and limits each sender to one per friend per 10 minutes and 12 total per rolling day. Daily expiry is enforced on read and old rows are pruned on send. Profile deletion cascades. Gradle test, lint and assembleDebug passed with 196 tests, 56 warnings and 2 hints. One screenshot validated and 187 isolated pgTAP checks passed. Live clients, notification delivery and concurrent requests untested.
+
 STRIDE 0.50.0-github (54) release candidate. Combines Home, inline comparisons and optional alerts. Updated version and release notes. Live migration verification, both signing variants, device checks and publication pending.
 
 Development — Added independent opt-in Profile switches, notification channels and a periodic Android job for new GitHub app versions and missing data connections. Alerts open Profile or Data and permissions. One reminder per disconnection, cleared on reconnect. No health readings or uploads required. Gradle test with strideUiTests, assembleDebug and lintDebug succeeded including five alert tests. Real background scheduling, real provider permissions and update installation on tablet remain untested.
