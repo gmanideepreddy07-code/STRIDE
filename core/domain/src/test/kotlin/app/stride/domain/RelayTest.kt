@@ -5,6 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RelayTest {
+    @Test fun routesKeepTheOriginalDefaultAndFinishAtTheirDestination() {
+        assertEquals(RelayRoute.Goa,RelayRoute.from(""))
+        assertEquals("Pune",Relays.stop(5,5,RelayRoute.Pune))
+        assertEquals("Chennai",Relays.stop(0,5,RelayRoute.Ooty))
+        assertEquals("Ooty",Relays.stop(5,5,RelayRoute.Ooty))
+    }
     private val start=LocalDate.of(2026,12,1)
     private fun relay(vararg mine:Int,plan:RelayPlan=RelayPlan(25,5,5000),finished:Boolean=false)=Relay("r","me",start,plan,false,
         listOf(Runner("me",true,finished,mine.map { start.plusDays(it.toLong()) }.toSet()),Runner("a",true,false,setOf(start)),Runner("b",false,false,emptySet())))

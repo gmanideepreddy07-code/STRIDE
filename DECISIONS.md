@@ -1,5 +1,7 @@
 # Decisions
 
+Development · Route selection now follows the plan through invitations, progress and destination-specific postcards. New migration 20261225090000_relay_routes.sql preserves the RPC and defaults old plans to Goa. Older clients display Goa regardless of route. Deploy before enabling new routes. Local Gradle test, lint and assembleDebug passed with 196 tests, 56 warnings and 2 hints. One screenshot validated and 177 isolated pgTAP checks passed. Live upgrades and physical-device sync untested.
+
 0.46.0 (50) source update on top of PR #7. The two-stroke S now appears on Home, welcome, launcher and notifications. Includes round and Android themed icons and a What's New entry. Kept the newer Everyone comparison and challenges. Original 0.45.2 Compare work is separate on feature/compare-logo-0452. Debug assembly and Gradle test passed. No device check or APK release. The challenges migration still needs verification before release.
 
 ### 0.45.1 · Type scale

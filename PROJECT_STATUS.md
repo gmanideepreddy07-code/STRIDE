@@ -1,5 +1,7 @@
 # Project status
 
+Development · Route selection now follows the plan through invitations, progress and destination-specific postcards. New migration 20261225090000_relay_routes.sql preserves the RPC and defaults old plans to Goa. Older clients display Goa regardless of route. Deploy before enabling new routes. Local Gradle test, lint and assembleDebug passed with 196 tests, 56 warnings and 2 hints. One screenshot validated and 177 isolated pgTAP checks passed. Live upgrades and physical-device sync untested.
+
 STRIDE 0.50.0-github (54) release candidate. Combines Home, inline comparisons and optional alerts. Updated version and release notes. Live migration verification, both signing variants, device checks and publication pending.
 
 Development — Added independent opt-in Profile switches, notification channels and a periodic Android job for new GitHub app versions and missing data connections. Alerts open Profile or Data and permissions. One reminder per disconnection, cleared on reconnect. No health readings or uploads required. Gradle test with strideUiTests, assembleDebug and lintDebug succeeded including five alert tests. Real background scheduling, real provider permissions and update installation on tablet remain untested.
