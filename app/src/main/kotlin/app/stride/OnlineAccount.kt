@@ -25,7 +25,10 @@ data class FriendDuel(val id:String,val host:String,val guest:String,val categor
 class OnlineFailure(val status: Int,val feedback:String?=null): Exception()
 
 /** Uses only the project's publishable key. Only the rotating refresh credential is persisted, encrypted on device. */
-class OnlineAccount: ViewModel() {
+class OnlineAccount internal constructor(
+    private val transport: (suspend (String,String,JSONObject?,String?) -> String)?
+): ViewModel() {
+    constructor(): this(null)
     var invitationAfterLogin:String?=null
     var invitation by mutableStateOf<String?>(null)
     var lastBoardRead by mutableStateOf<java.time.LocalDateTime?>(null)
@@ -70,15 +73,23 @@ class OnlineAccount: ViewModel() {
     }
     /** Null until the server answers, and while it doesn't have the relay update yet. */
     var relays by mutableStateOf<List<Relay>?>(null);private set
+    var routesAvailable by mutableStateOf(false)
+        private set
     private suspend fun relay(op:String,today:java.time.LocalDate,id:String?=null,plan:JSONObject?=null,ran:List<java.time.LocalDate>?=null) {
         val rows=JSONArray(call("/rest/v1/rpc/team_relay","POST",JSONObject().put("op",op).put("relay_id",id ?: JSONObject.NULL).put("plan",plan ?: JSONObject.NULL)
             .put("ran",ran?.let { days -> JSONArray(days.map { it.toString() }) } ?: JSONObject.NULL).put("on_day",today.toString()),session?.token ?: throw OnlineFailure(401)))
-        relays = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
+        val parsed = List(rows.length()) { parseRelay(rows.getJSONObject(it)) }
+        // Both versions return [] for a new account. Only a recognized wire value proves support.
+        routesAvailable = parsed.isNotEmpty() && parsed.indices.all { i ->
+            val code = rows.getJSONObject(i).optString("route")
+            RelayRoute.entries.any { it.code == code }
+        }
+        relays = parsed
     }
     internal var reactions by mutableStateOf<Map<String,FriendSignal>>(emptyMap())
         private set
     private suspend fun reactionRequest(op:String,peer:String?=null,value:Reaction?=null) {
-        val user=session ?: return
+        val user=session ?: throw OnlineFailure(401)
         val args=JSONObject().put("op",op).put("peer",peer).put("reaction",value?.code)
         val rows=JSONArray(call("/rest/v1/rpc/friend_reactions","POST",args,user.token))
         if(user.userId==session?.userId) reactions=signals(rows)
@@ -94,7 +105,14 @@ class OnlineAccount: ViewModel() {
     }
 
     fun startRelay(plan:RelayPlan,friends:Set<String>,today:java.time.LocalDate)=run {
-        relay("start",today,plan=JSONObject().put("route",plan.route.code).put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters).put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList())))
+        if (!routesAvailable && plan.route != RelayRoute.Goa) {
+            message="Only Hyderabad to Goa is available right now. Review your relay and try again."
+            return@run
+        }
+        val settings=JSONObject().put("days",plan.days).put("rest",plan.rest).put("meters",plan.meters)
+            .put("runs_only",plan.runsOnly).put("friends",JSONArray(friends.toList()))
+        if(routesAvailable) settings.put("route",plan.route.code)
+        relay("start",today,plan=settings)
         message=if(friends.isEmpty()) "Your relay has started." else "Your relay has started and your friends are invited."
     }
     /** [op] is join, leave or cancel. */
@@ -104,23 +122,24 @@ class OnlineAccount: ViewModel() {
         fun done()=relays.orEmpty().firstOrNull { it.id==id }?.runner(session?.userId)?.finished==true
         val before=done()
         relay("run",today,id,ran=days)
-        message=if(done() && !before) "You finished the relay and earned ${app.stride.domain.Challenges.XP} XP." else null
-        if(message!=null) challenge("list")
-    }
-    private fun challengeAction(action:suspend ()->String)=run {
-        try { message=action() } catch(e:OnlineFailure) {
-            if(e.status!=404) throw e
-            message="Challenges aren’t switched on for STRIDE’s server yet."
+        if(done() && !before) {
+            message="You finished the relay."
+            refreshChallenges()
         }
     }
+    private suspend fun refreshChallenges() {
+        try { challenge("list") } catch(e:OnlineFailure) { if(e.status!=404) throw e }
+    }
     fun challengeEveryone(kind:ChallengeKind,target:Int,day:java.time.LocalDate)=
-        challengeAction { challenge("create",kind=kind,target=target,day=day);"Sent to all your friends." }
+        run { challenge("create",kind=kind,target=target,day=day);message="Sent to all your friends." }
     fun claimChallenge(id:String)=
-        challengeAction {
+        run {
             fun xp()=xpBoard.firstOrNull { it.first==session?.userId }?.second ?: 0
             val before=xp()
             challenge("claim",id)
-            if(xp()>before) "Challenge complete. You earned ${app.stride.domain.Challenges.XP} XP." else "Marked as finished. You already had the XP for that stat and day."
+            message=if(challenges.orEmpty().none { it.id==id && session?.userId in it.finished })
+                "Couldn’t confirm completion. Refresh to check this challenge."
+            else if(xp()>before) "Challenge complete. You earned ${app.stride.domain.Challenges.XP} XP." else "Challenge complete. No additional XP was awarded."
         }
     fun changeSharing(value:Boolean)=run {
         val user=session ?: return@run
@@ -401,7 +420,7 @@ class OnlineAccount: ViewModel() {
         if(token!=null) call("/auth/v1/logout?scope=local","POST",token=token)
         message="Signed out on this device."
     }
-    private fun clearSession() { reactions=emptyMap();session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
+    private fun clearSession() { routesAvailable=false;reactions=emptyMap();session=null;invitation=null;invitationAfterLogin=null;lastBoardRead=null;summaries=emptyMap();unavailable=emptySet();challenges=null;relays=null;xpBoard=emptyList();board=emptyList();shareXp=false;retryRestore=false;renewAt=Long.MAX_VALUE;scores=emptyMap();rewards=emptyList();duels=emptyList();profile=null;friends=emptyList();requests=emptyList();blocks=emptyList();memberLabels=emptyMap() }
     fun refresh() = run { refreshData() }
     /** The screen may be hours old when someone comes back, or a notification may point at something newer. */
     fun returned() { if(session!=null) viewModelScope.launch { while(busy) delay(200);if(session!=null) refresh() } }
@@ -518,8 +537,8 @@ class OnlineAccount: ViewModel() {
         val leaders=JSONArray(call("/rest/v1/rpc/friend_board","POST",JSONObject(),user.token))
         board=List(leaders.length()) { i -> leaders.getJSONObject(i).let { it.getString("member") to it.getLong("points") } }
         // Before the leaderboard, because finishing the relay adds XP.
-        try { relay("list",java.time.LocalDate.now()) } catch(e:OnlineFailure) { if(e.status!=404) throw e;relays=null }
-        try { challenge("list") } catch(e:OnlineFailure) { if(e.status!=404) throw e;challenges=null }
+        try { relay("list",java.time.LocalDate.now()) } catch(e:OnlineFailure) { if(e.status!=404) throw e }
+        refreshChallenges()
         val blocked=JSONArray(call("/rest/v1/blocked_users?select=blocked_id&limit=100","GET",token=user.token))
         blocks=List(blocked.length()) { blocked.getJSONObject(it).getString("blocked_id") }
         reactions=emptyMap()
@@ -529,7 +548,34 @@ class OnlineAccount: ViewModel() {
         catch(_:java.io.IOException) { /* Optional inbox. Keep comparisons available offline. */ }
     }
 
-    private suspend fun call(path: String,method: String,data: JSONObject?=null,token: String?=null): String = withContext(Dispatchers.IO) {
+    private suspend fun call(path: String,method: String,data: JSONObject?=null,token: String?=null): String {
+        try {
+            return transport?.invoke(path,method,data,token) ?: request(path,method,data,token)
+        } catch(e:OnlineFailure) {
+            if(e.status!=404) throw e
+            val feedback=when(path) {
+                "/rest/v1/rpc/delete_my_account" -> "Account deletion isn’t available yet. You’re still signed in and nothing was deleted."
+                "/rest/v1/rpc/friend_reactions" -> {
+                    reactions=emptyMap()
+                    "Reactions aren’t available yet."
+                }
+                "/rest/v1/rpc/everyone_challenge" -> {
+                    challenges=null
+                    xpBoard=emptyList()
+                    "Challenges aren’t available yet."
+                }
+                "/rest/v1/rpc/team_relay" -> {
+                    routesAvailable=false
+                    relays=null
+                    "Team relays aren’t available yet."
+                }
+                else -> throw e
+            }
+            throw OnlineFailure(404,feedback)
+        }
+    }
+
+    private suspend fun request(path:String,method:String,data:JSONObject?,token:String?): String = withContext(Dispatchers.IO) {
         check(configured)
         val connection=URL(BuildConfig.SUPABASE_URL.trimEnd('/')+path).openConnection() as HttpsURLConnection
         try {
@@ -583,5 +629,5 @@ internal fun parseRelay(row: JSONObject): Relay {
         )
     }
     return Relay(row.getString("id"), row.getString("creator"), java.time.LocalDate.parse(schedule.getString("starts")),
-        plan, row.getBoolean("cancelled"), runners)
+        plan, row.getBoolean("cancelled"), runners, hasJoinDates = row.optJSONObject("schedule") != null)
 }

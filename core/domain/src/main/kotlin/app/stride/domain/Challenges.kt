@@ -39,6 +39,8 @@ object Challenges {
     fun paid(items:List<EveryoneChallenge>,item:EveryoneChallenge,me:String)=items.any { it.kind==item.kind && it.day==item.day && me in it.finished }
     /** Why the server refused, from the reason it gives. Null when the reason is unknown. */
     fun refusal(reason:String)=when(reason) {
+        "Try again later" -> "Too many requests. Wait before trying again."
+        "Join first" -> "Join this relay before submitting runs."
         "Already sent" -> "You already sent that kind of challenge for that day, with a different target."
         "Add a friend first" -> "Add a friend first."
         "Invalid day" -> "That day isn’t open. Check your phone’s date and time."

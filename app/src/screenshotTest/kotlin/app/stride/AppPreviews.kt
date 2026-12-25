@@ -320,7 +320,7 @@ private fun sampleMore()=java.time.LocalDate.of(2026,12,13).let { day ->
     val relay=app.stride.domain.Relay("r","me",today.minusDays(8),app.stride.domain.RelayPlan(25,5,5000),false,listOf(runner("me",8,7,5,4,2,1),runner("a",8,6,5,3,1,0),runner("b",joined=false)))
     val asked=relay.copy(id="i",creator="a",starts=today,team=listOf(runner("me",joined=false),runner("a")))
     StrideDesign(theme) { CompositionLocalProvider(LocalReducedMotion provides true) { Surface { Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        RelayContent("me",names,listOf("a","b"),if(setup) listOf(asked) else listOf(relay),mapOf(today to 3200L),today)
+        RelayContent("me",names,listOf("a","b"),if(setup) listOf(asked) else listOf(relay),mapOf(today to 3200L),today,routesAvailable=true)
         if(!setup) PostcardView(relay.copy(team=relay.team.map { it.copy(finished=it.joined) }),"me") { names.getValue(it) }
     } } } }
 }

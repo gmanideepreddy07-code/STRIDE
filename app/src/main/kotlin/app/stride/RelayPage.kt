@@ -39,7 +39,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
         }
     }
     if(me==null || model.profile==null) {
-        Text("Pick a route, a distance and rest days. Carry the baton with your friends.")
+        Text("Pick a distance and rest days. Carry the baton with your friends.")
         OnlineAccountScreen(model,embedded=true) {}
         return
     }
@@ -61,7 +61,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
     val ready=if(relay==null) emptyList() else Relays.ready(relay,me,meters.orEmpty(),today)
     val tried=autoCount(ready,model.busy) { model.countRuns(relay!!.id,it,today) }
     if(!loaded && meters==null) { Text("Checking your kilometres…");return }
-    RelayContent(me,relayNames(me,model.memberLabels),model.friends,all,meters,today,model.busy,failed=ready.isNotEmpty() && tried==ready && !model.busy,
+    RelayContent(me,relayNames(me,model.memberLabels),model.friends,all,meters,today,model.busy,routesAvailable=model.routesAvailable,failed=ready.isNotEmpty() && tried==ready && !model.busy,
         start={ plan,friends -> model.startRelay(plan,friends,today) },answer={ op,id -> model.answerRelay(op,id,today) },retry={ relay?.let { model.countRuns(it.id,ready,today) } },data=data)
     AlertSetting(prompt=true)
 }
@@ -76,7 +76,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
     }
 }
 
-@Composable internal fun RelayContent(me:String,names:Map<String,String>,friends:List<String>,all:List<Relay>,meters:Map<LocalDate,Long>?,today:LocalDate,busy:Boolean=false,failed:Boolean=false,
+@Composable internal fun RelayContent(me:String,names:Map<String,String>,friends:List<String>,all:List<Relay>,meters:Map<LocalDate,Long>?,today:LocalDate,busy:Boolean=false,failed:Boolean=false,routesAvailable:Boolean=false,
     start:(RelayPlan,Set<String>)->Unit={ _,_ -> },answer:(String,String)->Unit={ _,_ -> },retry:()->Unit={},data:()->Unit={}) {
     fun name(id:String)=names[id] ?: "A teammate"
     val relay=Relays.current(all,me,today)
@@ -95,7 +95,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
             Button(onClick={ fresh=true },enabled=!busy,modifier=Modifier.weight(1f).heightIn(min=52.dp)) { Text("New relay") }
         }
     }
-    if(relay==null || fresh) RelaySetup(friends,::name,today,busy,replaces=if(running) relay.creator==me else null,back=if(relay==null) null else {{ fresh=false }},start=start)
+    if(relay==null || fresh) RelaySetup(friends,::name,today,busy,routesAvailable=routesAvailable,replaces=if(running) relay.creator==me else null,back=if(relay==null) null else {{ fresh=false }},start=start)
     val cards=Relays.postcards(all,me)
     if(cards.isNotEmpty()) Fold("Postcards (${cards.size})","relay postcards") { cards.forEach { PostcardView(it,me,::name) } }
     if(asking && relay!=null) {
@@ -114,6 +114,7 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
         Text(planText(relay.plan)+" It ends on "+relay.ends.format(dayFormat)+".")
         if (rest < relay.plan.rest) {
             Text(if (rest < 0) "The deadline to join has passed."
+                else if(!relay.hasJoinDates) "This server can count and show teammates your qualifying days since the relay started, including days before you join."
                 else "If you join now, runs count from today onward. Rest days left: $rest.")
         }
         Text(if(running) "Leave your current relay before you join this one." else "If you join, everyone in it sees which days you ran, never your distance.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -126,21 +127,22 @@ private val dayFormat=DateTimeFormatter.ofPattern("d MMM")
 
 internal fun planText(plan:RelayPlan)="${plan.days} days with ${plan.rest} rest ${if(plan.rest==1) "day" else "days"}. ${if(plan.runsOnly) "Run" else "Walk or run"} ${plan.km} on each of the other ${plan.runs}."
 
-@Composable internal fun RelaySetup(friends:List<String>,name:(String)->String,today:LocalDate,busy:Boolean,replaces:Boolean?=null,back:(()->Unit)?=null,start:(RelayPlan,Set<String>)->Unit) {
+@Composable internal fun RelaySetup(friends:List<String>,name:(String)->String,today:LocalDate,busy:Boolean,routesAvailable:Boolean=false,replaces:Boolean?=null,back:(()->Unit)?=null,start:(RelayPlan,Set<String>)->Unit) {
     val c=MaterialTheme.colorScheme
     var days by rememberSaveable { mutableIntStateOf(7) }
     var rest by rememberSaveable { mutableIntStateOf(2) }
     var km by rememberSaveable { mutableIntStateOf(3) }
     var kind by rememberSaveable { mutableIntStateOf(0) }
     var out by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var route by rememberSaveable { mutableStateOf(RelayRoute.Goa) }
+    var selected by rememberSaveable(routesAvailable) { mutableStateOf(RelayRoute.Goa) }
+    val route=if(routesAvailable) selected else RelayRoute.Goa
     val plan=RelayPlan(days,rest,km*1000,kind==1,route)
     // The server takes nine.
     val chosen=friends.filter { it !in out }.take(9).toSet()
     Column(Modifier.fillMaxWidth().innerGlass().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Text("Set up your relay",Modifier.semantics { heading() },style=MaterialTheme.typography.titleLarge)
         Text("Route",style=MaterialTheme.typography.titleMedium)
-        SectionPicker(RelayRoute.entries.map { it.stops.last() },route.ordinal) { route=RelayRoute.entries[it] }
+        if(routesAvailable) SectionPicker(RelayRoute.entries.map { it.stops.last() },route.ordinal) { selected=RelayRoute.entries[it] }
         Text(route.title,style=MaterialTheme.typography.bodyLarge)
         Stepper("Length","$days days",days,RelayPlan.DAYS) { plan.lasting(it).let { p -> days=p.days;rest=p.rest } }
         Stepper("Rest days",if(rest==1) "1 day" else "$rest days",rest,RelayPlan.restRange(days)) { rest=it }

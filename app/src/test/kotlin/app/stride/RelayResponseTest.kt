@@ -23,6 +23,14 @@ class RelayResponseTest {
         assertNull(relay.runner("b")!!.joinedDay)
     }
 
+    @Test fun excessRecordedLegsDoNotProduceNegativeSubmissionLimits() {
+        val row=response.getJSONArray("team").getJSONObject(0)
+        val legs=row.getJSONArray("legs")
+        repeat(6) { legs.put(LocalDate.of(2026,12,it+1).toString()) }
+        val last=LocalDate.of(2026,12,7)
+        assertTrue(app.stride.domain.Relays.ready(parseRelay(response),"me",mapOf(last to 6000L),last).isEmpty())
+    }
+
     @Test fun oldResponsesStillUseTopLevelDates() {
         response.remove("schedule")
         response.getJSONArray("team").getJSONObject(0).remove("joined_day")

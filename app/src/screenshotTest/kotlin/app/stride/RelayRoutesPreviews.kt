@@ -21,3 +21,9 @@ import java.time.LocalDate
         } }
     }
 }
+
+@PreviewTest @Preview(widthDp=360) @Composable fun RelayGoaOnly() {
+    StrideDesign(StrideTheme.Light) {
+        Surface { RelaySetup(emptyList(),{ it },LocalDate.of(2026,12,25),false) { _,_ -> } }
+    }
+}
