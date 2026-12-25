@@ -1,0 +1,40 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/stride_widget_bg" android:orientation="vertical" android:gravity="center_vertical"
+    android:paddingHorizontal="14dp" android:paddingVertical="10dp">
+    <TextView android:id="@+id/widget_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:drawableStart="@drawable/stride_symbol" android:drawablePadding="6dp" android:gravity="center_vertical"
+        android:text="@string/widget_name" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="15sp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginVertical="7dp" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/widget_steps" android:layout_width="match_parent"
+                android:layout_height="30dp" android:gravity="center" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="23sp" android:autoSizeMinTextSize="12sp"
+                android:text="@string/widget_placeholder" android:textColor="#D6FA72" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/widget_steps" android:textColor="#E5DFEF" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/widget_relay" android:layout_width="match_parent"
+                android:layout_height="30dp" android:gravity="center" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="23sp" android:autoSizeMinTextSize="12sp"
+                android:text="@string/widget_placeholder" android:textColor="#C9B4FF" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/widget_relay" android:textColor="#E5DFEF" android:textSize="12sp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1.25" android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/widget_rank" android:layout_width="match_parent"
+                android:layout_height="30dp" android:gravity="center" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="23sp" android:autoSizeMinTextSize="12sp"
+                android:text="@string/widget_placeholder" android:textColor="#FFFFFF" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/widget_rank" android:textColor="#E5DFEF" android:textSize="12sp"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/widget_updated" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:textSize="11sp" android:textColor="#CBC2DC" android:text="@string/widget_empty"/>
+</LinearLayout>

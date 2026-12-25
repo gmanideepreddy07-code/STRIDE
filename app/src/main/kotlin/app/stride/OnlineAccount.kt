@@ -30,7 +30,13 @@ class OnlineAccount: ViewModel() {
     var invitation by mutableStateOf<String?>(null)
     var lastBoardRead by mutableStateOf<java.time.LocalDateTime?>(null)
         private set
-    var session by mutableStateOf<OnlineSession?>(null); private set
+    private var currentSession by mutableStateOf<OnlineSession?>(null)
+    var session:OnlineSession?
+        get()=currentSession
+        private set(value) {
+            currentSession=value
+            if(value==null) widgetApplication?.let { ctx -> runCatching { StrideWidget.publish(ctx,null) } }
+        }
     var profile by mutableStateOf<OnlineProfile?>(null); private set
     var friends by mutableStateOf<List<String>>(emptyList()); private set
     var requests by mutableStateOf<List<OnlineRequest>>(emptyList()); private set
@@ -121,6 +127,7 @@ class OnlineAccount: ViewModel() {
         call("/rest/v1/profiles?id=eq."+user.userId,"PATCH",JSONObject().put("share_xp",value),user.token)
         refreshData()
     }
+    private var widgetApplication:android.app.Application?=null
     private var vault:SessionStore?=null
     private var renewAt=Long.MAX_VALUE
     var scores by mutableStateOf<Map<String,Pair<Int,Int>>>(emptyMap()); private set
@@ -165,6 +172,7 @@ class OnlineAccount: ViewModel() {
     fun attach(context:android.content.Context) {
         if(vault!=null || !configured) return
         googleStore=SessionStore(context,true)
+        widgetApplication=context.applicationContext as? android.app.Application
         vault=SessionStore(context)
         restore()
     }
@@ -200,6 +208,7 @@ class OnlineAccount: ViewModel() {
     internal suspend fun waiting(context:android.content.Context,today:java.time.LocalDate):List<Invite>? {
         val store=SessionStore(context)
         if(!configured || store.read()==null) return null
+        widgetApplication=context.applicationContext as? android.app.Application
         vault=store
         renew()
         refreshData()
