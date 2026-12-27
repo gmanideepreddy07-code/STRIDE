@@ -18,6 +18,14 @@ internal object ChallengeAlerts {
     private fun prefs(ctx:Context)=ctx.getSharedPreferences("challenge_alerts",Context.MODE_PRIVATE)
     fun on(ctx:Context)=prefs(ctx).getBoolean("on",false)
     fun set(ctx:Context,on:Boolean) { prefs(ctx).edit().putBoolean("on",on).apply();schedule(ctx) }
+    /** Cancels background polling and clears pending challenge notifications when signing out. */
+    fun clearOnSignOut(ctx:Context) {
+        val store=prefs(ctx)
+        val manager=ctx.getSystemService(NotificationManager::class.java)
+        store.getStringSet("seen",emptySet()).orEmpty().forEach { manager.cancel(it,JOB) }
+        store.edit().putBoolean("on",false).remove("seen").apply()
+        schedule(ctx)
+    }
 
     fun schedule(ctx:Context) {
         val jobs=ctx.getSystemService(JobScheduler::class.java)
@@ -42,7 +50,7 @@ internal object ChallengeAlerts {
         manager.createNotificationChannel(NotificationChannel(CHANNEL,"Challenges, The Relay and friend requests",NotificationManager.IMPORTANCE_DEFAULT))
         waiting.filter { it.id !in seen }.forEach { item ->
             val open=PendingIntent.getActivity(ctx,item.id.hashCode(),Intent(ctx,MainActivity::class.java).putExtra("open",item.route),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            manager.notify(item.id,JOB,Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.stride_notify).setContentTitle(item.title).setContentText(item.detail).setAutoCancel(true).setContentIntent(open).build())
+            manager.notify(item.id,JOB,Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.stride_notify).setContentTitle(item.title).setContentText(item.detail).setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build())
         }
         prefs(ctx).edit().putStringSet("seen",waiting.map { it.id }.toSet()).apply()
     }
